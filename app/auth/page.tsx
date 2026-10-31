@@ -77,13 +77,15 @@ function AuthInner() {
   // profile, not just that the read errored.
   useEffect(() => {
     if (authLoading || !user || needsVerification) return;
+    const uid = user.uid; // narrow once — `user` can't be used inside the
+    // async closure below, TS doesn't carry the `!user` check across it
     let cancelled = false;
 
     async function routeOnceSettled() {
       const attempts = 3;
       for (let i = 0; i < attempts; i++) {
         try {
-          const profile = await getBusinessProfile(user.uid);
+          const profile = await getBusinessProfile(uid);
           if (cancelled) return;
           router.replace(hasOnboarded(profile) ? "/dashboard" : "/onboarding");
           return;
