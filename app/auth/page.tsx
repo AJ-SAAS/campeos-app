@@ -69,11 +69,41 @@ function AuthInner() {
   }, [plan]);
 
   // Signed in (just now, or already): profile means onboarding is done.
+  // A failed read (a transient Firestore hiccup right after sign-in, a
+  // network blip) must NOT be treated as "no profile" — that previously
+  // sent already-onboarded users back through onboarding whenever the
+  // read merely failed once. Retry a couple of times before giving up,
+  // and only fall back to onboarding once we're actually sure there's no
+  // profile, not just that the read errored.
   useEffect(() => {
     if (authLoading || !user || needsVerification) return;
-    getBusinessProfile(user.uid)
-      .then((profile) => router.replace(hasOnboarded(profile) ? "/dashboard" : "/onboarding"))
-      .catch(() => router.replace("/onboarding"));
+    let cancelled = false;
+
+    async function routeOnceSettled() {
+      const attempts = 3;
+      for (let i = 0; i < attempts; i++) {
+        try {
+          const profile = await getBusinessProfile(user.uid);
+          if (cancelled) return;
+          router.replace(hasOnboarded(profile) ? "/dashboard" : "/onboarding");
+          return;
+        } catch {
+          if (i === attempts - 1) {
+            if (cancelled) return;
+            // Still couldn't read the profile after retrying — don't
+            // guess. Keep showing the loading screen rather than
+            // bouncing a real user into onboarding; a reload will retry.
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+        }
+      }
+    }
+
+    routeOnceSettled();
+    return () => {
+      cancelled = true;
+    };
   }, [authLoading, user, needsVerification, router]);
 
   useEffect(() => {
