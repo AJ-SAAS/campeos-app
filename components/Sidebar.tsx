@@ -49,7 +49,6 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
 
         <nav aria-label="Main" className="flex flex-col gap-0.5">
           <NavItem href="/dashboard" label="Home" active={active === "dashboard"}><GridIcon /></NavItem>
-          <NavItem href="/daily" label="Daily Reps" active={active === "daily"}><BoltIcon /></NavItem>
           <NavItem href="/campaigns" label="Campaigns" active={active === "campaigns"}><CampaignsIcon /></NavItem>
           <NavItem href="/offers" label="Offers" active={active === "offers"}><OffersIcon /></NavItem>
           <NavItem href="/winning-copy" label="Best performers" active={active === "winning-copy"}><TrophyIcon /></NavItem>
@@ -105,7 +104,6 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
             className="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-stretch justify-around h-16 bg-paper border-t border-[#F0F0F0] pb-[env(safe-area-inset-bottom)]"
           >
             <MobileNavItem href="/dashboard" label="Home" active={active === "dashboard"}><GridIcon /></MobileNavItem>
-            <MobileNavItem href="/daily" label="Daily" active={active === "daily"}><BoltIcon /></MobileNavItem>
             <MobileNavItem href="/campaigns" label="Campaigns" active={active === "campaigns"}><CampaignsIcon /></MobileNavItem>
             <MobileNavItem href="/offers" label="Offers" active={active === "offers"}><OffersIcon /></MobileNavItem>
             <MobileNavItem href="/winning-copy" label="Winners" active={active === "winning-copy"}><TrophyIcon /></MobileNavItem>
