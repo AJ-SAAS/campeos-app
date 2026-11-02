@@ -144,7 +144,7 @@ type MobilePanel = "setup" | "timeline";
 /** What we're doing while the campaign writes. There's one request, so these
  * advance on a timer, in the order the work really happens: read the offer,
  * plan, then write each channel. They stop on the last line rather than loop. */
-function useWritingLine(generating: boolean, channels: string[], percent: number): string {
+function useWritingLine(generating: boolean, channels: string[], percent: number, anyWritten: boolean): string {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!generating) {
@@ -155,10 +155,17 @@ function useWritingLine(generating: boolean, channels: string[], percent: number
     return () => clearInterval(t);
   }, [generating]);
   const has = (c: string) => channels.includes(c);
-  const lines = [
+  // These three run first and are the only ones true before anything has
+  // been written: the server researches the offer/audience and writes one
+  // step alone (so the rest can share its cached prompt) before any post
+  // comes back at all, which can itself take the better part of a minute.
+  const setupLines = [
     "Reading your offer...",
     "Working out who you're writing to...",
     "Planning the order of your posts...",
+  ];
+  const lines = [
+    ...setupLines,
     ...(has("ad") ? ["Writing your ad..."] : []),
     ...(has("email") ? ["Writing your emails..."] : []),
     ...(has("sms") ? ["Writing your texts..."] : []),
@@ -168,6 +175,11 @@ function useWritingLine(generating: boolean, channels: string[], percent: number
     "Checking every post sounds like you...",
     "Almost done...",
   ];
+  // Nothing has come back yet: stay on the setup lines rather than let the
+  // plain 6.5s timer drift into "Writing your emails..." while that post
+  // doesn't exist yet — the research-and-first-step phase can easily run
+  // longer than a few of these ticks.
+  if (!anyWritten) return lines[Math.min(n, setupLines.length - 1)];
   // "Almost done" is only true once most posts are in.
   const last = percent >= 70 ? lines.length - 1 : lines.length - 2;
   return lines[Math.min(n, last)];
@@ -943,7 +955,7 @@ function BuilderInner() {
 
   const writeTarget = writingTarget(onSteps.length, lockedIds?.size ?? 0);
   const writePct = writingPercent(writtenCount, writeTarget);
-  const writingLine = useWritingLine(generating, onSteps.map((x) => x.channel), writePct);
+  const writingLine = useWritingLine(generating, onSteps.map((x) => x.channel), writePct, writtenCount > 0);
 
   if (!ready) {
     return <LoadingScreen />;
@@ -1174,7 +1186,9 @@ function BuilderInner() {
                 </svg>
                 <span className="font-semibold">{writingLine}</span>
                 <span className="text-muted">
-                  {writtenCount > 0 ? `${writtenCount} of ${writeTarget} written so far.` : "This takes about a minute. You can watch the posts appear."}
+                  {writtenCount > 0
+                    ? `${writtenCount} of ${writeTarget} written so far.`
+                    : "Researching your offer and audience first, then every post lands at once. This takes about a minute."}
                 </span>
               </div>
             </div>
