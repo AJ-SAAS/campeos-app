@@ -21,7 +21,7 @@ export function PageHeader({
         <h1 className="font-serif text-[34px] sm:text-[42px] leading-[1.05] font-medium tracking-tight mt-1.5">{title}</h1>
         {right}
       </div>
-      {children && <p className={`text-[16px] text-muted mt-2 ${center ? "max-w-[560px]" : "max-w-[62ch]"}`}>{children}</p>}
+      {children && <p className={`text-[17px] text-muted mt-2 ${center ? "max-w-[560px]" : "max-w-[62ch]"}`}>{children}</p>}
     </div>
   );
 }

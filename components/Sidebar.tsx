@@ -70,7 +70,7 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
       <div
         className={`${inBuilder ? "hidden lg:flex" : "hidden md:flex"} ${
           narrow ? "w-[76px]" : "w-[248px]"
-        } transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] relative shrink-0`}
+        } transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sticky top-0 h-screen relative shrink-0`}
       >
         <aside
           data-tour="side-nav"

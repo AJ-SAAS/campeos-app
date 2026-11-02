@@ -70,12 +70,12 @@ export default function WinningCopyPage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-paper text-slate font-body">
+    <div className="min-h-screen flex flex-col bg-paper text-slate font-body">
       {!subLoading && !active && <SubscribeBanner />}
-      <div className="flex-grow flex flex-col md:flex-row min-h-0">
+      <div className="flex-grow flex flex-col md:flex-row">
       <Sidebar active="winning-copy" />
 
-      <main className="flex-grow min-w-0 min-h-0 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-6 pb-24 md:pb-10 max-w-3xl">
+      <main className="flex-grow min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-6 pb-24 md:pb-10 w-full max-w-3xl mx-auto">
         <PageHeader title="Best performers" right={entries ? <span className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#F4EEFE] text-[#5B21B6] text-xs font-semibold">{entries.length} saved</span> : undefined}>
           The copy that worked for you. Click &quot;Mark as winner&quot; on any
           message in a campaign, or paste a line below. Every campaign you build

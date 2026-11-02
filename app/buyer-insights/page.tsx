@@ -190,12 +190,12 @@ export default function BuyerInsightsPage() {
   if (!ready) return <LoadingScreen />;
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-paper text-slate font-body">
+    <div className="min-h-screen flex flex-col bg-paper text-slate font-body">
       {!subLoading && !active && <SubscribeBanner />}
-      <div className="flex-grow flex flex-col md:flex-row min-h-0">
+      <div className="flex-grow flex flex-col md:flex-row">
         <Sidebar active="buyer-insights" />
 
-        <main className="flex-grow min-w-0 min-h-0 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-6 pb-24 md:pb-10 max-w-3xl">
+        <main className="flex-grow min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-6 pb-24 md:pb-10 w-full max-w-3xl mx-auto">
           <PageHeader title="Buyer insights" right={<SavePill status={status} onRetry={retry} />}>
             Add what your buyers say: testimonials, sales calls, stories and messages. Every campaign you build uses
             it, and real quotes are never made up. You can edit or delete anything, and it saves by itself.

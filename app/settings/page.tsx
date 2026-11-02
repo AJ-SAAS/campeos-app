@@ -127,12 +127,12 @@ export default function SettingsPage() {
   const channels: string[] = profile?.channels?.length ? profile.channels : PLATFORMS.map((p) => p.id);
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-paper text-slate font-body">
-      <div className="flex-grow flex flex-col md:flex-row min-h-0">
+    <div className="min-h-screen flex flex-col bg-paper text-slate font-body">
+      <div className="flex-grow flex flex-col md:flex-row">
         <Sidebar active="settings" />
 
-        <main className="flex-grow min-w-0 min-h-0 overflow-y-auto px-4 py-7 sm:px-8 lg:px-14 lg:py-10 pb-28 md:pb-14">
-          <div className="max-w-[760px] flex flex-col gap-6">
+        <main className="flex-grow min-w-0 px-4 py-7 sm:px-8 lg:px-14 lg:py-10 pb-28 md:pb-14">
+          <div className="max-w-[760px] mx-auto flex flex-col gap-6">
             <PageHeader title="Settings">Your account, your plan and your business, in one place.</PageHeader>
 
             {user && (

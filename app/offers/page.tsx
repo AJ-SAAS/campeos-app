@@ -84,12 +84,12 @@ export default function OffersPage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-paper text-slate font-body">
+    <div className="min-h-screen flex flex-col bg-paper text-slate font-body">
       {!subLoading && !active && <SubscribeBanner />}
-      <div className="flex-grow flex flex-col md:flex-row min-h-0">
+      <div className="flex-grow flex flex-col md:flex-row">
         <Sidebar active="offers" />
 
-        <main className="flex-grow min-w-0 min-h-0 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-6 pb-24 md:pb-10 max-w-2xl">
+        <main className="flex-grow min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-6 pb-24 md:pb-10 w-full max-w-2xl mx-auto">
           <PageHeader title="Offers">
             What you&apos;re selling. Save an offer once, then pick it for any
             campaign instead of retyping the same details every time.

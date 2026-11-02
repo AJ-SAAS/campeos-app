@@ -127,11 +127,11 @@ export default function Dashboard() {
   const firstName = (user?.displayName ?? "").split(" ")[0];
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-paper text-slate font-body">
+    <div className="min-h-screen flex flex-col bg-paper text-slate font-body">
       {showWelcome && <SubscribeBanner />}
-      <div className="flex-grow flex flex-col md:flex-row min-h-0">
+      <div className="flex-grow flex flex-col md:flex-row">
         <Sidebar active="dashboard" />
-        <main className="flex-grow min-w-0 min-h-0 overflow-y-auto px-4 py-7 sm:px-8 lg:px-14 lg:py-10 pb-28 md:pb-12">
+        <main className="flex-grow min-w-0 px-4 py-7 sm:px-8 lg:px-14 lg:py-10 pb-28 md:pb-12">
           {showWelcome ? (
             <WelcomeView
               now={now}
@@ -224,7 +224,7 @@ function PaidView({
           }`;
 
   return (
-    <div className="max-w-[860px] grid grid-cols-1 gap-6 items-start">
+    <div className="max-w-[860px] mx-auto grid grid-cols-1 gap-6 items-start">
       <div className="flex flex-col gap-6 min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -688,7 +688,7 @@ function WelcomeView({
   const sales = nextSalesDate(now);
 
   return (
-    <div className="max-w-[900px] flex flex-col gap-7">
+    <div className="max-w-[900px] mx-auto flex flex-col gap-7">
       <div>
         <div className="font-mono text-xs uppercase tracking-[.08em] text-muted">
           {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}

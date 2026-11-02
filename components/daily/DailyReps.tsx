@@ -69,7 +69,7 @@ export function DailyReps({
   const streak = streakDays(dates, today);
   const doneToday = dates.includes(today);
 
-  if (!loaded) return <div className="h-[420px] rounded-[26px] bg-[#F8F8F8] animate-pulse max-w-[860px]" />;
+  if (!loaded) return <div className="h-[420px] rounded-[26px] bg-[#F8F8F8] animate-pulse max-w-[860px] mx-auto" />;
 
   if (phase === "work" && session) {
     return (
@@ -136,7 +136,7 @@ function Start({
   void userChannels;
 
   return (
-    <div className="max-w-[860px] flex flex-col gap-7">
+    <div className="max-w-[860px] mx-auto flex flex-col gap-7">
       <header className="relative overflow-hidden rounded-[32px] text-white px-6 sm:px-9 py-8" style={{ background: "#0D0A1A" }}>
         <div aria-hidden="true" className="reps-aurora absolute -top-28 -left-20 w-[420px] h-[420px] rounded-full" style={{ background: "radial-gradient(circle,rgba(124,58,237,.55),transparent 68%)" }} />
         <div aria-hidden="true" className="reps-aurora reps-aurora-b absolute -bottom-36 -right-16 w-[460px] h-[460px] rounded-full" style={{ background: "radial-gradient(circle,rgba(224,16,159,.38),transparent 68%)" }} />
@@ -312,7 +312,7 @@ function Finish({
   ];
 
   return (
-    <div className="max-w-[760px] flex flex-col gap-6">
+    <div className="max-w-[760px] mx-auto flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-5">
         <div ref={mascotRef} className="shrink-0">
           <Mascot size={110} fit={1.05} centered bubble={false} glow={false} restless={false} mood={allDone ? "happy" : "idle"} label={AGENT_NAME} style={{ margin: -6 }} />
