@@ -76,7 +76,7 @@ export const leadMagnetTemplate: CampaignTemplate = {
       playId: "video-short",
       channel: "video",
       anchor: "event",
-      offsetHours: 9,
+      offsetHours: 13,
       title: "Video: what is inside",
       phaseId: "launch",
       purpose: "A 30 second look inside the resource. People trust what they can see.",

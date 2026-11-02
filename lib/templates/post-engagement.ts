@@ -48,7 +48,7 @@ export const postEngagementTemplate: CampaignTemplate = {
       playId: "ad-boost-post",
       channel: "ad",
       anchor: "event",
-      offsetHours: 5,
+      offsetHours: 4,
       title: "Boost the post",
       phaseId: "wave",
       purpose: "Put a small budget behind the post that already works. Reach is cheap when people already react.",

@@ -272,7 +272,7 @@ export const revivalTemplate: CampaignTemplate = {
       playId: "final-hours",
       channel: "email",
       anchor: "event",
-      offsetHours: 462,
+      offsetHours: 460,
       title: "Final hours",
       phaseId: "offer",
       purpose: "The last email. Short and direct for people who have read everything and still have not decided.",

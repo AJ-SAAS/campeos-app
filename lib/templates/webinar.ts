@@ -320,7 +320,7 @@ export const webinarTemplate: CampaignTemplate = {
       playId: "ad-offer",
       channel: "ad",
       anchor: "event",
-      offsetHours: 6,
+      offsetHours: 13,
       title: "Offer is open",
       phaseId: "consumption",
       purpose:

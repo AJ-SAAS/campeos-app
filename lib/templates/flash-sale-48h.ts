@@ -91,7 +91,7 @@ export const flashSale48hTemplate: CampaignTemplate = {
       playId: "post-proof",
       channel: "social",
       anchor: "event",
-      offsetHours: 8,
+      offsetHours: 13,
       title: "Proof it works",
       phaseId: "sale-live",
       purpose: "Doubt is the biggest reason people wait. One real result in a post shows it works for someone like them, so they stop waiting.",
