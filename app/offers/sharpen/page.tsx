@@ -1,0 +1,855 @@
+"use client";
+
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useAuth } from "@/lib/firebase/AuthProvider";
+import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
+import { LoadingScreen } from "@/components/LoadingScreen";
+import { Offer, listOffers, updateOffer } from "@/lib/firebase/offers";
+import { listInsights } from "@/lib/firebase/insights";
+import { insightLines } from "@/lib/insights/ui";
+import { getBusinessProfile } from "@/lib/firebase/businessProfile";
+import { authFetch } from "@/lib/firebase/authFetch";
+import { priceLabel } from "@/lib/onboarding/answers";
+import type { OfferContext } from "@/lib/ai/prompts";
+import {
+  BAR_KEYS,
+  BAR_LABELS,
+  LEVER_KEYS,
+  LEVER_META,
+  type LeverKey,
+  type SharpenPick,
+  type SharpenPlan,
+  type SharpenedOffer,
+} from "@/lib/sharpen/types";
+import {
+  barValues,
+  baseScoreOf,
+  cardFor,
+  customPick,
+  fillLine,
+  hasPlaceholder,
+  pickFromOption,
+  sameOfferName,
+  scoreOf,
+} from "@/lib/sharpen/logic";
+import { OfferCardView } from "@/components/sharpen/OfferCardView";
+import { SharpenCampaigns } from "@/components/sharpen/SharpenCampaigns";
+
+// The Offer Sharpener (/offers/sharpen?id=...). Grades an offer, then
+// either makes every pick in one tap ("Fix it for me") or walks through
+// 8 levers, 3 options each. Ends on a reveal, then a promise check:
+// only promises the user ticks are saved as kept, and only kept ones
+// ever reach the copy prompts (lib/ai/prompts.ts sharpenedForPrompt).
+//
+// Saving writes offers/{id}.sharpened (and the new name, if they picked
+// one). Campaigns already built keep their own copy of the old offer;
+// the saved screen offers to make new versions of them.
+
+type Screen = "loading" | "error" | "start" | "working" | "lever" | "reveal" | "confirm" | "saved";
+type Choice = { kind: "opt"; i: number } | { kind: "custom" } | { kind: "none" };
+
+const LETTERS = ["A", "B", "C", "D", "E"];
+const GRADIENT = "bg-gradient-to-r from-clay to-pink";
+
+export default function SharpenPage() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <SharpenInner />
+    </Suspense>
+  );
+}
+
+function SharpenInner() {
+  const { user } = useAuth();
+  const { ready } = useRequireAccess();
+  const params = useSearchParams();
+  const offerId = params.get("id");
+
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const [originalName, setOriginalName] = useState("");
+  const [plan, setPlan] = useState<SharpenPlan | null>(null);
+  const [screen, setScreen] = useState<Screen>("loading");
+  const [errorText, setErrorText] = useState("");
+  const [lever, setLever] = useState(0);
+  const [choices, setChoices] = useState<Partial<Record<LeverKey, Choice>>>({});
+  const [fills, setFills] = useState<Partial<Record<LeverKey, string>>>({});
+  const [customs, setCustoms] = useState<Partial<Record<LeverKey, string>>>({});
+  const [unkept, setUnkept] = useState<Partial<Record<LeverKey, boolean>>>({});
+  const [more, setMore] = useState<Partial<Record<LeverKey, boolean>>>({});
+  const [nameIdx, setNameIdx] = useState(-1);
+  const [working, setWorking] = useState(0);
+  const [shown, setShown] = useState(0);
+  const [phase, setPhase] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedOffer, setSavedOffer] = useState<OfferContext | null>(null);
+  const loadToken = useRef(0);
+
+  // ---------- load the offer, then ask the AI for the plan ----------
+  async function load() {
+    if (!user) return;
+    if (!offerId) {
+      setErrorText("We couldn't find that offer.");
+      setScreen("error");
+      return;
+    }
+    const token = ++loadToken.current;
+    setScreen("loading");
+    setErrorText("");
+    try {
+      const list = await listOffers(user.uid);
+      const found = list.find((o) => o.id === offerId);
+      if (token !== loadToken.current) return;
+      if (!found) {
+        setErrorText("We couldn't find that offer.");
+        setScreen("error");
+        return;
+      }
+      setOffer(found);
+      setOriginalName(found.name);
+      // Real proof and the sales page make the options specific. Both are
+      // best-effort: the plan still works without them.
+      const [insights, profile] = await Promise.all([
+        listInsights(user.uid).catch(() => []),
+        getBusinessProfile(user.uid).catch(() => null),
+      ]);
+      const proof = insightLines(user.uid, insights).proof.slice(0, 15);
+      // The saved sales page belongs to the offer from onboarding only.
+      const p = profile as { name?: string; salesPage?: string } | null;
+      const salesPage = p?.salesPage && sameOfferName(p.name ?? "", found.name) ? p.salesPage : undefined;
+      const res = await authFetch("/api/sharpen-offer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          offer: {
+            name: found.name,
+            price: found.price,
+            billing: found.billing || undefined,
+            audience: found.audience,
+            whatTheyGet: found.whatTheyGet,
+          },
+          salesPage,
+          proof,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (token !== loadToken.current) return;
+      if (!res.ok || !data.ok || !data.plan) {
+        setErrorText(
+          res.status === 429 && data.error
+            ? data.error
+            : data.reason === "too_thin"
+              ? "Add a name and what they get to this offer first."
+              : "We couldn't read this offer right now. Try again in a moment."
+        );
+        setScreen("error");
+        return;
+      }
+      setPlan(data.plan as SharpenPlan);
+      setScreen("start");
+    } catch {
+      if (token !== loadToken.current) return;
+      setErrorText("We couldn't read this offer right now. Try again in a moment.");
+      setScreen("error");
+    }
+  }
+
+  useEffect(() => {
+    if (!ready || !user) return;
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user, offerId]);
+
+  // ---------- derived ----------
+  const picks = useMemo(() => {
+    const out: Partial<Record<LeverKey, SharpenPick>> = {};
+    if (!plan) return out;
+    for (const k of LEVER_KEYS) {
+      const c = choices[k];
+      if (!c || c.kind === "none") continue;
+      const p = c.kind === "custom" ? customPick(customs[k] ?? "") : plan.levers[k][c.i] ? pickFromOption(plan.levers[k][c.i], fills[k]) : null;
+      if (p) out[k] = { ...p, kept: !unkept[k] };
+    }
+    return out;
+  }, [plan, choices, fills, customs, unkept]);
+
+  const baseScore = plan ? baseScoreOf(plan.base) : 0;
+  const liveScore = scoreOf(baseScore, picks, true);
+  const keptScore = scoreOf(baseScore, picks);
+  const price = offer ? priceLabel(offer.price, offer.billing) : "";
+
+  // ---------- reveal animation ----------
+  function playReveal() {
+    setShown(baseScore);
+    setPhase(0);
+    setScreen("reveal");
+  }
+  useEffect(() => {
+    if (screen !== "reveal" || phase !== 0) return;
+    const t = setTimeout(() => setPhase(1), 900);
+    return () => clearTimeout(t);
+  }, [screen, phase]);
+  useEffect(() => {
+    if (screen !== "reveal" || phase !== 1 || shown >= liveScore) return;
+    const t = setTimeout(() => setShown((s) => Math.min(liveScore, s + 2)), 28);
+    return () => clearTimeout(t);
+  }, [screen, phase, shown, liveScore]);
+
+  // ---------- "Fix it for me": the strongest option on every lever ----------
+  function startAuto() {
+    setChoices({});
+    setFills({});
+    setCustoms({});
+    setUnkept({});
+    setWorking(0);
+    setScreen("working");
+  }
+  useEffect(() => {
+    if (screen !== "working" || !plan) return;
+    if (working >= LEVER_KEYS.length) {
+      const t = setTimeout(playReveal, 500);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => {
+      const k = LEVER_KEYS[working];
+      setChoices((c) => ({ ...c, [k]: plan.levers[k].length ? { kind: "opt", i: 0 } : { kind: "none" } }));
+      setWorking((w) => w + 1);
+    }, 380);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, working, plan]);
+
+  // ---------- save ----------
+  async function save() {
+    if (!offer || !plan || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    const clean: Partial<Record<LeverKey, SharpenPick>> = {};
+    for (const k of LEVER_KEYS) {
+      const p = picks[k];
+      if (!p) continue;
+      // Firestore refuses undefined, so only set `custom` when it's true.
+      clean[k] = { title: p.title, text: p.text, deliver: p.deliver, impact: p.impact, kept: p.kept, ...(p.custom ? { custom: true } : {}) };
+    }
+    const sharpened: SharpenedOffer = { baseScore, score: keptScore, picks: clean, sharpenedAt: new Date().toISOString() };
+    const updated: OfferContext = {
+      name: nameIdx >= 0 && plan.names[nameIdx] ? plan.names[nameIdx] : offer.name,
+      price: offer.price,
+      billing: offer.billing || undefined,
+      audience: offer.audience,
+      whatTheyGet: offer.whatTheyGet,
+      tone: offer.tone,
+      readingLevel: offer.readingLevel || undefined,
+      fromName: offer.fromName || undefined,
+      sharpened,
+    };
+    try {
+      await updateOffer(offer.id, updated);
+      setSavedOffer(updated);
+      setScreen("saved");
+    } catch {
+      setSaveError("Couldn't save that. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!ready) return <LoadingScreen />;
+
+  const dark = screen === "reveal";
+  const current = LEVER_KEYS[lever];
+  const meta = LEVER_META[current];
+
+  return (
+    <div className={`min-h-screen font-body transition-colors duration-500 ${dark ? "bg-[#110D18] text-white" : "bg-ivory text-slate"}`}>
+      {/* header */}
+      <div className={`flex items-center justify-between gap-4 px-5 sm:px-8 py-4 border-b ${dark ? "border-white/10" : "border-line bg-paper"}`}>
+        <div className="flex items-center gap-3">
+          <span className="font-display font-extrabold tracking-tight">Campeos</span>
+          <span className={`w-px h-4 ${dark ? "bg-white/20" : "bg-line"}`} />
+          <span className={`text-sm font-semibold ${dark ? "text-white/60" : "text-muted"}`}>Offer Sharpener</span>
+        </div>
+        <Link href="/offers" className={`text-sm font-semibold ${dark ? "text-white/60" : "text-muted"}`}>
+          Exit
+        </Link>
+      </div>
+
+      {/* ============ LOADING ============ */}
+      {screen === "loading" && (
+        <div className="max-w-md mx-auto px-6 py-28 flex flex-col items-center gap-5 text-center">
+          <span className="w-10 h-10 rounded-full border-4 border-line border-t-clay animate-spin" aria-hidden="true" />
+          <h1 className="font-serif text-4xl leading-tight">Reading your offer&hellip;</h1>
+          <p className="text-muted">Writing ideas just for it. About 20 seconds.</p>
+        </div>
+      )}
+
+      {/* ============ ERROR ============ */}
+      {screen === "error" && (
+        <div className="max-w-md mx-auto px-6 py-28 flex flex-col items-center gap-5 text-center">
+          <h1 className="font-serif text-4xl leading-tight">Hmm.</h1>
+          <p className="text-muted">{errorText}</p>
+          <div className="flex gap-3">
+            <button onClick={load} className={`h-11 px-5 rounded-xl ${GRADIENT} text-white font-semibold`}>
+              Try again
+            </button>
+            <Link href="/offers" className="h-11 px-5 rounded-xl border border-line bg-paper font-semibold inline-flex items-center">
+              Back to offers
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* ============ START ============ */}
+      {screen === "start" && plan && offer && (
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 flex flex-wrap gap-12 items-center">
+          <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-6">
+            <h1 className="font-serif text-5xl sm:text-6xl leading-none tracking-tight">
+              Your offer
+              <br />
+              scores <span className={baseScore < 40 ? "text-[#EA580C]" : "text-clay"}>{baseScore}</span>.
+            </h1>
+            <p className="text-xl text-muted">
+              {baseScore < 40
+                ? "Good product. Weak offer. Let's fix that."
+                : baseScore < 70
+                  ? "Not bad. Let's make it a no-brainer."
+                  : "Strong already. Let's make it stronger."}
+            </p>
+            <div className="flex gap-3 flex-wrap">
+              <button onClick={startAuto} className={`inline-flex items-center gap-2.5 h-14 px-7 rounded-2xl ${GRADIENT} text-white text-lg font-bold shadow-lg shadow-clay/30`}>
+                <Sparkle />
+                Fix it for me
+              </button>
+              <button
+                onClick={() => {
+                  setLever(0);
+                  setScreen("lever");
+                }}
+                className="h-14 px-6 rounded-2xl border-2 border-line bg-paper text-lg font-bold"
+              >
+                I&rsquo;ll pick
+              </button>
+            </div>
+            <p className="text-sm text-muted">One tap. You check every promise first.</p>
+            {offer.sharpened && (
+              <p className="text-sm text-faint">Last time it scored {offer.sharpened.score}. This starts fresh.</p>
+            )}
+          </div>
+
+          <div className="flex-[1_1_380px] min-w-0 max-w-md bg-paper border border-line rounded-3xl shadow-xl shadow-slate/5 p-6 flex flex-col gap-4">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-faint">
+                {offer.name}
+                {price ? ` · ${price}` : ""}
+              </div>
+              <div className="text-base font-semibold mt-1.5 text-muted">{offer.whatTheyGet || offer.audience}</div>
+            </div>
+            <div className="h-px bg-line" />
+            {BAR_KEYS.map((b) => {
+              const v = Math.max(1, Math.min(10, Math.round(plan.base[b].score)));
+              return (
+                <div key={b} className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-baseline gap-3">
+                    <span className="text-sm font-bold">{BAR_LABELS[b]}</span>
+                    <span className={`text-[13px] font-semibold ${v < 5 ? "text-[#9A3412]" : "text-muted"}`}>{plan.base[b].why}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-line">
+                    <div className="h-2 rounded-full" style={{ width: `${v * 10}%`, background: barColor(v) }} />
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-xs text-faint">How we score: the 5 things every buyer weighs before they pay.</p>
+          </div>
+        </div>
+      )}
+
+      {/* ============ WORKING ============ */}
+      {screen === "working" && plan && (
+        <div className="max-w-xl mx-auto px-6 py-14 flex flex-col items-center gap-6 text-center">
+          <div className="text-sm font-bold uppercase tracking-wider text-clay">Fixing your offer</div>
+          <div className="font-serif text-8xl sm:text-9xl leading-none tracking-tighter">{liveScore}</div>
+          <div className="w-full flex flex-col gap-1 p-4 rounded-2xl bg-paper border border-line text-left">
+            {LEVER_KEYS.map((k, i) => {
+              const done = i < working;
+              const p = picks[k];
+              return (
+                <div key={k} className={`flex items-center gap-3.5 py-2 transition-opacity duration-300 ${i <= working ? "opacity-100" : "opacity-35"}`}>
+                  <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-white transition-colors ${done ? "bg-clay" : "bg-line"}`}>
+                    {done && <CheckIcon size={12} />}
+                  </span>
+                  <span className="w-24 shrink-0 text-sm font-bold">{LEVER_META[k].name}</span>
+                  <span className="flex-1 min-w-0 text-sm text-muted truncate">{done ? p?.title ?? "Skipped" : ""}</span>
+                  <span className="text-[13px] font-extrabold text-emerald-700">{done && p ? `+${p.impact}` : ""}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ============ LEVER ============ */}
+      {screen === "lever" && plan && offer && (
+        <LeverScreen
+          plan={plan}
+          offer={offer}
+          price={price}
+          leverIndex={lever}
+          choices={choices}
+          fills={fills}
+          customs={customs}
+          showAll={!!more[current]}
+          picks={picks}
+          liveScore={liveScore}
+          baseScore={baseScore}
+          onJump={(i) => setLever(i)}
+          onChoose={(c) => setChoices((prev) => ({ ...prev, [current]: c }))}
+          onFill={(v) => setFills((prev) => ({ ...prev, [current]: v }))}
+          onCustom={(v) => setCustoms((prev) => ({ ...prev, [current]: v }))}
+          onShowMore={() => setMore((prev) => ({ ...prev, [current]: true }))}
+          onBack={() => (lever === 0 ? setScreen("start") : setLever(lever - 1))}
+          onNext={() => (lever < LEVER_KEYS.length - 1 ? setLever(lever + 1) : playReveal())}
+          onSkip={() => {
+            setChoices((prev) => ({ ...prev, [current]: { kind: "none" } }));
+            if (lever < LEVER_KEYS.length - 1) setLever(lever + 1);
+            else playReveal();
+          }}
+          title={meta.title}
+          sub={meta.sub}
+        />
+      )}
+
+      {/* ============ REVEAL ============ */}
+      {screen === "reveal" && plan && offer && (
+        <div className="max-w-2xl mx-auto px-5 sm:px-8 py-10 flex flex-col items-center gap-7 text-center">
+          <div className="flex flex-col items-center gap-1">
+            <div className="text-[15px] font-bold text-white/60">Your offer now scores</div>
+            <div className={`font-serif text-[120px] sm:text-[160px] leading-[0.95] tracking-tighter transition-colors duration-700 ${phase ? "text-white" : "text-white/40"}`}>{shown}</div>
+            <div className={`font-semibold text-white/60 transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
+              Up from {baseScore}. Same product. Same price.
+            </div>
+          </div>
+
+          <div className="grid w-full text-left">
+            <div
+              className={`[grid-area:1/1] self-center p-7 rounded-3xl bg-white/5 border border-white/10 transition-all duration-700 ${
+                phase ? "opacity-0 scale-95 -translate-y-3" : "opacity-100 scale-100"
+              }`}
+            >
+              <div className="text-xs font-bold uppercase tracking-wider text-white/40">Before</div>
+              <div className="font-serif text-2xl leading-snug mt-2.5 text-white/70">{offer.whatTheyGet || offer.name}</div>
+              <div className="text-lg font-extrabold mt-3 text-white/40">{price}</div>
+            </div>
+            <div
+              className={`[grid-area:1/1] p-7 rounded-3xl bg-paper text-slate ring-2 ring-clay shadow-[0_40px_120px_-30px_rgba(236,72,153,.55)] transition-all duration-700 ${
+                phase ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-6"
+              }`}
+            >
+              <OfferCardView card={cardFor(offer, picks)} price={price} name={nameIdx >= 0 ? plan.names[nameIdx] : offer.name} big />
+            </div>
+          </div>
+
+          <div className={`flex flex-col items-center gap-3 transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
+            <button onClick={() => setScreen("confirm")} className={`inline-flex items-center gap-2.5 h-14 px-8 rounded-2xl ${GRADIENT} text-white text-lg font-bold`}>
+              Looks great. Next.
+              <ArrowIcon />
+            </button>
+            <button
+              onClick={() => {
+                setLever(0);
+                setScreen("lever");
+              }}
+              className="text-[15px] font-semibold text-white/60 p-2"
+            >
+              Change a pick
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ============ CONFIRM ============ */}
+      {screen === "confirm" && plan && offer && (
+        <ConfirmScreen
+          plan={plan}
+          offer={offer}
+          picks={picks}
+          choices={choices}
+          fills={fills}
+          keptScore={keptScore}
+          nameIdx={nameIdx}
+          saving={saving}
+          saveError={saveError}
+          onToggle={(k) => setUnkept((prev) => ({ ...prev, [k]: !prev[k] }))}
+          onFill={(k, v) => setFills((prev) => ({ ...prev, [k]: v }))}
+          onName={setNameIdx}
+          onEdit={(k) => {
+            setLever(LEVER_KEYS.indexOf(k));
+            setScreen("lever");
+          }}
+          onSave={save}
+        />
+      )}
+
+      {/* ============ SAVED ============ */}
+      {screen === "saved" && savedOffer && offer && (
+        <div className="max-w-2xl mx-auto px-5 sm:px-8 py-14 flex flex-col gap-8">
+          <div className="flex flex-col gap-3">
+            <span className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+              <CheckIcon size={22} />
+            </span>
+            <h1 className="font-serif text-5xl leading-none tracking-tight">Saved. It scores {keptScore}.</h1>
+            <p className="text-lg text-muted">Every new campaign you build from this offer uses it.</p>
+          </div>
+          <SharpenCampaigns uid={user!.uid} offerId={offer.id} oldName={originalName} offer={savedOffer} />
+          <div className="flex gap-3 flex-wrap">
+            <Link href="/campaigns" className={`h-12 px-6 rounded-xl ${GRADIENT} text-white font-semibold inline-flex items-center`}>
+              Build a new campaign
+            </Link>
+            <Link href="/offers" className="h-12 px-6 rounded-xl border border-line bg-paper font-semibold inline-flex items-center">
+              Back to offers
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function LeverScreen(props: {
+  plan: SharpenPlan;
+  offer: Offer;
+  price: string;
+  leverIndex: number;
+  choices: Partial<Record<LeverKey, Choice>>;
+  fills: Partial<Record<LeverKey, string>>;
+  customs: Partial<Record<LeverKey, string>>;
+  showAll: boolean;
+  picks: Partial<Record<LeverKey, SharpenPick>>;
+  liveScore: number;
+  baseScore: number;
+  title: string;
+  sub: string;
+  onJump: (i: number) => void;
+  onChoose: (c: Choice | undefined) => void;
+  onFill: (v: string) => void;
+  onCustom: (v: string) => void;
+  onShowMore: () => void;
+  onBack: () => void;
+  onNext: () => void;
+  onSkip: () => void;
+}) {
+  const { plan, offer, price, leverIndex, choices, fills, customs, picks, liveScore, baseScore } = props;
+  const k = LEVER_KEYS[leverIndex];
+  const options = plan.levers[k];
+  const choice = choices[k];
+  const pickedI = choice?.kind === "opt" ? choice.i : -1;
+  const showAll = props.showAll || pickedI >= 3;
+  const visible = showAll ? options : options.slice(0, 3);
+  const pickedOpt = pickedI >= 0 ? options[pickedI] : undefined;
+  const bars = barValues(plan, picks);
+  const hotBar = picks[k] ? LEVER_META[k].bar : null;
+  const last = leverIndex === LEVER_KEYS.length - 1;
+  const delta = liveScore - baseScore;
+
+  return (
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col gap-8">
+      <div className="flex gap-1.5 flex-wrap">
+        {LEVER_KEYS.map((lk, i) => {
+          const done = !!choices[lk];
+          const cur = i === leverIndex;
+          return (
+            <button
+              key={lk}
+              onClick={() => props.onJump(i)}
+              aria-current={cur ? "step" : undefined}
+              className={`inline-flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-full border text-[13px] font-bold ${
+                cur ? "bg-slate text-white border-slate" : done ? "bg-paper text-slate border-line" : "bg-paper text-faint border-line"
+              }`}
+            >
+              <span
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${
+                  cur ? `${GRADIENT} text-white` : done ? "bg-clay text-white" : "bg-ivory text-faint"
+                }`}
+              >
+                {done && !cur ? <CheckIcon size={12} /> : i + 1}
+              </span>
+              {LEVER_META[lk].name}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap gap-10 items-start">
+        {/* left */}
+        <div className="flex-[999_1_480px] min-w-0 flex flex-col gap-5">
+          <div>
+            <div className="text-sm font-bold text-clay">
+              {leverIndex + 1} of {LEVER_KEYS.length}
+            </div>
+            <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight mt-1.5">{props.title}</h1>
+            <p className="text-lg text-muted mt-2">{props.sub}</p>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            {visible.map((o, i) => {
+              const on = i === pickedI;
+              const line = o.needs ? fillLine(o.line, o.needs, on && fills[k]?.trim() ? fills[k] : o.needs.placeholder || undefined) : o.line;
+              return (
+                <button
+                  key={i}
+                  onClick={() => props.onChoose(on ? undefined : { kind: "opt", i })}
+                  aria-pressed={on}
+                  className={`w-full flex items-center gap-4 text-left p-4 rounded-2xl border-2 transition-all ${
+                    on ? "border-clay bg-agentWash shadow-lg shadow-clay/15" : "border-line bg-paper hover:border-faint"
+                  }`}
+                >
+                  <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-extrabold ${on ? `${GRADIENT} text-white` : "bg-ivory text-muted"}`}>
+                    {LETTERS[i]}
+                  </span>
+                  <span className="flex-1 min-w-0 flex flex-col gap-1">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[17px] font-bold leading-snug">{o.title}</span>
+                      {i === 0 && <span className="px-2 py-0.5 rounded-full bg-warnBg text-warnFg text-xs font-extrabold">Best</span>}
+                    </span>
+                    <span className="text-[15px] text-muted leading-snug">&ldquo;{line}&rdquo;</span>
+                  </span>
+                  <span className={`shrink-0 px-2.5 py-1 rounded-full text-sm font-extrabold ${on ? "bg-clay text-white" : "bg-emerald-50 text-emerald-700"}`}>
+                    +{o.impact}
+                  </span>
+                </button>
+              );
+            })}
+            {options.length === 0 && <p className="text-muted">No ideas for this one. Write your own, or skip it.</p>}
+          </div>
+
+          {pickedOpt?.needs && (
+            <div className="flex items-center gap-3 flex-wrap p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300">
+              <label htmlFor="needs-input" className="text-[15px] font-bold text-amber-900">
+                {pickedOpt.needs.label}
+              </label>
+              <input
+                id="needs-input"
+                value={fills[k] ?? ""}
+                onChange={(e) => props.onFill(e.target.value)}
+                placeholder={pickedOpt.needs.placeholder}
+                className="flex-[0_1_180px] h-11 rounded-xl border border-amber-300 px-3 bg-paper"
+              />
+              <span className="text-[13px] text-amber-800">The real one. We never guess.</span>
+            </div>
+          )}
+
+          {choice?.kind === "custom" && (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="custom-input" className="text-[15px] font-bold">
+                Say it your way
+              </label>
+              <input
+                id="custom-input"
+                autoFocus
+                value={customs[k] ?? ""}
+                onChange={(e) => props.onCustom(e.target.value)}
+                placeholder={LEVER_META[k].hint}
+                className="h-13 min-h-[52px] rounded-2xl border-2 border-clay px-4 text-base bg-paper"
+              />
+            </div>
+          )}
+
+          <div className="flex gap-5 flex-wrap items-center">
+            {!showAll && options.length > 3 && (
+              <button onClick={props.onShowMore} className="py-2 text-[15px] font-bold text-clay">
+                Show {options.length - 3} more
+              </button>
+            )}
+            <button
+              onClick={() => props.onChoose(choice?.kind === "custom" ? undefined : { kind: "custom" })}
+              aria-pressed={choice?.kind === "custom"}
+              className="py-2 text-[15px] font-bold text-slate"
+            >
+              Write my own
+            </button>
+            <button onClick={props.onSkip} className="py-2 text-[15px] font-semibold text-faint">
+              None are true. Skip.
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 pt-1">
+            <button onClick={props.onBack} className="py-2.5 text-[15px] font-semibold text-muted">
+              &larr; Back
+            </button>
+            <button onClick={props.onNext} className={`inline-flex items-center gap-2.5 h-14 px-7 rounded-2xl ${GRADIENT} text-white font-bold`}>
+              {last ? "See my new offer" : "Next"}
+              <ArrowIcon />
+            </button>
+          </div>
+        </div>
+
+        {/* right */}
+        <div className="flex-[1_1_340px] min-w-0 max-w-md lg:sticky lg:top-6 flex flex-col gap-3.5">
+          <div className="p-5 rounded-3xl bg-slate text-white">
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-serif text-6xl leading-none">{liveScore}</span>
+              <span className="text-white/50">/ 100</span>
+              {delta > 0 && <span className="ml-auto px-2.5 py-1 rounded-full bg-emerald-400 text-emerald-950 text-sm font-extrabold">+{delta}</span>}
+            </div>
+            <div className="h-2 rounded-full bg-white/10 mt-3.5">
+              <div className={`h-2 rounded-full ${GRADIENT} transition-all duration-500`} style={{ width: `${liveScore}%` }} />
+            </div>
+            <div className="flex flex-col gap-2 mt-4">
+              {BAR_KEYS.map((b) => (
+                <div key={b} className="flex items-center gap-2.5 text-[13px]">
+                  <span className={`w-20 shrink-0 ${b === hotBar ? "text-white font-bold" : "text-white/60"}`}>{BAR_LABELS[b]}</span>
+                  <span className="flex-1 h-1.5 rounded-full bg-white/10">
+                    <span className="block h-1.5 rounded-full transition-all duration-500" style={{ width: `${bars[b] * 10}%`, background: barColor(bars[b]) }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="p-5 rounded-3xl bg-paper border border-line shadow-xl shadow-slate/5">
+            <div className="text-xs font-bold uppercase tracking-wider text-faint mb-3">What buyers see</div>
+            <OfferCardView card={cardFor(offer, picks)} price={price} hot={picks[k] ? k : null} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function ConfirmScreen(props: {
+  plan: SharpenPlan;
+  offer: Offer;
+  picks: Partial<Record<LeverKey, SharpenPick>>;
+  choices: Partial<Record<LeverKey, Choice>>;
+  fills: Partial<Record<LeverKey, string>>;
+  keptScore: number;
+  nameIdx: number;
+  saving: boolean;
+  saveError: string | null;
+  onToggle: (k: LeverKey) => void;
+  onFill: (k: LeverKey, v: string) => void;
+  onName: (i: number) => void;
+  onEdit: (k: LeverKey) => void;
+  onSave: () => void;
+}) {
+  const { plan, offer, picks, choices, fills } = props;
+  const rows = LEVER_KEYS.filter((k) => picks[k]);
+  const missing = rows.some((k) => picks[k]!.kept && hasPlaceholder(picks[k]!.text));
+  const keptCount = rows.filter((k) => picks[k]!.kept).length;
+  const canSave = keptCount > 0 && !missing && !props.saving;
+  const names = [offer.name, ...plan.names.filter((n) => !sameOfferName(n, offer.name))];
+
+  return (
+    <div className="max-w-2xl mx-auto px-5 sm:px-8 py-12 flex flex-col gap-7">
+      <div>
+        <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">Keep your promises.</h1>
+        <p className="text-lg text-muted mt-2">Tick what you&rsquo;ll really do. We leave out the rest.</p>
+      </div>
+
+      <div className="flex flex-col rounded-3xl bg-paper border border-line overflow-hidden">
+        {rows.length === 0 && <div className="p-5 text-muted">Nothing picked yet. Go back and pick a few.</div>}
+        {rows.map((k) => {
+          const p = picks[k]!;
+          const c = choices[k];
+          const opt = c?.kind === "opt" ? plan.levers[k][c.i] : undefined;
+          const needsInput = !!opt?.needs && p.kept && !fills[k]?.trim();
+          return (
+            <div key={k} className={`flex items-center gap-3.5 px-5 py-4 border-b border-line last:border-b-0 flex-wrap ${needsInput ? "bg-amber-50/50" : ""}`}>
+              <input
+                id={`keep-${k}`}
+                type="checkbox"
+                checked={p.kept}
+                onChange={() => props.onToggle(k)}
+                className="w-6 h-6 accent-clay shrink-0"
+              />
+              <label htmlFor={`keep-${k}`} className={`flex-[1_1_260px] min-w-0 cursor-pointer ${p.kept ? "" : "opacity-40"}`}>
+                <span className="block text-xs font-bold uppercase tracking-wider text-faint">{LEVER_META[k].name}</span>
+                <span className="block text-base font-semibold mt-0.5">{p.text}</span>
+                {p.deliver && <span className="block text-[13px] text-muted mt-0.5">You&rsquo;ll do: {p.deliver}</span>}
+              </label>
+              {needsInput && opt?.needs && (
+                <input
+                  aria-label={opt.needs.label}
+                  value={fills[k] ?? ""}
+                  onChange={(e) => props.onFill(k, e.target.value)}
+                  placeholder={opt.needs.label}
+                  className="flex-[0_1_200px] h-11 rounded-xl border-2 border-amber-300 px-3 bg-amber-50"
+                />
+              )}
+              <button onClick={() => props.onEdit(k)} className="text-[13px] font-semibold text-clay underline underline-offset-2">
+                Change
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {names.length > 1 && (
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-[15px] font-bold mr-1">Name it:</span>
+          {names.map((n, i) => {
+            const idx = i === 0 ? -1 : plan.names.indexOf(n);
+            const on = props.nameIdx === idx;
+            return (
+              <button
+                key={n}
+                onClick={() => props.onName(idx)}
+                aria-pressed={on}
+                className={`h-10 px-4 rounded-full border-2 text-sm font-bold ${on ? "border-clay bg-agentWash" : "border-line bg-paper"}`}
+              >
+                {n}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="flex flex-col items-center gap-2.5">
+        <button
+          onClick={props.onSave}
+          disabled={!canSave}
+          className={`h-14 px-8 rounded-2xl text-white text-lg font-bold ${canSave ? GRADIENT : "bg-faint"} disabled:cursor-not-allowed`}
+        >
+          {props.saving ? "Saving..." : missing ? "Fill the yellow boxes" : `Save it. Score ${props.keptScore}.`}
+        </button>
+        {props.saveError && <div className="text-sm text-dangerFg">{props.saveError}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function barColor(v: number): string {
+  return v >= 7 ? "#A78BFA" : v >= 5 ? "#FDBA74" : "#F97316";
+}
+
+function CheckIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12l5 5 9-10" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function Sparkle() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z" />
+      <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+    </svg>
+  );
+}

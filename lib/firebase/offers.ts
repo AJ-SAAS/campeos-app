@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./client";
 import { OfferContext } from "../ai/prompts";
+import type { SharpenedOffer } from "../sharpen/types";
 
 // A signed-in user's saved offers — the reusable "what am I selling"
 // building block a campaign is built from. Before this existed, every
@@ -61,6 +62,8 @@ export async function listOffers(uid: string): Promise<Offer[]> {
       // "Sign emails as" for this offer. Empty means use the account
       // default (see lib/signOff.ts).
       fromName: (data.fromName as string | undefined) ?? "",
+      // What the Offer Sharpener added, if it was run on this offer.
+      sharpened: (data.sharpened as SharpenedOffer | undefined) ?? undefined,
       createdAt: data.createdAt?.toDate?.() ?? null,
     } as Offer;
   });

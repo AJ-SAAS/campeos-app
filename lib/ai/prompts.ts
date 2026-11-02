@@ -2,6 +2,8 @@ import { StepFieldSpec } from "../templates/types";
 import type { Play } from "../frameworks/plays";
 import { briefForPrompt, type CampaignBrief } from "./brief";
 import { withAssumedCurrency } from "../onboarding/answers";
+import type { SharpenedOffer } from "../sharpen/types";
+import { keptPromiseLines } from "../sharpen/logic";
 
 /** The reading-level labels shown in Setup's selector. Plain strings, not
  * a strict grade number, so the prompt can hand the model something it
@@ -53,6 +55,24 @@ export interface OfferContext {
   dealDiscount?: string;
   dealBonus?: string;
   dealDeadlineReason?: string;
+  /**
+   * What the Offer Sharpener added (app/offers/sharpen): a bigger result,
+   * proof, speed, a guarantee, a bonus, a real limit and a reason to buy
+   * now. Only picks the user ticked as "I'll really do this" reach the
+   * prompts (see sharpenedForPrompt). Optional: most offers never use it.
+   */
+  sharpened?: SharpenedOffer;
+}
+
+/** The sharpened offer's confirmed promises, as lines for the prompts —
+ * or "" when there are none, so the prompt leaves the block out. These
+ * are facts the seller confirmed, so the copy may state them plainly. */
+export function sharpenedForPrompt(offer: { sharpened?: SharpenedOffer }): string {
+  const lines = keptPromiseLines(offer.sharpened);
+  if (!lines.length) return "";
+  return `What makes this offer strong (the seller confirmed every line below is
+true and will be honored, so use them as real facts, in your own words):
+${lines.map((l) => `- ${l}`).join("\n")}`;
 }
 
 /** The deal, as the writing prompts should see it — or empty if nothing
@@ -407,6 +427,8 @@ Audience: ${offer.audience}
 What they get: ${offer.whatTheyGet}
 ${dealBlock}
 Tone: ${offer.tone}
+
+${sharpenedForPrompt(offer)}
 
 ${briefBlock}
 

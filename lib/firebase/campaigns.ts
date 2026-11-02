@@ -36,6 +36,11 @@ export interface Campaign {
    * offer or the research changes. */
   brief?: CampaignBrief;
   briefKey?: string;
+  /** The saved offer (offers/{id}) this campaign was built from, so a
+   * later change to that offer (the Offer Sharpener) can offer to update
+   * it. Missing on campaigns made before this existed, and on ones built
+   * from an offer typed in that never got saved. */
+  offerId?: string;
 }
 
 export interface CampaignStepDoc {
@@ -67,7 +72,8 @@ export async function createCampaign(
   templateId: string,
   offer: OfferContext,
   eventDate: Date,
-  steps: CampaignStepDoc[]
+  steps: CampaignStepDoc[],
+  offerId?: string
 ): Promise<string> {
   const campaignRef = await addDoc(collection(db, "campaigns"), {
     uid,
@@ -75,6 +81,7 @@ export async function createCampaign(
     templateId,
     offer,
     eventDate: eventDate.toISOString(),
+    ...(offerId ? { offerId } : {}),
     createdAt: serverTimestamp(),
   });
 
@@ -131,6 +138,72 @@ export async function saveCustomStepTitle(campaignId: string, templateStepId: st
 export async function saveCampaignOffer(campaignId: string, offer: OfferContext): Promise<void> {
   const clean = Object.fromEntries(Object.entries(offer).filter(([, v]) => v !== undefined));
   await updateDoc(doc(db, "campaigns", campaignId), { offer: clean, title: offer.name || "Untitled campaign" });
+}
+
+const dropUndefined = <T extends object>(o: T): T =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+/**
+ * "New version" from the Offer Sharpener: a copy of this campaign (same
+ * template, steps, skipped steps and channels, and any posts the user
+ * added) with the new offer and NO copy, so the builder writes it all
+ * fresh. The original is left exactly as it was. Pictures aren't copied:
+ * they live under the original campaign's storage folder, which is
+ * removed if that campaign is ever deleted.
+ *
+ * When `newEventDate` is given (the old date has passed), every step
+ * moves by the same amount, so the timing stays the same.
+ */
+export async function duplicateCampaignWithOffer(
+  campaignId: string,
+  offer: OfferContext,
+  offerId: string,
+  newEventDate?: Date
+): Promise<string> {
+  const found = await getCampaignWithSteps(campaignId);
+  if (!found) throw new Error("That campaign is gone.");
+  const { campaign, steps } = found;
+  const oldEvent = new Date(campaign.eventDate);
+  const shift = newEventDate ? newEventDate.getTime() - oldEvent.getTime() : 0;
+  const ref = await addDoc(collection(db, "campaigns"), {
+    uid: campaign.uid,
+    title: offer.name || campaign.title || "Untitled campaign",
+    templateId: campaign.templateId,
+    offer: dropUndefined(offer),
+    offerId,
+    eventDate: (newEventDate ?? oldEvent).toISOString(),
+    skippedSteps: campaign.skippedSteps ?? [],
+    skippedChannels: campaign.skippedChannels ?? [],
+    createdAt: serverTimestamp(),
+  });
+  const batch = writeBatch(db);
+  for (const s of steps) {
+    const { images: _images, ...rest } = s;
+    batch.set(doc(db, "campaigns", ref.id, "steps", s.templateStepId), {
+      ...rest,
+      scheduledAt: new Date(new Date(s.scheduledAt).getTime() + shift).toISOString(),
+      copy: null,
+    });
+  }
+  await batch.commit();
+  return ref.id;
+}
+
+/**
+ * "Rewrite this one" from the Offer Sharpener: puts the new offer on this
+ * campaign and clears every step's copy so the builder writes it again.
+ * This replaces hand edits too; the page asks before calling it.
+ */
+export async function rewriteCampaignWithOffer(campaignId: string, offer: OfferContext, offerId: string): Promise<void> {
+  const stepsSnap = await getDocs(collection(db, "campaigns", campaignId, "steps"));
+  const batch = writeBatch(db);
+  batch.update(doc(db, "campaigns", campaignId), {
+    offer: dropUndefined(offer),
+    offerId,
+    title: offer.name || "Untitled campaign",
+  });
+  for (const stepDoc of stepsSnap.docs) batch.update(stepDoc.ref, { copy: null });
+  await batch.commit();
 }
 
 /** Saves the campaign's buyer brief and the key of what it was built from. */

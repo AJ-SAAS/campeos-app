@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { chat, COPY_MODEL } from "./client";
-import { OfferContext, SourceMaterial, priceForPrompt } from "./prompts";
+import { OfferContext, SourceMaterial, priceForPrompt, sharpenedForPrompt } from "./prompts";
 
 // The buyer brief: the research a great copywriter does before writing a
 // single line, done once per campaign and handed to every message.
@@ -82,6 +82,8 @@ What they get: ${offer.whatTheyGet || "(not given)"}
 Tone: ${offer.tone || "(not given)"}
 Campaign type: ${campaignType || "(not given)"}
 ${eventAt ? `Event / key date: ${eventAt}` : ""}
+
+${sharpenedForPrompt(offer)}
 
 FROM THEIR SALES PAGE (their own words, may be partial):
 ${source.salesPage?.trim() ? source.salesPage.trim().slice(0, 3000) : "(none given)"}

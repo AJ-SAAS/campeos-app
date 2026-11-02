@@ -86,7 +86,9 @@ export function CampaignWizard({
   defaults: CampaignWizardDefaults;
   /** Where the arrow on the first screen goes. */
   backHref: string;
-  onDone: (offer: OfferContext, goLive: Date) => void;
+  /** offerId: the saved offer it was built from (picked, or just saved
+   * here), so the campaign can record it. Undefined if saving timed out. */
+  onDone: (offer: OfferContext, goLive: Date, offerId?: string) => void;
 }) {
   const [step, setStep] = useState(0);
   const [offers, setOffers] = useState<Offer[] | null>(null);
@@ -170,7 +172,7 @@ export function CampaignWizard({
 
   function startNew() {
     setCreating(true);
-    setA((prev) => ({ ...prev, savedOfferId: null, name: "", price: "", billing: null, audience: "", whatTheyGet: "" }));
+    setA((prev) => ({ ...prev, savedOfferId: null, name: "", price: "", billing: null, audience: "", whatTheyGet: "", savedSharpened: undefined }));
   }
 
   // Each stage names real work, and stays up long enough to read.
@@ -190,11 +192,13 @@ export function CampaignWizard({
       if (wait > 0) await sleep(wait);
     };
     // A new offer is saved to their list too. If that fails, the campaign still goes ahead.
+    let offerId: string | undefined = a.savedOfferId ?? undefined;
     await run(0, async () => {
       if (!newOffer) return;
       try {
         // Don't wait forever on a bad connection: the campaign goes ahead either way.
-        await Promise.race([createOffer(uid, offer), sleep(4000)]);
+        const id = await Promise.race([createOffer(uid, offer), sleep(4000).then(() => undefined)]);
+        if (typeof id === "string") offerId = id;
       } catch {}
     });
     await run(1, async () => {});
@@ -203,7 +207,7 @@ export function CampaignWizard({
     setDone(true);
     burstConfetti(orbRef.current);
     await sleep(1300);
-    onDone(offer, date);
+    onDone(offer, date, offerId);
   }
 
   const stages = campaignStages({ templateName, offerName: a.name, newOffer: !a.savedOfferId });

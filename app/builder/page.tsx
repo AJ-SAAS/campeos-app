@@ -62,6 +62,7 @@ import { listInsights } from "@/lib/firebase/insights";
 import { insightLines, insightProof as readProofItems } from "@/lib/insights/ui";
 import { ProofItem } from "@/lib/insights/types";
 import { authFetch } from "@/lib/firebase/authFetch";
+import { keptPromiseLines } from "@/lib/sharpen/logic";
 
 // The Campaign Builder — Builder.dc.html, wired to the real engine, the
 // real /api/generate-step route, and real Firestore persistence.
@@ -200,6 +201,13 @@ function BuilderInner() {
   const isFirst = searchParams.get("first") === "1" && !existingId;
 
   const [campaignId, setCampaignId] = useState<string | null>(null);
+  // Which saved offer this campaign is built from (saved on the campaign,
+  // so the Offer Sharpener can find it later). Null for a typed-in offer.
+  const [offerId, setOfferId] = useState<string | null>(null);
+  // /builder?id=...&write=1 is where the Offer Sharpener sends a new
+  // version (or a rewrite) of a campaign: its copy is empty, so start
+  // writing as soon as it loads.
+  const writeOnOpen = searchParams.get("write") === "1" && !!existingId;
   const [profileTemplate, setProfileTemplate] = useState<string | null>(null);
   const [offer, setOffer] = useState<OfferContext>(EMPTY_OFFER);
   const [eventDate, setEventDate] = useState<Date>(
@@ -315,6 +323,7 @@ function BuilderInner() {
         if (!result) return;
         setCampaignId(result.campaign.id);
         setOffer(result.campaign.offer);
+        setOfferId(result.campaign.offerId ?? null);
         setEventDate(new Date(result.campaign.eventDate));
         setDateChosen(true);
         setLoadedSteps(result.steps);
@@ -713,6 +722,9 @@ function BuilderInner() {
       const briefKey = JSON.stringify([
         offer.name, offer.price, offer.audience, offer.whatTheyGet, offer.tone,
         writeWinning, writeThemes, salesPage.length, activeTemplate.id,
+        // A sharpened offer changes what the brief should say, so a change
+        // to its confirmed promises rebuilds the brief too.
+        keptPromiseLines(offer.sharpened),
       ]);
       const res = await authFetch("/api/generate-step", {
         method: "POST",
@@ -787,7 +799,8 @@ function BuilderInner() {
           activeTemplate.id,
           offer,
           eventDate,
-          stepDocs
+          stepDocs,
+          offerId ?? undefined
         );
         setCampaignId(newId);
         if (newBrief) saveCampaignBrief(newId, newBrief, briefKey).catch(() => {});
@@ -894,6 +907,16 @@ function BuilderInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFirst, offerPicked, user, campaignId, offer.name, subLoading]);
 
+  // A new version / rewrite from the Offer Sharpener: write once it has
+  // loaded, then drop ?write=1 so a refresh doesn't start again.
+  useEffect(() => {
+    if (!writeOnOpen || autoStarted.current || !user || !campaignId || loadingCampaign || !loadedSteps || generating || subLoading) return;
+    autoStarted.current = true;
+    router.replace(`/builder?id=${campaignId}`);
+    generateCampaign();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [writeOnOpen, user, campaignId, loadingCampaign, loadedSteps, subLoading]);
+
   // Free accounts: everything past the free first steps is locked.
   const lockedIds = useMemo(() => {
     if (subLoading || active) return undefined;
@@ -990,8 +1013,9 @@ function BuilderInner() {
           recommendedName: recommendedSaleDate ? saleName(activeTemplate.id) ?? undefined : undefined,
         }}
         backHref="/campaigns"
-        onDone={(picked, goLive) => {
+        onDone={(picked, goLive, pickedOfferId) => {
           setOffer(picked);
+          setOfferId(pickedOfferId ?? null);
           setEventDate(goLive);
           setDateChosen(true);
           setOfferPicked(true);

@@ -7,6 +7,7 @@ import { briefSchema, buildBrief, focusFor, type CampaignBrief } from "@/lib/ai/
 import { getPlay, guessPlay } from "@/lib/frameworks/plays";
 import { templates } from "@/lib/templates";
 import type { StepContext } from "@/lib/ai/prompts";
+import { sharpenedOfferSchema } from "@/lib/sharpen/schema";
 
 // A whole campaign is a brief plus up to ~30 messages, each written,
 // checked and sometimes rewritten. Give it room.
@@ -19,14 +20,23 @@ export const maxDuration = 300;
 //   "variation" — change one thing about a single step's existing copy,
 //                 from the AskCampeosBar in the step editor.
 
+// Every OfferContext field the prompts read has to be listed here: zod
+// drops anything it doesn't know, so a missing field never reaches the AI.
+// (Billing and the sale deal fields used to be missing, so they were
+// collected in the app but silently thrown away before writing.)
 const offerSchema = z.object({
   name: z.string(),
   price: z.string(),
+  billing: z.string().optional(),
   audience: z.string(),
   whatTheyGet: z.string(),
   tone: z.string(),
   readingLevel: z.string().default("5th grade"),
   fromName: z.string().optional(),
+  dealDiscount: z.string().optional(),
+  dealBonus: z.string().optional(),
+  dealDeadlineReason: z.string().optional(),
+  sharpened: sharpenedOfferSchema.optional(),
 });
 
 const stepSchema = z.object({

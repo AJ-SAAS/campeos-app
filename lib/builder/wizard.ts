@@ -3,6 +3,7 @@
 // here is plain logic so it can be tested without a browser.
 
 import type { OfferContext } from "@/lib/ai/prompts";
+import type { SharpenedOffer } from "@/lib/sharpen/types";
 import type { SetupStage } from "@/lib/onboarding/setupSteps";
 import { daysUntil, joinPrice, launchDateToEvent, splitPrice, type BillingId } from "@/lib/onboarding/answers";
 
@@ -33,6 +34,9 @@ export interface WizardAnswers {
   dealDiscount: string;
   dealBonus: string;
   dealDeadlineReason: string;
+  /** The picked saved offer's Offer Sharpener picks, carried into the
+   * campaign as-is. The wizard never asks about them. */
+  savedSharpened?: SharpenedOffer;
 }
 
 export const hasAmount = (price: string): boolean => /\d/.test(price);
@@ -78,6 +82,7 @@ export function offerFromAnswers(a: WizardAnswers): OfferContext {
     dealDiscount: a.dealDiscount.trim() || undefined,
     dealBonus: a.dealBonus.trim() || undefined,
     dealDeadlineReason: a.dealDeadlineReason.trim() || undefined,
+    sharpened: a.savedOfferId && a.savedSharpened ? a.savedSharpened : undefined,
   };
 }
 
@@ -100,6 +105,7 @@ export function applySavedOffer(a: WizardAnswers, offer: OfferContext & { id: st
     fromName: offer.fromName ?? a.fromName,
     tone: offer.tone || a.tone,
     readingLevel: offer.readingLevel || a.readingLevel,
+    savedSharpened: offer.sharpened,
   };
 }
 

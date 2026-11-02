@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
@@ -41,6 +42,8 @@ export default function OffersPage() {
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The offer just created, for the "make it a no-brainer?" nudge.
+  const [justCreated, setJustCreated] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -57,8 +60,9 @@ export default function OffersPage() {
 
   async function handleCreate(offer: OfferContext) {
     if (!user) return;
-    await createOffer(user.uid, offer);
+    const id = await createOffer(user.uid, offer);
     setFormOpen(false);
+    setJustCreated(id);
     await refresh();
   }
 
@@ -104,6 +108,24 @@ export default function OffersPage() {
             </button>
           )}
 
+          {justCreated && !formOpen && (
+            <div className="flex items-center gap-3 flex-wrap p-4 rounded-2xl bg-agentWash border border-clay/20">
+              <div className="flex-grow min-w-0">
+                <div className="text-[15px] font-bold">Saved. Want to make it a no-brainer?</div>
+                <div className="text-sm text-muted">We score it and give you ideas. One tap, or 8 quick picks.</div>
+              </div>
+              <Link
+                href={`/offers/sharpen?id=${justCreated}`}
+                className="h-10 px-4 rounded-[10px] bg-gradient-to-r from-clay to-pink text-white text-sm font-semibold inline-flex items-center"
+              >
+                Sharpen it
+              </Link>
+              <button onClick={() => setJustCreated(null)} className="text-sm font-semibold text-muted">
+                Later
+              </button>
+            </div>
+          )}
+
           {formOpen && (
             <OfferForm
               initial={EMPTY_OFFER}
@@ -139,8 +161,16 @@ export default function OffersPage() {
                   className="flex items-start gap-3 px-4 py-3.5 border border-line rounded-xl"
                 >
                   <div className="flex-grow min-w-0 flex flex-col gap-1">
-                    <div className="text-[15px] font-semibold truncate">
-                      {offer.name || "Untitled offer"}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[15px] font-semibold truncate">{offer.name || "Untitled offer"}</span>
+                      {offer.sharpened && (
+                        <span
+                          title="Offer score"
+                          className="shrink-0 px-2 py-0.5 rounded-full bg-agentWash text-clay text-xs font-bold"
+                        >
+                          {offer.sharpened.score}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-muted truncate">
                       {[priceLabel(offer.price, offer.billing), offer.audience].filter(Boolean).join(" · ")}
@@ -149,7 +179,13 @@ export default function OffersPage() {
                       <div className="text-[13px] text-muted leading-snug">{offer.whatTheyGet}</div>
                     )}
                   </div>
-                  <div className="flex flex-col gap-1.5 shrink-0">
+                  <div className="flex flex-col gap-1.5 shrink-0 items-end">
+                    <Link
+                      href={`/offers/sharpen?id=${offer.id}`}
+                      className="text-xs text-clay font-bold"
+                    >
+                      {offer.sharpened ? "Sharpen again" : "Sharpen"}
+                    </Link>
                     <button
                       onClick={() => setEditingId(offer.id)}
                       className="text-xs text-muted font-medium"
