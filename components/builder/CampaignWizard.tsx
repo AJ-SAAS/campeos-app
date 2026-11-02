@@ -69,6 +69,7 @@ export interface CampaignWizardDefaults {
 export function CampaignWizard({
   uid,
   templateName,
+  collectsDeal,
   defaults,
   backHref,
   onDone,
@@ -76,6 +77,12 @@ export function CampaignWizard({
   uid: string;
   /** "48 Hour Flash Sale": named on the screen so you know what you're setting up. */
   templateName: string;
+  /** True for a deadline-driven sale template (Black Friday, a flash sale,
+   * ...), where the campaign needs to say what the actual deal is rather
+   * than stay vague ("the $99 sale") or invent one. Adds the deal
+   * questions to the "who's it for" screen; left out for a template
+   * (a webinar, a launch) with no one discount/deadline to name. */
+  collectsDeal?: boolean;
   defaults: CampaignWizardDefaults;
   /** Where the arrow on the first screen goes. */
   backHref: string;
@@ -97,6 +104,9 @@ export function CampaignWizard({
     tone: "Friendly",
     readingLevel: "5th grade",
     goLive: defaults.goLive ?? "",
+    dealDiscount: "",
+    dealBonus: "",
+    dealDeadlineReason: "",
   }));
   const set = <K extends keyof WizardAnswers>(k: K, v: WizardAnswers[K]) => setA((prev) => ({ ...prev, [k]: v }));
 
@@ -407,6 +417,48 @@ export function CampaignWizard({
                   Sign emails as <span className="cob-opt-tag">optional</span>
                 </label>
                 <input id="w-from" className="cob-field" value={a.fromName} onChange={(e) => set("fromName", e.target.value)} onKeyDown={onEnter} placeholder="Your first name, or your brand" style={{ maxWidth: 320 }} />
+
+                {collectsDeal && (
+                  <div className="cob-rise" style={{ marginTop: 26 }}>
+                    <div className="cob-label" style={{ fontSize: 15 }}>What&apos;s the deal?</div>
+                    <p className="cob-hint" style={{ marginTop: 2 }}>
+                      So every post says the real deal instead of staying vague. Leave any of these blank and that post leaves a placeholder instead of guessing.
+                    </p>
+                    <label htmlFor="w-deal-discount" className="cob-label" style={{ marginTop: 14 }}>
+                      Discount <span className="cob-opt-tag">optional</span>
+                    </label>
+                    <input
+                      id="w-deal-discount"
+                      className="cob-field"
+                      value={a.dealDiscount}
+                      onChange={(e) => set("dealDiscount", e.target.value)}
+                      onKeyDown={onEnter}
+                      placeholder="25% off, or $30 off"
+                    />
+                    <label htmlFor="w-deal-bonus" className="cob-label" style={{ marginTop: 14 }}>
+                      Bonus, if there is one <span className="cob-opt-tag">optional</span>
+                    </label>
+                    <input
+                      id="w-deal-bonus"
+                      className="cob-field"
+                      value={a.dealBonus}
+                      onChange={(e) => set("dealBonus", e.target.value)}
+                      onKeyDown={onEnter}
+                      placeholder="A free bonus workbook"
+                    />
+                    <label htmlFor="w-deal-deadline" className="cob-label" style={{ marginTop: 14 }}>
+                      Why it ends when it does <span className="cob-opt-tag">optional</span>
+                    </label>
+                    <input
+                      id="w-deal-deadline"
+                      className="cob-field"
+                      value={a.dealDeadlineReason}
+                      onChange={(e) => set("dealDeadlineReason", e.target.value)}
+                      onKeyDown={onEnter}
+                      placeholder="Doors close for the rest of the year"
+                    />
+                  </div>
+                )}
               </div>
             )}
 

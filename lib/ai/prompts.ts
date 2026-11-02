@@ -38,6 +38,35 @@ export interface OfferContext {
    * at all rather than invent a bracket placeholder for it.
    */
   fromName?: string;
+  /**
+   * The specific deal for THIS run of a sale campaign — distinct from the
+   * offer's own price/whatTheyGet, which stay the same every time it's
+   * sold. Without these, copy for a sale template had nothing to say
+   * about the actual deal, so it either stayed vague ("the $99 sale") or
+   * invented a discount or deadline reason that wasn't real. All
+   * optional: a template that isn't a deadline-driven sale (a webinar, a
+   * launch) never asks for them, and even on a sale template leaving one
+   * blank just means that fact stays a placeholder rather than get
+   * invented — never a guess.
+   */
+  dealDiscount?: string;
+  dealBonus?: string;
+  dealDeadlineReason?: string;
+}
+
+/** The deal, as the writing prompts should see it — or empty if nothing
+ * was given, so buildStepCopyPrompt can leave it out of the offer block
+ * entirely rather than print a blank "Deal:" line. */
+export function dealForPrompt(offer: {
+  dealDiscount?: string;
+  dealBonus?: string;
+  dealDeadlineReason?: string;
+}): string {
+  const parts: string[] = [];
+  if (offer.dealDiscount?.trim()) parts.push(offer.dealDiscount.trim());
+  if (offer.dealBonus?.trim()) parts.push(`plus ${offer.dealBonus.trim()}`);
+  if (offer.dealDeadlineReason?.trim()) parts.push(`ends because ${offer.dealDeadlineReason.trim()}`);
+  return parts.join(", ");
 }
 
 /** The price as the writing prompts should see it, with how it's paid.
@@ -285,6 +314,11 @@ export function buildStepCopyPrompt(
 
   const readingLevel = offer.readingLevel ?? "5th grade";
 
+  const deal = dealForPrompt(offer);
+  const dealBlock = deal
+    ? `Deal: ${deal}`
+    : `Deal: not given. If this step needs to say what the discount/bonus is or why the deal ends when it does, use a placeholder like [DISCOUNT] or [WHY THIS ENDS NOW] — never invent a specific number, bonus, or reason that wasn't given.`;
+
   const phaseBlock = step.phaseName
     ? `This step is part of the "${step.phaseName}" phase of the campaign. That phase's objective: ${step.phaseObjective}`
     : "";
@@ -341,6 +375,7 @@ Offer: ${offer.name}
 Price: ${priceForPrompt(offer)}
 Audience: ${offer.audience}
 What they get: ${offer.whatTheyGet}
+${dealBlock}
 Tone: ${offer.tone}
 
 ${briefBlock}

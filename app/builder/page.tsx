@@ -26,6 +26,7 @@ import { AgentPanelCampaignStep } from "@/components/agent/AgentPanel";
 import { buildTimeline, ScheduledStep } from "@/lib/engine/buildTimeline";
 import { getTemplate, keyDatesFor } from "@/lib/templates";
 import { nextDateForSale, saleName } from "@/lib/salesCalendar";
+import { catalog } from "@/lib/templates/catalog";
 import { OfferContext, formatForPrompt } from "@/lib/ai/prompts";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
@@ -335,6 +336,15 @@ function BuilderInner() {
     () => nextDateForSale(activeTemplate.id, new Date()),
     [activeTemplate.id]
   );
+
+  // A deadline-driven sale (seasonal or flash) is the only kind of
+  // campaign with one real deal to name — a webinar or a launch has no
+  // discount/bonus/deadline-reason to ask for. Read off the gallery's own
+  // category rather than hardcoding the id list a second time here.
+  const collectsDeal = useMemo(() => {
+    const category = catalog.find((c) => c.id === activeTemplate.id)?.category;
+    return category === "seasonal" || category === "flash";
+  }, [activeTemplate.id]);
 
   // A brand-new campaign's schedule comes from the engine; a loaded one
   // uses the dates already saved on each step.
@@ -948,6 +958,7 @@ function BuilderInner() {
       <CampaignWizard
         uid={user.uid}
         templateName={activeTemplate.name}
+        collectsDeal={collectsDeal}
         defaults={{
           currency: profileCurrency || undefined,
           fromName: defaultSignOff || undefined,

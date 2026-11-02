@@ -24,6 +24,9 @@ const blank = (extra: Partial<WizardAnswers> = {}): WizardAnswers => ({
   tone: "Friendly",
   readingLevel: "5th grade",
   goLive: "",
+  dealDiscount: "",
+  dealBonus: "",
+  dealDeadlineReason: "",
   ...extra,
 });
 

@@ -27,6 +27,12 @@ export interface WizardAnswers {
   readingLevel: string;
   /** yyyy-mm-dd */
   goLive: string;
+  /** The specific deal for this run of a sale campaign — only asked for
+   * on templates with a real discount/deadline (see CampaignWizard's
+   * collectsDeal). All optional even then: see OfferContext. */
+  dealDiscount: string;
+  dealBonus: string;
+  dealDeadlineReason: string;
 }
 
 export const hasAmount = (price: string): boolean => /\d/.test(price);
@@ -69,10 +75,16 @@ export function offerFromAnswers(a: WizardAnswers): OfferContext {
     tone: a.tone || "Friendly",
     readingLevel: a.readingLevel || "5th grade",
     fromName: a.fromName.trim() || undefined,
+    dealDiscount: a.dealDiscount.trim() || undefined,
+    dealBonus: a.dealBonus.trim() || undefined,
+    dealDeadlineReason: a.dealDeadlineReason.trim() || undefined,
   };
 }
 
-/** Fills the answers from a saved offer. The date is left alone. */
+/** Fills the answers from a saved offer. The date is left alone, and so
+ * is the deal — a saved offer's last deal (if it has one) was real for
+ * that run, not necessarily this one, so it's never carried over as a
+ * silent default. */
 export function applySavedOffer(a: WizardAnswers, offer: OfferContext & { id: string }): WizardAnswers {
   const split = splitPrice(offer.price ?? "");
   const billing = (["once", "monthly", "yearly"].includes(offer.billing ?? "") ? offer.billing : null) as BillingId | null;
