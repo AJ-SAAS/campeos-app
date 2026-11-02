@@ -50,7 +50,9 @@ export function usePlanSuggestion(): { plan: PlanId; reason: string | null } {
           const said =
             freq.id === "agency"
               ? "You said you do marketing for clients"
-              : `You said you run a sale ${freq.label.toLowerCase()}`;
+              : freq.id === "new"
+                ? "You said you're new to this"
+                : `You said you run a sale ${freq.label.toLowerCase()}`;
           setState({ plan, reason: `${said}, so ${PLAN_INFO[plan].name} fits best.` });
         } else if (intent === "starter" || intent === "pro") {
           setState({ plan: intent, reason: null });

@@ -111,7 +111,14 @@ export default function SettingsPage() {
 
   if (!ready) return <LoadingScreen />;
 
-  const provider = user?.providerData?.[0]?.providerId === "google.com" ? "Google" : "email and password";
+  // Three ways in: Google (providerData has "google.com"), email+password
+  // (providerData has "password"), or an emailed one-time code — that last
+  // one signs in with signInWithCustomToken and the account is created via
+  // the Identity Toolkit REST API with no password set, so providerData is
+  // empty. Only the first two actually have a providerData entry.
+  const providerId = user?.providerData?.[0]?.providerId;
+  const provider =
+    providerId === "google.com" ? "Google" : providerId === "password" ? "email and password" : "an emailed code";
   const planName = sub?.plan === "pro" ? "Pro" : "Starter";
   const yearly = sub?.interval === "yearly";
   const planPrice = sub?.plan === "pro" ? (yearly ? "$83" : "$99") : yearly ? "$33" : "$39";
