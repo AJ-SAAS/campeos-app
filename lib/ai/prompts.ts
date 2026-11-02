@@ -1,6 +1,7 @@
 import { StepFieldSpec } from "../templates/types";
 import type { Play } from "../frameworks/plays";
 import { briefForPrompt, type CampaignBrief } from "./brief";
+import { withAssumedCurrency } from "../onboarding/answers";
 
 /** The reading-level labels shown in Setup's selector. Plain strings, not
  * a strict grade number, so the prompt can hand the model something it
@@ -72,7 +73,7 @@ export function dealForPrompt(offer: {
 /** The price as the writing prompts should see it, with how it's paid.
  * "$97" + monthly -> "$97 (a subscription, billed every month)". */
 export function priceForPrompt(offer: { price: string; billing?: string }): string {
-  const price = (offer.price ?? "").trim();
+  const price = withAssumedCurrency(offer.price ?? "");
   if (!price) return price;
   if (offer.billing === "once") return `${price} (one-time payment, they pay once)`;
   if (offer.billing === "monthly") return `${price} (a subscription, billed every month)`;

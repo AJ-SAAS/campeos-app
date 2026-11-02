@@ -207,9 +207,26 @@ export const BILLING_OPTIONS = [
 
 export type BillingId = (typeof BILLING_OPTIONS)[number]["id"];
 
+/** A price saved before the currency picker existed (lib/firebase/offers.ts
+ * has always stored price as a plain string) can be a bare number with no
+ * symbol at all, e.g. "67" rather than "$67". Nothing actually recorded
+ * which currency that was meant to be, so for display and for the AI
+ * prompt alike this assumes US dollars — the same default a brand-new
+ * offer gets (see defaultCurrency above, and OfferForm.tsx's picker)
+ * unless the browser's locale suggests otherwise, which isn't available
+ * wherever this runs. This never rewrites what's stored; a price that
+ * already starts with a known currency symbol, or isn't a plain number at
+ * all ("Free", "Custom"), is left exactly as typed. */
+export function withAssumedCurrency(price: string): string {
+  const t = (price ?? "").trim();
+  if (!t) return t;
+  if (splitPrice(t).currency) return t;
+  return /^\d/.test(t) ? `$${t}` : t;
+}
+
 /** A price with how it's paid, for showing to people: "$97 a month". */
 export function priceLabel(price: string, billing: string | undefined): string {
-  const t = (price ?? "").trim();
+  const t = withAssumedCurrency(price);
   if (!t || !/\d/.test(t)) return t;
   if (billing === "monthly") return `${t} a month`;
   if (billing === "yearly") return `${t} a year`;
