@@ -83,6 +83,18 @@ const config: Config = {
           "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        // The step editor's content column, replayed (via a `key` change)
+        // every time Prev/Next/swipe moves to a different post — direction
+        // matches the move, so the content visibly arrives from the side
+        // you navigated toward, like Canva's deck navigation.
+        "post-in-right": {
+          "0%": { opacity: "0", transform: "translateX(28px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        "post-in-left": {
+          "0%": { opacity: "0", transform: "translateX(-28px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
         // The campaign-type marquee on the marketing page: the strip is
         // rendered twice back to back and slides exactly one copy's
         // width, so the loop point is invisible.
@@ -103,6 +115,8 @@ const config: Config = {
         floaty: "floaty 5s ease-in-out infinite",
         "gradient-move": "gradient-move 10s ease-in-out infinite",
         "step-in": "step-in 0.32s cubic-bezier(0.16,1,0.3,1) both",
+        "post-in-right": "post-in-right 0.3s cubic-bezier(0.16,1,0.3,1) both",
+        "post-in-left": "post-in-left 0.3s cubic-bezier(0.16,1,0.3,1) both",
         marquee: "marquee 42s linear infinite",
         sweep: "sweep 2.6s linear infinite",
       },

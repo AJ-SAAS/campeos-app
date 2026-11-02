@@ -19,6 +19,13 @@ interface StepEditorProps {
   variationPending: boolean;
   isOpen: boolean;
   onClose: () => void;
+  /** Move to the previous/next post in this campaign without leaving the
+   * editor — the parent flushes the current field save, then swaps which
+   * step is open. Omitted (not just disabled) at either end of the list,
+   * so the arrow/key/swipe simply does nothing past the first or last
+   * post rather than wrapping around. */
+  onPrev?: () => void;
+  onNext?: () => void;
   // Fired on every keystroke in a field. The parent owns the actual
   // value (step.copy flows back down as a prop) and is responsible for
   // persisting it — debounced while typing, flushed the moment this
@@ -83,6 +90,8 @@ export function StepEditor({
   variationPending,
   isOpen,
   onClose,
+  onPrev,
+  onNext,
   onFieldChange,
   saveStatus = "idle",
   draft = false,
@@ -112,10 +121,77 @@ export function StepEditor({
     setWinnerError(null);
   }, [step?.templateStepId]);
 
+  // Which way we just navigated (Prev/Next, arrow key, or swipe) — read
+  // once per step change to pick the entrance animation's direction
+  // (post-in-right after Next, post-in-left after Prev), then applied via
+  // a `key` on the content column so it replays every time, even if the
+  // same direction fires twice in a row. stepNumber is 1-based and ordered
+  // the same way the timeline is, so comparing it against the previous
+  // value is all "which way" needs.
+  const prevStepNumberRef = useRef(stepNumber);
+  const [navClass, setNavClass] = useState("");
+  useEffect(() => {
+    if (stepNumber > prevStepNumberRef.current) setNavClass("animate-post-in-right");
+    else if (stepNumber < prevStepNumberRef.current) setNavClass("animate-post-in-left");
+    prevStepNumberRef.current = stepNumber;
+  }, [stepNumber]);
+
+  // Horizontal swipe, left/right only — up/down is left alone so it keeps
+  // scrolling the field list normally. Only tracked when the gesture
+  // starts outside a text input/textarea, so dragging to select or
+  // position the caret in a field is never mistaken for a page swipe.
+  const touchRef = useRef<{ x: number; y: number; tracking: boolean } | null>(null);
+  const SWIPE_THRESHOLD = 56;
+
+  function onTouchStart(e: React.TouchEvent) {
+    const target = e.target as HTMLElement | null;
+    const editable = target?.closest("input, textarea, [contenteditable='true']");
+    const t = e.touches[0];
+    touchRef.current = editable ? null : { x: t.clientX, y: t.clientY, tracking: true };
+  }
+  function onTouchMove(e: React.TouchEvent) {
+    const started = touchRef.current;
+    if (!started?.tracking) return;
+    const t = e.touches[0];
+    const dx = t.clientX - started.x;
+    const dy = t.clientY - started.y;
+    // Once it's clearly a horizontal gesture, stop the page from also
+    // scrolling or refreshing underneath the swipe.
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) e.preventDefault();
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    const started = touchRef.current;
+    touchRef.current = null;
+    if (!started?.tracking) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - started.x;
+    const dy = t.clientY - started.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0) onNext?.();
+    else onPrev?.();
+  }
+
   useEffect(() => {
     if (!isOpen) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      // Left/right must still move the text caret while typing — only
+      // treat the arrow keys as page navigation when focus isn't in an
+      // editable field.
+      const target = e.target as HTMLElement | null;
+      const editable =
+        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable;
+      if (editable) return;
+      if (e.key === "ArrowRight" && onNext) {
+        e.preventDefault();
+        onNext();
+      } else if (e.key === "ArrowLeft" && onPrev) {
+        e.preventDefault();
+        onPrev();
+      }
     }
     document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
@@ -124,7 +200,7 @@ export function StepEditor({
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, onPrev, onNext]);
 
   if (!isOpen || !step) return null;
 
@@ -176,7 +252,20 @@ export function StepEditor({
         className="absolute inset-0 bg-[#0F0C14]/55 backdrop-blur-sm cursor-default"
       />
 
-      <div className="relative w-full h-full sm:h-auto sm:max-h-full max-w-[1400px] bg-paper rounded-none sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
+      {/* Prev/Next — floating off the sides of the panel rather than inside
+          it, so they read as "move between posts" and not as part of any
+          one post's own controls. Hidden below sm: the panel goes full-
+          bleed there and swipe is the primary way to move between posts
+          on a touch screen anyway. */}
+      {onPrev && <NavArrow direction="prev" onClick={onPrev} />}
+      {onNext && <NavArrow direction="next" onClick={onNext} />}
+
+      <div
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        className="relative w-full h-full sm:h-auto sm:max-h-full max-w-[1400px] bg-paper rounded-none sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden"
+      >
         {/* panel header */}
         <div className="shrink-0 flex items-center justify-between px-5 sm:px-10 py-4 sm:py-6 border-b border-line/60">
           <div className="flex items-center gap-2.5">
@@ -234,7 +323,10 @@ export function StepEditor({
 
         {/* centered content column */}
         <div className="flex-grow min-h-0 overflow-y-auto flex justify-center px-5 sm:px-10 pt-9 sm:pt-12">
-          <div className="w-full max-w-[680px] flex flex-col items-center text-center gap-9 sm:gap-10 pb-12">
+          <div
+            key={step.templateStepId}
+            className={`w-full max-w-[680px] flex flex-col items-center text-center gap-9 sm:gap-10 pb-12 ${navClass}`}
+          >
             <div className="flex flex-col items-center gap-3.5">
               {isCustom && onTitleChange ? (
                 <input
@@ -594,6 +686,28 @@ function CloseIcon() {
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
       <path d="M18 6L6 18M6 6l12 12" />
     </svg>
+  );
+}
+
+// Prev/Next — floats just outside the panel on either side (desktop and
+// up only; see isOpen effect above for the matching arrow-key handling,
+// and onTouchStart/onTouchMove/onTouchEnd on the panel for the swipe
+// equivalent on touch). A frosted glass circle over the dimmed backdrop,
+// same visual language as the dialog it sits beside.
+function NavArrow({ direction, onClick }: { direction: "prev" | "next"; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={direction === "prev" ? "Previous post" : "Next post"}
+      onClick={onClick}
+      className={`hidden sm:flex fixed top-1/2 -translate-y-1/2 z-[60] w-12 h-12 items-center justify-center rounded-full bg-white/90 backdrop-blur-md border border-white/60 text-slate shadow-[0_12px_32px_-10px_rgba(23,19,31,.45)] transition-all duration-200 hover:scale-110 hover:bg-white active:scale-95 ${
+        direction === "prev" ? "left-4 lg:left-8" : "right-4 lg:right-8"
+      }`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={direction === "prev" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
+      </svg>
+    </button>
   );
 }
 function ChevronIcon({ open }: { open: boolean }) {

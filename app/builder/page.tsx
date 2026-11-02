@@ -948,6 +948,19 @@ function BuilderInner() {
     setStepModalOpen(true);
   }
 
+  // Prev/Next inside the open editor (buttons, arrow keys, or a swipe —
+  // see StepEditor) — same flush-before-you-leave the current post does
+  // on close, then just swaps which step is open instead of closing the
+  // panel. `steps` always reflects skip/rename/custom-step state in the
+  // same order the timeline shows, so index math here lines up with what
+  // the person actually sees and can never land on the wrong post.
+  function goToStep(delta: 1 | -1) {
+    if (selected) flushFieldSave(selected.templateStepId);
+    const nextIndex = selectedIndex + delta;
+    if (nextIndex < 0 || nextIndex >= steps.length) return;
+    setSelectedId(steps[nextIndex].templateStepId);
+  }
+
   return (
     <div className="h-[100dvh] overflow-hidden flex flex-col bg-paper text-slate font-body">
       {!subLoading && !active && <SubscribeBanner />}
@@ -1207,6 +1220,8 @@ function BuilderInner() {
               if (selected) flushFieldSave(selected.templateStepId);
               setStepModalOpen(false);
             }}
+            onPrev={selectedIndex > 0 ? () => goToStep(-1) : undefined}
+            onNext={selectedIndex >= 0 && selectedIndex < steps.length - 1 ? () => goToStep(1) : undefined}
             onFieldChange={(fieldKey, value) => {
               if (!selected) return;
               handleFieldEdit(selected.templateStepId, fieldKey, value);
