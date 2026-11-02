@@ -645,7 +645,11 @@ function BuilderInner() {
     if (campaignId) deleteCampaignStep(campaignId, templateStepId).catch(() => {});
   }
 
-  async function generateCampaign() {
+  /** Writes every on, unwritten step — or, with onlyStepId (from the
+   * step editor's "Write this one"), just that single step. Everything
+   * else (plan/usage limits, the brief, saving) is identical either way;
+   * a single-step call just has a todo list of one. */
+  async function generateCampaign(onlyStepId?: string) {
     if (!user) {
       setError("Sign in first. Campaigns are saved to your account.");
       return;
@@ -665,7 +669,7 @@ function BuilderInner() {
       const sub = await getSubscription(user.uid);
       const paid = isActive(sub);
       const todo = [...scheduledSteps]
-        .filter((s) => isOn(s) && !copyByStep[s.templateStepId])
+        .filter((s) => isOn(s) && !copyByStep[s.templateStepId] && (!onlyStepId || s.templateStepId === onlyStepId))
         .sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
       const stepsToWrite = paid ? todo : todo.slice(0, Math.max(0, FREE_STEPS - Object.keys(copyByStep).length));
       if (stepsToWrite.length === 0) {
@@ -1116,7 +1120,7 @@ function BuilderInner() {
               )}
               {unwrittenCount > 0 && writableCount > 0 && (
                 <button
-                  onClick={generateCampaign}
+                  onClick={() => generateCampaign()}
                   disabled={generating}
                   className={`h-11 px-4 rounded-xl text-white text-[15px] font-bold inline-flex items-center gap-2 tabular-nums ${generating ? "disabled:cursor-wait motion-safe:animate-sweep" : writtenCount === 0 ? "write-nudge" : "disabled:opacity-60"}`}
                   style={
@@ -1282,6 +1286,8 @@ function BuilderInner() {
             totalSteps={steps.length}
             onRequestVariation={requestVariation}
             variationPending={variationPending}
+            onWriteThisOne={selected ? () => generateCampaign(selected.templateStepId) : undefined}
+            writingThisOne={generating}
             isOpen={stepModalOpen}
             onClose={() => {
               if (selected) flushFieldSave(selected.templateStepId);

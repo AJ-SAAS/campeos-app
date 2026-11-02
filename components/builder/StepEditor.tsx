@@ -17,6 +17,12 @@ interface StepEditorProps {
   totalSteps: number;
   onRequestVariation: (instruction: string) => void;
   variationPending: boolean;
+  /** Writes this one step from scratch — the only option for a step that
+   * has never been generated at all, since "Ask Campeos" below only
+   * varies copy that already exists. Omitted (not just disabled) once
+   * the step has copy, same convention as onPrev/onNext. */
+  onWriteThisOne?: () => void;
+  writingThisOne?: boolean;
   isOpen: boolean;
   onClose: () => void;
   /** Move to the previous/next post in this campaign without leaving the
@@ -88,6 +94,8 @@ export function StepEditor({
   totalSteps,
   onRequestVariation,
   variationPending,
+  onWriteThisOne,
+  writingThisOne = false,
   isOpen,
   onClose,
   onPrev,
@@ -214,6 +222,11 @@ export function StepEditor({
   const orphanSlots = Object.keys(images).filter((id) => !slots.some((s) => s.id === id));
   const isEmail = step.channel === "email";
   const hasBody = step.fields.some((f) => f.key === "body");
+  // Same test page.tsx uses to decide what still needs writing: no copy
+  // object at all means this step has never been generated. "Ask Campeos"
+  // below can only vary existing copy (its schema is built from
+  // currentCopy's own keys), so it's no use on a step in this state.
+  const hasCopy = !!step.copy;
 
   function addPictureSpot() {
     const body = step?.copy?.body ?? "";
@@ -539,39 +552,58 @@ export function StepEditor({
           </div>
         </div>
 
-        {/* Ask Campeos bar — pinned to the bottom of the panel, not the page */}
+        {/* Bottom bar, pinned to the panel not the page: "Write this one"
+            for a step that's never been generated, the Ask Campeos bar
+            once it has copy to work with. */}
         <div className="shrink-0 flex justify-center px-5 sm:px-10 py-4 sm:py-5 border-t border-line/60 bg-paper">
           <div className="w-full max-w-[680px] flex flex-col gap-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              <SuggestionChip onClick={() => onRequestVariation("Match my winning headline")}>
-                Match my winning headline
-              </SuggestionChip>
-              <SuggestionChip onClick={() => onRequestVariation("Make it shorter")}>
-                Make it shorter
-              </SuggestionChip>
-            </div>
-            <div className="flex items-center gap-2 min-h-12 pl-4 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60">
-              <input
-                type="text"
-                value={instruction}
-                onChange={(e) => setInstruction(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && send()}
-                placeholder="Tell Campeos what to write or change..."
-                disabled={variationPending}
-                className="flex-grow min-w-0 border-none outline-none text-[14px] bg-transparent"
-              />
-              <button
-                aria-label="Send"
-                onClick={send}
-                disabled={variationPending}
-                className="shrink-0 w-9 h-9 rounded-[11px] bg-gradient-to-br from-clay to-pink text-white flex items-center justify-center disabled:opacity-50"
-              >
-                <SendIcon />
-              </button>
-            </div>
-            <div className="text-[11px] leading-snug text-faint text-center">
-              It already knows this offer, your winning copy, and why this step exists. No need to explain.
-            </div>
+            {!hasCopy ? (
+              <>
+                <button
+                  onClick={onWriteThisOne}
+                  disabled={!onWriteThisOne || writingThisOne}
+                  className="h-12 rounded-2xl bg-gradient-to-br from-clay to-pink text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait"
+                >
+                  {writingThisOne ? "Writing..." : "Write this one"}
+                </button>
+                <div className="text-[11px] leading-snug text-faint text-center">
+                  Writes just this post, from the same offer and details as the rest of the campaign.
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  <SuggestionChip onClick={() => onRequestVariation("Match my winning headline")}>
+                    Match my winning headline
+                  </SuggestionChip>
+                  <SuggestionChip onClick={() => onRequestVariation("Make it shorter")}>
+                    Make it shorter
+                  </SuggestionChip>
+                </div>
+                <div className="flex items-center gap-2 min-h-12 pl-4 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60">
+                  <input
+                    type="text"
+                    value={instruction}
+                    onChange={(e) => setInstruction(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && send()}
+                    placeholder="Tell Campeos what to write or change..."
+                    disabled={variationPending}
+                    className="flex-grow min-w-0 border-none outline-none text-[14px] bg-transparent"
+                  />
+                  <button
+                    aria-label="Send"
+                    onClick={send}
+                    disabled={variationPending}
+                    className="shrink-0 w-9 h-9 rounded-[11px] bg-gradient-to-br from-clay to-pink text-white flex items-center justify-center disabled:opacity-50"
+                  >
+                    <SendIcon />
+                  </button>
+                </div>
+                <div className="text-[11px] leading-snug text-faint text-center">
+                  It already knows this offer, your winning copy, and why this step exists. No need to explain.
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
