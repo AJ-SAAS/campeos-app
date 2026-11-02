@@ -14,8 +14,8 @@ truth for layout and interaction. Ask for them if they aren't in the repo.
 - Next.js (App Router) + TypeScript
 - Tailwind CSS
 - Firebase Auth + Firestore (accounts, offers, campaigns, steps)
-- Claude API (Anthropic) for copy generation — server-side only, never from
-  the browser
+- OpenAI API for copy generation (lib/ai/client.ts) — server-side only,
+  never from the browser
 - Stripe (billing — added later, not in v1)
 - Deployed on Vercel, domain bought and pointed through Cloudflare
 
@@ -23,7 +23,7 @@ truth for layout and interaction. Ask for them if they aren't in the repo.
 
 ```
 app/                    Next.js routes (App Router)
-app/api/                Server routes. This is the ONLY place the Claude API
+app/api/                Server routes. This is the ONLY place the OpenAI API
                         key is used. Never import it into a client component.
 lib/templates/          One file per campaign type ("pocket"): webinar.ts,
                         flash-sale.ts, black-friday.ts. Each exports a
@@ -35,7 +35,7 @@ lib/engine/             Pure functions. buildTimeline() turns a template plus
                         AI calls in here — this is deterministic date math,
                         and it should be fully unit-testable without hitting
                         an API.
-lib/ai/                 Claude API client and prompt builders. One function
+lib/ai/                 OpenAI API client and prompt builders. One function
                         per job: generateStepCopy(), analyzeSalesCall(),
                         proposeAngles(). Each returns parsed, schema-checked
                         JSON — never raw text the UI has to parse itself.
@@ -116,7 +116,7 @@ Follow this order; don't jump ahead to UI polish before the engine works.
 1. `lib/templates/types.ts` + `lib/templates/webinar.ts` — one real template,
    hand-written from the Sales Campaign Vault structure.
 2. `lib/engine/buildTimeline.ts` — pure date math, unit tested.
-3. `lib/ai/generateStepCopy.ts` — one Claude call per step, run in parallel,
+3. `lib/ai/generateStepCopy.ts` — one OpenAI call per step, run in parallel,
    schema-checked with zod.
 4. `scripts/test-templates.ts` — run the webinar template against 5 sample
    offers, read the output by hand before building any more UI.
@@ -143,7 +143,8 @@ npx tsx scripts/test-templates.ts    # sanity-check generated copy
   record once the domain is added there).
 - **Environment variables**: set in Vercel's project settings (Settings →
   Environment Variables), not committed. Same keys as `.env.local.example`:
-  `ANTHROPIC_API_KEY`, the `NEXT_PUBLIC_FIREBASE_*` keys, and later the
+  `OPENAI_API_KEY`, the `NEXT_PUBLIC_FIREBASE_*` keys, and later the
   Stripe keys.
-- **AI**: Claude API (Anthropic), called only from `app/api/*` routes. Get
-  a key from console.anthropic.com → API Keys.
+- **AI**: OpenAI API, called only from `app/api/*` routes (see
+  lib/ai/client.ts for the exact models in use). Get a key from
+  platform.openai.com → API Keys.
