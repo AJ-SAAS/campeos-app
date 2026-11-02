@@ -104,13 +104,19 @@ export function SequenceView(props: SequenceProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      {grouped.map((g) => (
-        <section key={g.phase.id} aria-label={g.phase.name}>
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 mb-3">
-            <span className="font-mono text-[11px] tracking-[.1em] font-semibold text-[#6D28D9]">{g.num}</span>
-            <span className="text-base font-semibold">{g.phase.name}</span>
-            <span className="text-[13px] text-muted line-clamp-1">{shortObjective(g.phase.objective)}</span>
+      {grouped.map((g, gi) => (
+        <section key={g.phase.id} aria-label={g.phase.name} className={gi > 0 ? "pt-7 border-t border-line" : undefined}>
+          {/* Each phase is a chapter break, not another list row: its own
+              line, the same serif every page's big heading already uses
+              (just smaller here), and room to breathe — the old version
+              put the title and its one-line objective on the same
+              baseline at body-text size, which read as just another row
+              in the list instead of a new section starting. */}
+          <div className="flex items-baseline gap-2 mb-1.5">
+            <span className="font-mono text-[12px] tracking-[.12em] font-bold text-[#6D28D9]">{g.num}</span>
+            <h3 className="font-serif text-[22px] sm:text-[25px] leading-tight font-medium tracking-tight">{g.phase.name}</h3>
           </div>
+          <p className="text-[14px] text-muted mb-4 max-w-[62ch]">{shortObjective(g.phase.objective)}</p>
           <div className="relative pl-[84px] sm:pl-[96px]">
             <span aria-hidden="true" className="absolute left-[62px] sm:left-[74px] top-1.5 bottom-1.5 w-0.5 rounded bg-[#ECEAF0]" />
             {g.days.map((d, i) => (
