@@ -19,22 +19,92 @@ import { listOffers, Offer } from "@/lib/firebase/offers";
 
 type Active = "dashboard" | "daily" | "campaigns" | "offers" | "winning-copy" | "buyer-insights" | "settings" | null;
 
+const COLLAPSE_KEY = "campeos.sidebarCollapsed";
+
 export function Sidebar({ active, inBuilder = false }: { active: Active; inBuilder?: boolean }) {
   const { user, loading, signIn } = useAuth();
   const { sub, loading: subLoading, active: subActive } = useSubscription();
+
+  // A user-chosen collapse for the main sidebar only — separate from (and
+  // doesn't touch) the builder's own icon-only squeeze above, which is
+  // screen-size driven via the `data-compact`/group-data CSS already on
+  // this component. Starts expanded on every render, including the
+  // server one, and only switches to a saved collapsed state once
+  // mounted, so there's never a server/client markup mismatch — on a
+  // machine that had it collapsed, that's one brief frame at full width
+  // before it settles, a fair trade for not risking a hydration error.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    if (inBuilder) return;
+    try {
+      if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true);
+    } catch {
+      // Private mode etc. Only a convenience.
+    }
+  }, [inBuilder]);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        // Private mode etc. Only a convenience.
+      }
+      return next;
+    });
+  }
+
+  const narrow = !inBuilder && collapsed;
 
   return (
     <>
       <aside
         data-tour="side-nav"
         className={`${
-          inBuilder ? "hidden lg:flex lg:w-[72px] xl:w-[248px] group/side" : "hidden md:flex w-[248px]"
-        } shrink-0 bg-paper border-r border-[#F0F0F0] text-slate flex-col px-4 py-6 gap-5 overflow-y-auto`}
+          inBuilder
+            ? "hidden lg:flex lg:w-[72px] xl:w-[248px]"
+            : `hidden md:flex ${narrow ? "w-[76px]" : "w-[248px]"} transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+        } group/side relative shrink-0 bg-paper border-r border-[#F0F0F0] text-slate flex-col px-4 py-6 gap-5 overflow-y-auto`}
         data-compact={inBuilder ? "lg" : undefined}
       >
-        <Link href="/dashboard" className="px-1.5" aria-label="Campeos home">
-          {/* eslint-disable-next-line @next/next/no-img-element -- local /public asset */}
-          <img src="/logo-lockup.png" alt="Campeos" className={`h-[26px] w-auto object-contain ${inBuilder ? "hidden xl:block" : ""}`} />
+        {!inBuilder && (
+          // Collapse toggle — a small persistent affordance at the
+          // sidebar's edge (not hover-only: a first-time user has no way
+          // to discover a hover-only control). Chevron just flips
+          // direction rather than swapping icons, so the motion itself
+          // reads as "this edge moves."
+          <button
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+            title={collapsed ? "Expand menu" : "Collapse menu"}
+            className="hidden md:flex absolute -right-3 top-8 z-10 w-6 h-6 items-center justify-center rounded-full bg-white border border-[#E3E1E8] text-muted shadow-[0_4px_12px_-4px_rgba(23,19,31,.25)] transition-all duration-200 hover:text-slate hover:border-faint hover:scale-110 active:scale-95"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
+        )}
+
+        <Link href="/dashboard" className={`px-1.5 ${narrow ? "flex justify-center" : ""}`} aria-label="Campeos home">
+          {narrow ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local /public asset
+            <img src="/logo-mark.png" alt="" className="w-8 h-8 object-contain" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- local /public asset
+            <img src="/logo-lockup.png" alt="Campeos" className={`h-[26px] w-auto object-contain ${inBuilder ? "hidden xl:block" : ""}`} />
+          )}
           {inBuilder && (
             // eslint-disable-next-line @next/next/no-img-element -- local /public asset
             <img src="/logo-mark.png" alt="" className="xl:hidden w-9 h-9 object-contain -ml-1" />
@@ -43,17 +113,17 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
 
         {user && (
           <div className={inBuilder ? "hidden xl:block" : ""}>
-            <OfferSwitcher uid={user.uid} />
+            <OfferSwitcher uid={user.uid} collapsed={narrow} />
           </div>
         )}
 
         <nav aria-label="Main" className="flex flex-col gap-0.5">
-          <NavItem href="/dashboard" label="Home" active={active === "dashboard"}><GridIcon /></NavItem>
-          <NavItem href="/campaigns" label="Campaigns" active={active === "campaigns"}><CampaignsIcon /></NavItem>
-          <NavItem href="/offers" label="Offers" active={active === "offers"}><OffersIcon /></NavItem>
-          <NavItem href="/winning-copy" label="Best performers" active={active === "winning-copy"}><TrophyIcon /></NavItem>
-          <NavItem href="/buyer-insights" label="Buyer insights" active={active === "buyer-insights"}><BarsIcon /></NavItem>
-          <NavItem href="/settings" label="Settings" active={active === "settings"}><GearIcon /></NavItem>
+          <NavItem href="/dashboard" label="Home" active={active === "dashboard"} collapsed={narrow}><GridIcon /></NavItem>
+          <NavItem href="/campaigns" label="Campaigns" active={active === "campaigns"} collapsed={narrow}><CampaignsIcon /></NavItem>
+          <NavItem href="/offers" label="Offers" active={active === "offers"} collapsed={narrow}><OffersIcon /></NavItem>
+          <NavItem href="/winning-copy" label="Best performers" active={active === "winning-copy"} collapsed={narrow}><TrophyIcon /></NavItem>
+          <NavItem href="/buyer-insights" label="Buyer insights" active={active === "buyer-insights"} collapsed={narrow}><BarsIcon /></NavItem>
+          <NavItem href="/settings" label="Settings" active={active === "settings"} collapsed={narrow}><GearIcon /></NavItem>
         </nav>
 
         <div className="flex-grow" />
@@ -62,10 +132,12 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
           <Link
             href="/settings"
             title="Your account"
-            className="flex items-center gap-2.5 pt-3 px-1.5 border-t border-[#F0F0F0] rounded-none hover:opacity-80 group-data-[compact=lg]/side:max-xl:justify-center group-data-[compact=lg]/side:max-xl:px-0"
+            className={`flex items-center gap-2.5 pt-3 px-1.5 border-t border-[#F0F0F0] rounded-none hover:opacity-80 group-data-[compact=lg]/side:max-xl:justify-center group-data-[compact=lg]/side:max-xl:px-0 ${
+              narrow ? "justify-center px-0" : ""
+            }`}
           >
             <Avatar photo={user.photoURL} name={user.displayName ?? user.email ?? ""} />
-            <span className="flex-grow min-w-0 group-data-[compact=lg]/side:max-xl:hidden">
+            <span className={`flex-grow min-w-0 group-data-[compact=lg]/side:max-xl:hidden ${narrow ? "hidden" : ""}`}>
               <span className="block text-sm font-semibold truncate">{user.displayName ?? user.email}</span>
               {!subLoading && (
                 <span className={`flex items-center gap-1.5 text-[13px] ${subActive ? "text-muted" : "text-clay font-semibold"}`}>
@@ -80,7 +152,7 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
             onClick={() => signIn().catch(() => {})}
             className="w-full min-h-11 rounded-xl bg-slate text-white text-sm font-semibold"
           >
-            Sign in
+            {narrow ? "→" : "Sign in"}
           </button>
         )}
       </aside>
@@ -120,7 +192,7 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
  * you switch to another saved offer. Switching updates the business
  * profile, which is what the agent reads as "what I already know".
  */
-function OfferSwitcher({ uid }: { uid: string }) {
+function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: boolean }) {
   const [current, setCurrent] = useState<string | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [open, setOpen] = useState(false);
@@ -163,18 +235,30 @@ function OfferSwitcher({ uid }: { uid: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="w-full flex items-center gap-2.5 min-h-12 px-2.5 py-2 rounded-xl border border-[#ECEAF0] bg-paper text-left hover:bg-[#FAFAFA]"
+        title={collapsed ? label : undefined}
+        className={`w-full flex items-center gap-2.5 min-h-12 py-2 rounded-xl border border-[#ECEAF0] bg-paper hover:bg-[#FAFAFA] ${
+          collapsed ? "justify-center px-0" : "px-2.5 text-left"
+        }`}
       >
         <span className="shrink-0 w-7 h-7 rounded-lg bg-[#F3EEFF] text-[#5B21B6] text-xs font-bold flex items-center justify-center">
           {initial}
         </span>
-        <span className="flex-grow min-w-0 text-sm font-semibold truncate">{label}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B6577" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
-        </svg>
+        {!collapsed && (
+          <>
+            <span className="flex-grow min-w-0 text-sm font-semibold truncate">{label}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B6577" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+            </svg>
+          </>
+        )}
       </button>
       {open && (
-        <div role="menu" className="absolute z-40 left-0 right-0 mt-1.5 p-1.5 rounded-xl border border-[#ECEAF0] bg-paper shadow-[0_20px_40px_-20px_rgba(23,19,31,.35)] animate-step-in">
+        <div
+          role="menu"
+          className={`absolute z-40 mt-1.5 p-1.5 rounded-xl border border-[#ECEAF0] bg-paper shadow-[0_20px_40px_-20px_rgba(23,19,31,.35)] animate-step-in ${
+            collapsed ? "left-0 w-64" : "left-0 right-0"
+          }`}
+        >
           {offers.length > 0 && (
             <div className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Your offers</div>
           )}
@@ -224,18 +308,46 @@ function Avatar({ photo, name, small }: { photo: string | null; name: string; sm
   );
 }
 
-function NavItem({ href, label, active, children }: { href: string; label: string; active?: boolean; children: React.ReactNode }) {
+function NavItem({
+  href,
+  label,
+  active,
+  collapsed = false,
+  children,
+}: {
+  href: string;
+  label: string;
+  active?: boolean;
+  /** The main sidebar's own user-toggled collapse — separate from (and
+   * independent of) the builder's screen-size-driven compact squeeze,
+   * which still runs purely on the `group-data-[compact=lg]/side:max-xl:`
+   * classes below and is untouched by this prop (it defaults false, so
+   * the builder never passes it). When true, swaps the inline label for
+   * a floating tooltip that appears on hover/focus — the label text
+   * stays in the DOM either way, so the link's accessible name is never
+   * lost to a screen reader even with the sidebar collapsed. */
+  collapsed?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      title={label}
-      className={`flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-[15px] group-data-[compact=lg]/side:max-xl:justify-center group-data-[compact=lg]/side:max-xl:px-0 ${
-        active ? "bg-[#F5F5F5] text-slate font-semibold" : "text-[#5B5566] hover:bg-[#FAFAFA] hover:text-slate"
-      }`}
+      title={!collapsed ? label : undefined}
+      className={`group/item relative flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-[15px] transition-colors group-data-[compact=lg]/side:max-xl:justify-center group-data-[compact=lg]/side:max-xl:px-0 ${
+        collapsed ? "justify-center px-0" : ""
+      } ${active ? "bg-[#F5F5F5] text-slate font-semibold" : "text-[#5B5566] hover:bg-[#FAFAFA] hover:text-slate"}`}
     >
       <span className="shrink-0">{children}</span>
-      <span className="group-data-[compact=lg]/side:max-xl:hidden">{label}</span>
+      <span
+        className={
+          collapsed
+            ? "pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-20 whitespace-nowrap rounded-lg bg-[#17131F] px-2.5 py-1.5 text-[13px] font-medium text-white opacity-0 -translate-x-1 shadow-[0_8px_20px_-6px_rgba(23,19,31,.5)] transition-all duration-150 group-hover/item:opacity-100 group-hover/item:translate-x-0 group-focus-visible/item:opacity-100 group-focus-visible/item:translate-x-0"
+            : "group-data-[compact=lg]/side:max-xl:hidden"
+        }
+      >
+        {label}
+      </span>
     </Link>
   );
 }
