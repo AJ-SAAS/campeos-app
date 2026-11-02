@@ -203,6 +203,15 @@ ${signOffRule}
   filling fast" unless the offer itself actually has a hard cap you
   were told about. Prefer a specific, slightly uncomfortable detail
   over a polite generality every time.
+- A play beat that calls for a caveat, disclaimer, or "who this isn't
+  for" moment (no guarantee, not a silver bullet, takes real effort) is
+  one short line inside the body, never the headline or hook, and never
+  more than once in the same message. Never write a disclaimer broad
+  enough to contradict the offer's own stated promise — if the offer
+  promises to "boost sales revenue predictably," never write a line like
+  "no sales result is promised"; say what actually varies instead (the
+  effort it takes, how fast results show up), without negating the
+  promise itself.
 - If a play is given, its first beat decides how the message opens
   (some plays open on the time, the deal or a question, and that's
   right for them). Otherwise, and whenever a play opens on the reader:
