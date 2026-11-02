@@ -293,7 +293,7 @@ export function buildStepCopyPrompt(
   if (step.eventAt) timingParts.push(`The campaign goes live (the webinar starts, or the sale or final push begins): ${step.eventAt}.`);
   if (step.scheduledAt) timingParts.push(`This step is scheduled to send: ${step.scheduledAt}.`);
   const timingBlock = timingParts.length
-    ? `${timingParts.join(" ")} Use these real values whenever the copy needs to reference a specific day or time (e.g. "set your alarm for 7 PM" or "tomorrow at 7 PM") instead of a [TIME] or [DATE] placeholder — that information isn't actually missing.`
+    ? `${timingParts.join(" ")} These are the ONLY two real dates in this campaign. Use them whenever the copy needs to reference a specific day or time (e.g. "set your alarm for 7 PM" or "tomorrow at 7 PM") instead of a [TIME] or [DATE] placeholder — that information isn't actually missing. Do not invent, assume, or imply any OTHER day, date, or relative-time phrase — no "now it's Monday," no "this weekend," no "yesterday's promo," no made-up prior sale that isn't one of the two dates above. If this step sends before the campaign goes live, nothing has launched yet and no results exist to report; write accordingly rather than describing a sale, launch, or result as already having happened.`
     : "";
 
   const playBlock = step.play
