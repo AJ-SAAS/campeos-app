@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { OfferContext, READING_LEVELS } from "@/lib/ai/prompts";
-import { BILLING_OPTIONS, WHO_EXAMPLES, defaultCurrency, joinPrice, splitPrice } from "@/lib/onboarding/answers";
+import { BILLING_OPTIONS, WHO_EXAMPLES, joinPrice, splitPrice } from "@/lib/onboarding/answers";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 
 // The create/edit form for an Offer — shared between the standalone
@@ -25,7 +25,12 @@ export function OfferForm({
   // arrive as) is one joined string ("$997"), so it's split back apart
   // here and rejoined on save.
   const initialSplit = splitPrice(initial.price);
-  const [currency, setCurrency] = useState(() => initialSplit.currency ?? defaultCurrency(typeof navigator !== "undefined" ? navigator.language : ""));
+  // For a brand-new offer there's no saved currency to read, and onboarding's
+  // defaultCurrency() guesses from the browser's *language* setting — a
+  // setting that often has nothing to do with what the user actually bills
+  // in (an en-GB language tag defaults to GBP even for a US-based user).
+  // Most offers here are USD, so start there; one click changes it.
+  const [currency, setCurrency] = useState(() => initialSplit.currency ?? "$");
   const [amount, setAmount] = useState(initialSplit.amount);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
