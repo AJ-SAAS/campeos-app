@@ -144,6 +144,15 @@ export function CampaignWizard({
       finish();
       return;
     }
+    // A saved offer that already has what the "who's it for" screen asks
+    // for (audience, what they get — the only two actually required
+    // there) skips straight to go-live. No point asking again for
+    // details that are already on file; "Back" still reaches that screen
+    // if they want to tweak the tone, reading level, or sign-off.
+    if (step === 0 && a.savedOfferId && wizardCanContinue(1, a)) {
+      setStep(2);
+      return;
+    }
     setStep((s) => s + 1);
   }
 
