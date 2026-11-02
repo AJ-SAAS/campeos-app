@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { OfferContext, READING_LEVELS } from "@/lib/ai/prompts";
-import { BILLING_OPTIONS, WHO_EXAMPLES } from "@/lib/onboarding/answers";
+import { BILLING_OPTIONS, WHO_EXAMPLES, defaultCurrency, joinPrice, splitPrice } from "@/lib/onboarding/answers";
+import { CurrencyPicker } from "@/components/CurrencyPicker";
 
 // The create/edit form for an Offer — shared between the standalone
 // /offers page and the new-campaign offer picker in the builder, so the
@@ -19,6 +20,13 @@ export function OfferForm({
   onSubmit: (offer: OfferContext) => Promise<void>;
 }) {
   const [offer, setOffer] = useState<OfferContext>(initial);
+  // The price is a currency picked beside a plain number, same as
+  // onboarding — but what's actually saved (and what `initial.price` can
+  // arrive as) is one joined string ("$997"), so it's split back apart
+  // here and rejoined on save.
+  const initialSplit = splitPrice(initial.price);
+  const [currency, setCurrency] = useState(() => initialSplit.currency ?? defaultCurrency(typeof navigator !== "undefined" ? navigator.language : ""));
+  const [amount, setAmount] = useState(initialSplit.amount);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +42,7 @@ export function OfferForm({
     setSaving(true);
     setError(null);
     try {
-      await onSubmit(offer);
+      await onSubmit({ ...offer, price: joinPrice(currency, amount) });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save that.");
     } finally {
@@ -45,7 +53,27 @@ export function OfferForm({
   return (
     <div className="flex flex-col gap-3.5 p-4 border border-line rounded-2xl">
       <OfferField label="Offer name" value={offer.name} onChange={(v) => set("name", v)} />
-      <OfferField label="Price" value={offer.price} onChange={(v) => set("price", v)} />
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="offer-price" className="text-sm font-semibold">Price</label>
+        <div className="flex gap-2 max-w-[320px]">
+          <div className="w-[116px] shrink-0">
+            <CurrencyPicker
+              value={currency}
+              onChange={setCurrency}
+              className="h-11 border border-line rounded-[10px] px-3 text-sm bg-paper"
+            />
+          </div>
+          <input
+            id="offer-price"
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            placeholder="997"
+            onChange={(e) => setAmount(e.target.value)}
+            className="h-11 flex-1 min-w-0 border border-line rounded-[10px] px-3 text-sm bg-paper"
+          />
+        </div>
+      </div>
       <div className="flex flex-col gap-2">
         <div className="text-sm font-semibold">How they pay</div>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How they pay">
