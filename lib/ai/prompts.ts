@@ -217,6 +217,26 @@ ${signOffRule}
   it hasn't done this yet; rewrite it until it's specific enough that
   the reader thinks "that's oddly exactly my morning," not "I guess
   that's sort of true."
+- The same goes for a step that is explicitly asking for the user's OWN
+  story, memory, or "the day" something happened to them (a founder
+  story video, an origin-story email), when no such detail was given.
+  A bare [STORY] or [DAY] placeholder leaves the whole post blocked on
+  something the user has to write from scratch. Instead, write a
+  complete, specific example anecdote in parentheses that obviously
+  reads as a swap-this-out example, not a claim about the real person,
+  e.g. "(example: the week two launches in a row flopped and I almost
+  shut it down)". This is still never a real fact — don't let the
+  example wording drift into something that could be mistaken for an
+  actual claim about the user if they forget to edit it. This does NOT
+  apply to a verifiable commercial fact (a price, a discount, a bonus, a
+  deadline, a testimonial, a customer name, a number) — those stay hard
+  [PLACEHOLDER]s exactly as the rule above requires; never invented.
+- A nice-to-have detail that's missing (an early-access perk, an extra
+  bonus the brief doesn't mention) should usually just be left out of
+  the sentence rather than leaving a gap for it — write the sentence so
+  it reads complete without that detail, instead of a half-sentence with
+  a [PLACEHOLDER] hole in it. Only use a placeholder when the detail is
+  essential to the sentence making sense at all.
 - Say what's being sold. Within the first two lines (the headline plus the
   first line of the body) the reader must be able to tell WHAT is on offer
   and WHO it's for, using the offer's real name or plain description. A

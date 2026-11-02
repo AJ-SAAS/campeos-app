@@ -60,6 +60,16 @@ different from a generic AI chat. Do not relax them for convenience.
   the user didn't provide. Missing facts become placeholders in [ALL CAPS],
   e.g. [CUSTOMER NAME], [RESULT]. This is the single most important rule —
   a campaign with a fabricated testimonial is worse than one with a blank.
+  One narrow exception: a generic illustrative scene (an opening moment,
+  or the user's own untold personal story/anecdote) may be drafted as a
+  clearly-marked, obviously-swap-this-out example in parentheses rather
+  than a blocking [ALL CAPS] placeholder — never phrased so it could be
+  mistaken for a real claim about the user if left unedited. This
+  exception never applies to a verifiable commercial fact (a price, a
+  discount, a bonus, a deadline, a testimonial, a customer name, a
+  number) — those always stay hard placeholders. See the "small,
+  plausible, illustrative scene" and "user's own story" rules in
+  lib/ai/prompts.ts's buildCopyRules for the exact wording.
 - **Match the user's reading level and voice.** Plain words, short
   sentences, defaulting to roughly a 5th-grade reading level unless the
   user's own pasted copy shows otherwise, or they've picked a different
