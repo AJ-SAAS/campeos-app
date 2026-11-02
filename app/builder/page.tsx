@@ -895,6 +895,13 @@ function BuilderInner() {
   const writtenCount = onSteps.filter((s) => copyByStep[s.templateStepId]).length;
   const readyCount = onSteps.filter((s) => copyByStep[s.templateStepId] && !needsInput(copyByStep[s.templateStepId])).length;
   const unwrittenCount = onSteps.filter((s) => !copyByStep[s.templateStepId]).length;
+  // "24 of 24 written" reads as "done" even when several of those 24
+  // still need the user's own input before they're postable — once
+  // every on-step has copy, say so plainly instead.
+  const progressLabel =
+    writtenCount >= onSteps.length && writtenCount > readyCount
+      ? `${readyCount} ready, ${writtenCount - readyCount} need${writtenCount - readyCount === 1 ? "s" : ""} your input`
+      : `${writtenCount} of ${onSteps.length} written`;
   const writableCount = unwrittenCount - (lockedIds ? Array.from(lockedIds).filter((id) => onSteps.some((s) => s.templateStepId === id)).length : 0);
   const channelsInUse = (Object.keys(CHANNEL_LABELS) as Channel[]).filter((c) =>
     scheduledSteps.some((s) => s.channel === c)
@@ -1088,7 +1095,7 @@ function BuilderInner() {
               {onSteps.length > 0 && (
                 <div className="text-right">
                   <div className="text-[13px] font-semibold">
-                    {writtenCount} of {onSteps.length} written
+                    {progressLabel}
                   </div>
                   <div className="w-[140px] h-[5px] rounded-full bg-[#F0EEF4] mt-1.5 overflow-hidden">
                     <div className="h-full rounded-full bg-slate transition-[width] duration-500" style={{ width: `${onSteps.length ? Math.round((writtenCount / onSteps.length) * 100) : 0}%` }} />
@@ -1176,7 +1183,7 @@ function BuilderInner() {
           {showFirstRun && !generating && writtenCount > 0 && (
             <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-4 sm:px-7 py-2.5 bg-agentWash border-b border-[#F0F0F0] text-sm">
               <span className="font-semibold">
-                {writtenCount} of {onSteps.length} posts written.
+                {progressLabel}.
               </span>
               <span className="text-muted">
                 {lockedIds && lockedIds.size > 0 ? "Tap one to read or edit it." : "Tap any post to read or edit it."}
