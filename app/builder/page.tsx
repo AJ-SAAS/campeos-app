@@ -1303,6 +1303,7 @@ function BuilderInner() {
             proofResults={proofResults}
             isWinner={(text) => !!findWinner(winnerEntries, text)}
             onToggleWinner={user ? handleToggleWinner : undefined}
+            hasWinners={winnerEntries.length > 0}
             saveStatus={fieldSaveStatus}
             draft={!campaignId}
             campaignId={campaignId}

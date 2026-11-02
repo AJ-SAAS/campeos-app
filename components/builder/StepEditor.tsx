@@ -68,6 +68,12 @@ interface StepEditorProps {
    * again takes it back out. */
   isWinner?: (text: string) => boolean;
   onToggleWinner?: (field: { key: string; label: string }, text: string) => Promise<void>;
+  /** Whether this account has at least one saved winner. "Match my
+   * winning headline" has nothing to match against without one, so it's
+   * left out entirely rather than shown as a suggestion that always
+   * fails. Defaults true so a caller that hasn't been updated keeps
+   * today's behavior. */
+  hasWinners?: boolean;
 }
 
 const LANE_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
@@ -113,6 +119,7 @@ export function StepEditor({
   onRemove,
   isWinner,
   onToggleWinner,
+  hasWinners = true,
 }: StepEditorProps) {
   const [instruction, setInstruction] = useState("");
   const [whyOpen, setWhyOpen] = useState(false);
@@ -573,9 +580,11 @@ export function StepEditor({
             ) : (
               <>
                 <div className="flex flex-wrap gap-1.5">
-                  <SuggestionChip onClick={() => onRequestVariation("Match my winning headline")}>
-                    Match my winning headline
-                  </SuggestionChip>
+                  {hasWinners && (
+                    <SuggestionChip onClick={() => onRequestVariation("Match my winning headline")}>
+                      Match my winning headline
+                    </SuggestionChip>
+                  )}
                   <SuggestionChip onClick={() => onRequestVariation("Make it shorter")}>
                     Make it shorter
                   </SuggestionChip>
