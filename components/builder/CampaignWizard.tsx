@@ -24,6 +24,7 @@ import {
   WizardAnswers,
   applySavedOffer,
   campaignStages,
+  formatGoLiveDate,
   goLiveSummary,
   hasAmount,
   offerFromAnswers,
@@ -55,6 +56,14 @@ export interface CampaignWizardDefaults {
   fromName?: string;
   /** yyyy-mm-dd, e.g. from a "Plan it" link on a big sales date. */
   goLive?: string;
+  /** yyyy-mm-dd for the one real date this template's later posts (e.g. a
+   * Cyber Monday step inside Black Friday) are timed around. Set only for
+   * templates tied to a real sales day. Offered as a quick-pick chip, and
+   * warned about if the person picks something else. */
+  recommendedGoLive?: string;
+  /** "Black Friday" — the plain name for recommendedGoLive, for the chip
+   * label and the warning. */
+  recommendedName?: string;
 }
 
 export function CampaignWizard({
@@ -180,6 +189,8 @@ export function CampaignWizard({
 
   const stages = campaignStages({ templateName, offerName: a.name, newOffer: !a.savedOfferId });
   const goLiveText = goLiveSummary(a.goLive);
+  const { recommendedGoLive, recommendedName } = defaults;
+  const offRecommendedDate = !!recommendedGoLive && !!a.goLive && a.goLive !== recommendedGoLive;
 
   return (
     <div className="cob-root" style={{ display: "block", height: "100dvh", overflowY: "auto" }}>
@@ -404,6 +415,15 @@ export function CampaignWizard({
                 <h1 className="cob-h1">When does it go live?</h1>
                 <p className="cob-sub">Every post is scheduled around this day, before and after.</p>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 26 }}>
+                  {recommendedGoLive && recommendedName && (
+                    <button
+                      type="button"
+                      className={`cob-chipbtn ${a.goLive === recommendedGoLive ? "on" : ""}`}
+                      onClick={() => set("goLive", recommendedGoLive)}
+                    >
+                      {recommendedName}, {formatGoLiveDate(recommendedGoLive)}
+                    </button>
+                  )}
                   {[
                     { label: "Next week", days: 8 },
                     { label: "In 2 weeks", days: 15 },
@@ -433,6 +453,16 @@ export function CampaignWizard({
                     <div style={{ fontFamily: "Newsreader,serif", fontSize: 26, fontWeight: 500, letterSpacing: "-.02em", marginTop: 2 }}>{goLiveText}</div>
                     <div style={{ fontSize: 14, color: "#5B5566", marginTop: 6, lineHeight: 1.5 }}>
                       Your {templateName} for <b style={{ color: "#17131F" }}>{a.name || "your offer"}</b> gets laid out around this day.
+                    </div>
+                  </div>
+                )}
+
+                {offRecommendedDate && recommendedName && (
+                  <div className="cob-rise" role="status" style={{ marginTop: 14, padding: "14px 18px", borderRadius: 16, background: "#FFF6E8", border: "1px solid #F3D9A6" }}>
+                    <div style={{ fontSize: 14, color: "#7A4E05", lineHeight: 1.5 }}>
+                      This campaign&apos;s later posts are timed around the real {recommendedName}, {formatGoLiveDate(recommendedGoLive!)}. Picking a
+                      different go-live date will throw off those posts — use {formatGoLiveDate(recommendedGoLive!)} unless you mean to run this
+                      early or as a dry run.
                     </div>
                   </div>
                 )}

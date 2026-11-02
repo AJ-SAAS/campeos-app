@@ -102,9 +102,18 @@ export function goLiveSummary(value: string, from: Date = new Date(), locale = "
   const d = launchDateToEvent(value);
   if (!d) return "";
   const days = daysUntil(value, from);
-  const when = d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+  const when = formatGoLiveDate(value, locale);
   const away = days === 0 ? "today" : days === 1 ? "tomorrow" : days > 1 ? `in ${days} days` : "";
   return away ? `${when}, ${away}` : when;
+}
+
+/** "Wed 4 Nov" for a yyyy-mm-dd value, with no "in N days" suffix — used
+ * for the real sales-day chip and the wrong-date warning, which name a
+ * fixed day rather than a countdown. */
+export function formatGoLiveDate(value: string, locale = "en-GB"): string {
+  const d = launchDateToEvent(value);
+  if (!d) return "";
+  return d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
 }
 
 /** The lines on the "setting up" screen. Each one matches real work in finish(). */

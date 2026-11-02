@@ -25,6 +25,7 @@ import { AgentLauncher } from "@/components/agent/AgentLauncher";
 import { AgentPanelCampaignStep } from "@/components/agent/AgentPanel";
 import { buildTimeline, ScheduledStep } from "@/lib/engine/buildTimeline";
 import { getTemplate, keyDatesFor } from "@/lib/templates";
+import { nextDateForSale, saleName } from "@/lib/salesCalendar";
 import { OfferContext, formatForPrompt } from "@/lib/ai/prompts";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
@@ -86,6 +87,18 @@ function defaultEventDate(): Date {
   d.setDate(d.getDate() + 8);
   d.setHours(19, 0, 0, 0);
   return d;
+}
+
+/** For a template tied to one real sales day (Black Friday, Cyber Monday,
+ * Christmas, Valentine's Day), the next real occurrence of that day, at
+ * 7 PM — same convention as every other go-live date. Null for a
+ * template with no fixed real date (a flash sale, a webinar, ...). */
+function saleDateForTemplate(templateId: string | null): Date | null {
+  const d = templateId ? nextDateForSale(templateId, new Date()) : null;
+  if (!d) return null;
+  const withTime = new Date(d);
+  withTime.setHours(19, 0, 0, 0);
+  return withTime;
 }
 
 function toDateInput(d: Date): string {
@@ -177,12 +190,21 @@ function BuilderInner() {
   const [profileTemplate, setProfileTemplate] = useState<string | null>(null);
   const [offer, setOffer] = useState<OfferContext>(EMPTY_OFFER);
   const [eventDate, setEventDate] = useState<Date>(
-    () => eventDateFromParam(searchParams.get("date")) ?? defaultEventDate()
+    () =>
+      eventDateFromParam(searchParams.get("date")) ??
+      saleDateForTemplate(templateParam) ??
+      defaultEventDate()
   );
-  // False until the user (or onboarding, or a sales-date link) has set the
-  // date. Until then the header says "Pick a date" instead of showing a
-  // date nobody chose as if it were real.
-  const [dateChosen, setDateChosen] = useState(() => !!existingId || !!eventDateFromParam(searchParams.get("date")));
+  // False until the user (or onboarding, a sales-date link, or a template
+  // with its own real sales day) has set the date. Until then the header
+  // says "Pick a date" instead of showing a date nobody chose as if it
+  // were real.
+  const [dateChosen, setDateChosen] = useState(
+    () =>
+      !!existingId ||
+      !!eventDateFromParam(searchParams.get("date")) ||
+      !!saleDateForTemplate(templateParam)
+  );
   const [loadedSteps, setLoadedSteps] = useState<CampaignStepDoc[] | null>(null);
   const [loadingCampaign, setLoadingCampaign] = useState(!!existingId);
   // A brand-new campaign (no ?id=) shows the CampaignWizard questions until an offer
@@ -303,6 +325,16 @@ function BuilderInner() {
       return getTemplate("webinar");
     }
   }, [loadedTemplateId, templateParam, profileTemplate]);
+
+  // For a template tied to one real sales day, the real date its later
+  // posts (e.g. Cyber Monday inside Black Friday) are calibrated to —
+  // offered as a quick-pick in the go-live step, and warned about if the
+  // person picks something else. Recomputed from the resolved template id
+  // so it still applies when a saved campaign reloads.
+  const recommendedSaleDate = useMemo(
+    () => nextDateForSale(activeTemplate.id, new Date()),
+    [activeTemplate.id]
+  );
 
   // A brand-new campaign's schedule comes from the engine; a loaded one
   // uses the dates already saved on each step.
@@ -920,6 +952,8 @@ function BuilderInner() {
           currency: profileCurrency || undefined,
           fromName: defaultSignOff || undefined,
           goLive: dateChosen ? toDateInput(eventDate) : undefined,
+          recommendedGoLive: recommendedSaleDate ? toDateInput(recommendedSaleDate) : undefined,
+          recommendedName: recommendedSaleDate ? saleName(activeTemplate.id) ?? undefined : undefined,
         }}
         backHref="/campaigns"
         onDone={(picked, goLive) => {

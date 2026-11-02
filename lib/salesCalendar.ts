@@ -47,6 +47,31 @@ export function templateForSale(saleId: string): string {
   return OWN_TEMPLATE.has(saleId) ? saleId : "holiday-sale";
 }
 
+/** The real-world name for a sales day, e.g. "black-friday" -> "Black
+ * Friday". Only meaningful for ids with their own template. */
+export function saleName(saleId: string): string | null {
+  const names: Record<string, string> = {
+    "black-friday": "Black Friday",
+    "cyber-monday": "Cyber Monday",
+    "xmas-holidays": "Christmas",
+    "valentines-day": "Valentine's Day",
+  };
+  return names[saleId] ?? null;
+}
+
+/** The next real calendar date for a sales day that has its own campaign
+ * template (black-friday, cyber-monday, xmas-holidays, valentines-day).
+ * These templates' later posts (e.g. a Cyber Monday step inside the Black
+ * Friday template) are timed as hour-offsets from this one day, so a
+ * campaign only lands on the real sales weekend if it's built from this
+ * date. Null for a template with no one real date (e.g. a flash sale),
+ * or for an id this calendar doesn't know. */
+export function nextDateForSale(id: string, now: Date): Date | null {
+  if (!OWN_TEMPLATE.has(id)) return null;
+  const match = salesCalendar(now).find((d) => d.id === id);
+  return match ? match.date : null;
+}
+
 /** The sales calendar: every big selling day, in date order, from
  * tomorrow on. */
 export function salesCalendar(now: Date): SalesDate[] {
