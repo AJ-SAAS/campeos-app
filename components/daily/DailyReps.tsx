@@ -20,7 +20,14 @@ import { Work } from "./FocusStage";
 
 const GRAD = "linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F)";
 
-export function DailyReps({ uid, offerName, userChannels }: { uid: string; offerName: string; userChannels: string[] }) {
+export function DailyReps({
+  uid, offerName, offerWhatTheyGet, userChannels,
+}: {
+  uid: string;
+  offerName: string;
+  offerWhatTheyGet?: string;
+  userChannels: string[];
+}) {
   const today = useMemo(() => dateKey(new Date()), []);
   const [session, setSession] = useState<SprintSession | null>(null);
   const [phase, setPhase] = useState<"start" | "work" | "done">("start");
@@ -69,6 +76,7 @@ export function DailyReps({ uid, offerName, userChannels }: { uid: string; offer
       <Work
         session={session}
         offerName={offerName}
+        offerWhatTheyGet={offerWhatTheyGet}
         update={update}
         onFinish={() => setPhase("done")}
       />

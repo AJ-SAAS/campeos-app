@@ -194,12 +194,19 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
  */
 function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: boolean }) {
   const [current, setCurrent] = useState<string | null>(null);
+  // Distinct from current === null: that's also what a real offerless
+  // account looks like, and without this the button says "Add your
+  // offer" for a beat on every load, even for accounts that have one.
+  const [loading, setLoading] = useState(true);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    getBusinessProfile(uid).then((p) => setCurrent(p?.name || null)).catch(() => {});
+    getBusinessProfile(uid)
+      .then((p) => setCurrent(p?.name || null))
+      .catch(() => {})
+      .finally(() => setLoading(false));
     listOffers(uid).then(setOffers).catch(() => {});
   }, [uid]);
 
@@ -228,6 +235,20 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
 
   const label = current || "Add your offer";
   const initial = current ? current.trim().slice(0, 1).toUpperCase() : "+";
+
+  if (loading) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`w-full flex items-center gap-2.5 min-h-12 py-2 rounded-xl border border-[#ECEAF0] bg-paper animate-pulse ${
+          collapsed ? "justify-center px-0" : "px-2.5"
+        }`}
+      >
+        <span className="shrink-0 w-7 h-7 rounded-lg bg-[#F3EEFF]" />
+        {!collapsed && <span className="flex-grow h-3.5 max-w-[120px] rounded-full bg-[#F0F0F0]" />}
+      </div>
+    );
+  }
 
   return (
     <div ref={ref} className="relative">

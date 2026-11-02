@@ -174,6 +174,27 @@ export function subtasksFor(kind: TaskKind, channels: ChannelId[] = []): Subtask
   return FOLLOWUP_STEPS;
 }
 
+/**
+ * Swaps the two bracket placeholders that ARE knowable (what they're
+ * selling) for the user's own saved offer, leaving the ones that can only
+ * be known about this one prospect ([NAME], [DAY], [THEIR CONCERN], ...)
+ * as placeholders for the user to fill in themselves.
+ */
+export function fillScenario(message: string, offer: { name?: string; whatTheyGet?: string }): string {
+  let out = message;
+  const what = offer.whatTheyGet?.trim();
+  if (what) {
+    // Used mid-sentence ("Is [THE THING YOU HELP WITH] something..."), so
+    // it reads naturally without a capital letter sitting in the middle.
+    out = out.replace("[THE THING YOU HELP WITH]", what[0].toLowerCase() + what.slice(1));
+  }
+  const name = offer.name?.trim();
+  if (name) {
+    out = out.replace("[YOUR OFFER]", name);
+  }
+  return out;
+}
+
 export function channelTitle(id: ChannelId): string {
   return CHANNELS.find((c) => c.id === id)?.title ?? id;
 }

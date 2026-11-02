@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { burstConfetti } from "@/lib/confetti";
 import { AGENT_NAME } from "@/lib/brand";
 import {
-  CHANNELS, SCENARIOS, channelTitle, clockMinSec, coachLine, doneCount, logLabel, remainingMs, subtasksFor,
+  CHANNELS, SCENARIOS, channelTitle, clockMinSec, coachLine, doneCount, fillScenario, logLabel, remainingMs, subtasksFor,
   taskComplete, tasksCompleted, workPercent,
   type ChannelId, type SprintSession, type SprintTask, type Subtask,
 } from "@/lib/daily/sprint";
@@ -35,10 +35,11 @@ const Check = ({ size = 14 }: { size?: number }) => (
 );
 
 export function Work({
-  session, offerName, update, onFinish,
+  session, offerName, offerWhatTheyGet, update, onFinish,
 }: {
   session: SprintSession;
   offerName: string;
+  offerWhatTheyGet?: string;
   update: Update;
   onFinish: () => void;
 }) {
@@ -148,7 +149,7 @@ export function Work({
             const next = tasks.find((t) => !taskComplete(session, t) && t.id !== active.id);
             if (next) setActiveId(next.id);
           }} />
-          <Playbook task={active} session={session} update={update} />
+          <Playbook task={active} session={session} update={update} offerName={offerName} offerWhatTheyGet={offerWhatTheyGet} />
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-4 pt-1">
@@ -309,7 +310,15 @@ function CounterCard({
 
 // ---------------------------------------------------------------- Playbook
 
-function Playbook({ task, session, update }: { task: SprintTask; session: SprintSession; update: Update }) {
+function Playbook({
+  task, session, update, offerName, offerWhatTheyGet,
+}: {
+  task: SprintTask;
+  session: SprintSession;
+  update: Update;
+  offerName?: string;
+  offerWhatTheyGet?: string;
+}) {
   const channels = session.channels;
   const [tab, setTab] = useState<ChannelId>(channels[0]);
   const activeTab = channels.includes(tab) ? tab : channels[0];
@@ -390,18 +399,19 @@ function Playbook({ task, session, update }: { task: SprintTask; session: Sprint
         })}
       </ol>
 
-      {task.kind === "followup" && <Scenarios />}
+      {task.kind === "followup" && <Scenarios offerName={offerName} offerWhatTheyGet={offerWhatTheyGet} />}
     </div>
   );
 }
 
-function Scenarios() {
+function Scenarios({ offerName, offerWhatTheyGet }: { offerName?: string; offerWhatTheyGet?: string }) {
   const [id, setId] = useState(SCENARIOS[0].id);
   const [copied, setCopied] = useState(false);
   const sc = SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
+  const message = fillScenario(sc.message, { name: offerName, whatTheyGet: offerWhatTheyGet });
   async function copy() {
     try {
-      await navigator.clipboard.writeText(sc.message);
+      await navigator.clipboard.writeText(message);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -425,7 +435,7 @@ function Scenarios() {
         ))}
       </div>
       <div className="text-[13px] text-white/60"><span className="font-semibold text-white/85">Goal:</span> {sc.goal}</div>
-      <blockquote className="mt-2.5 px-4 py-3.5 rounded-2xl bg-white/[.08] border border-white/10 text-[15px] leading-relaxed text-white/90">{sc.message}</blockquote>
+      <blockquote className="mt-2.5 px-4 py-3.5 rounded-2xl bg-white/[.08] border border-white/10 text-[15px] leading-relaxed text-white/90">{message}</blockquote>
       <p className="text-[13px] text-white/55 mt-2.5">{sc.guidance}</p>
       <div className="flex flex-wrap items-center gap-3 mt-3">
         <button type="button" onClick={copy} className="h-9 px-3.5 rounded-lg bg-white/10 border border-white/20 text-sm font-semibold hover:bg-white/15">

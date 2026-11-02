@@ -153,6 +153,14 @@ export default function Dashboard() {
               onRemoved={handleRemoved}
             />
           )}
+          {/* Keeps the last bit of content clear of the floating "Get
+              started" checklist, which opens by itself on a brand-new
+              account's dashboard and is tall enough to sit on top of the
+              welcome card on a short page. Height comes from a CSS var
+              GetStartedWidget publishes from its own real size, so this
+              stays right however many steps are left or how the panel
+              wraps at a given width. */}
+          <div aria-hidden="true" style={{ height: "var(--checklist-h, 0px)" }} />
         </main>
       </div>
       <PlanModal open={planOpen} onClose={() => setPlanOpen(false)} />

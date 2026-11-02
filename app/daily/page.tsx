@@ -15,13 +15,13 @@ export default function DailyPage() {
   const { user } = useAuth();
   const { ready } = useRequireAccess();
   const { loading: subLoading, active } = useSubscription();
-  const [profile, setProfile] = useState<{ offerName: string; channels: string[] } | null>(null);
+  const [profile, setProfile] = useState<{ offerName: string; offerWhatTheyGet: string; channels: string[] } | null>(null);
 
   useEffect(() => {
     if (!user) return;
     getBusinessProfile(user.uid)
-      .then((p) => setProfile({ offerName: p?.name ?? "", channels: p?.channels ?? [] }))
-      .catch(() => setProfile({ offerName: "", channels: [] }));
+      .then((p) => setProfile({ offerName: p?.name ?? "", offerWhatTheyGet: p?.whatTheyGet ?? "", channels: p?.channels ?? [] }))
+      .catch(() => setProfile({ offerName: "", offerWhatTheyGet: "", channels: [] }));
   }, [user]);
 
   if (!ready || !user) return <LoadingScreen />;
@@ -33,7 +33,12 @@ export default function DailyPage() {
         <Sidebar active="daily" />
         <main className="flex-grow min-w-0 min-h-0 overflow-y-auto px-4 py-7 sm:px-8 lg:px-14 lg:py-10 pb-28 md:pb-12">
           {profile ? (
-            <DailyReps uid={user.uid} offerName={profile.offerName} userChannels={profile.channels} />
+            <DailyReps
+              uid={user.uid}
+              offerName={profile.offerName}
+              offerWhatTheyGet={profile.offerWhatTheyGet}
+              userChannels={profile.channels}
+            />
           ) : (
             <div className="h-[420px] max-w-[860px] rounded-[26px] bg-[#F8F8F8] animate-pulse" />
           )}

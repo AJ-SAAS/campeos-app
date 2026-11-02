@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { getBusinessProfile, hideChecklist } from "@/lib/firebase/businessProfile";
 import { listCampaigns } from "@/lib/firebase/campaigns";
@@ -38,6 +38,15 @@ export function GetStartedWidget() {
   // open list can sit on top of buttons.
   const [chosen, setChosen] = useState<boolean | null>(null);
   const collapsed = chosen ?? pathname !== "/dashboard";
+  // The open panel is tall enough to sit on top of real page content on a
+  // short page (a brand-new account's dashboard, before there's much to
+  // show). Rather than guess a pixel height, we measure how much of the
+  // viewport's bottom the panel actually covers and publish it as a CSS
+  // var; pages that need to keep content clear of it (currently just the
+  // dashboard) reserve that much space at the bottom of their scroll area.
+  const panelRef = useRef<HTMLElement>(null);
+  const allDone = !!items && items.every((i) => i.done);
+  const showingPanel = !hidden && !!items && !allDone && pathname !== "/billing";
 
   useEffect(() => {
     let saved: string | null = null;
@@ -46,6 +55,50 @@ export function GetStartedWidget() {
     } catch {}
     if (saved === "1") setChosen(true);
     else if (saved === "0") setChosen(false);
+  }, []);
+
+  useEffect(() => {
+    const clear = () => {
+      try {
+        document.documentElement.style.setProperty("--checklist-h", "0px");
+      } catch {}
+    };
+    if (!showingPanel) {
+      clear();
+      return;
+    }
+    if (collapsed) {
+      // The minimized pill is small and never worth reserving space for.
+      try {
+        document.documentElement.style.setProperty("--checklist-h", "0px");
+      } catch {}
+      return;
+    }
+    const el = panelRef.current;
+    if (!el) return;
+    const set = () => {
+      const reserved = Math.max(0, window.innerHeight - el.getBoundingClientRect().top);
+      try {
+        document.documentElement.style.setProperty("--checklist-h", `${Math.round(reserved)}px`);
+      } catch {}
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    window.addEventListener("resize", set);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", set);
+    };
+  }, [showingPanel, collapsed]);
+
+  useEffect(() => {
+    // Leaves no stale reservation behind if this ever unmounts outright.
+    return () => {
+      try {
+        document.documentElement.style.setProperty("--checklist-h", "0px");
+      } catch {}
+    };
   }, []);
 
   // Re-checked on every page change, so ticking a step off (saving a
@@ -148,6 +201,7 @@ export function GetStartedWidget() {
 
   return (
     <section
+      ref={panelRef}
       aria-label="Get started"
       className="fixed z-40 right-3 left-3 bottom-20 sm:left-auto sm:w-[400px] md:bottom-5 md:right-5 bg-paper border border-line rounded-3xl p-5 shadow-[0_30px_60px_-30px_rgba(23,19,31,.45)] animate-step-in"
     >
