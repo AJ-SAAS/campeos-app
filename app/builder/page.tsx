@@ -1230,6 +1230,7 @@ function BuilderInner() {
                 steps={steps}
                 phases={sequencePhases}
                 eventDate={eventDate}
+                liveLabel={activeTemplate.liveLabel}
                 selectedId={stepModalOpen ? selectedId : ""}
                 onSelect={(id) => (lockedIds?.has(id) && !copyByStep[id] ? setPlanOpen(true) : select(id))}
                 isOn={isOn}

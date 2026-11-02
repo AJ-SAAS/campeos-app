@@ -20,6 +20,12 @@ export interface SequenceProps {
   steps: UIStep[];
   phases: CampaignPhase[];
   eventDate: Date;
+  /** What the go-live date means for this template, in plain words —
+   * CampaignTemplate.liveLabel, e.g. "the sale opens to everyone". Shown
+   * on the LIVE bar instead of a hardcoded "Your webinar", since most
+   * templates aren't a webinar. Falls back to the same default the
+   * template type uses when a template doesn't set one. */
+  liveLabel?: string;
   selectedId: string;
   onSelect: (id: string) => void;
   isOn: (s: UIStep) => boolean;
@@ -55,9 +61,17 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const dayLabel = (d: Date) => `${d.toLocaleDateString(undefined, { weekday: "short" })} ${d.getDate()}`;
 const timeLabel = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
+// Capitalizes the first letter only, e.g. "the sale opens" -> "The sale
+// opens" — liveLabel is written lowercase so it also reads naturally
+// mid-sentence elsewhere.
+function capitalize(s: string): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
 export function SequenceView(props: SequenceProps) {
-  const { steps, phases, eventDate, selectedId, onAddStep, userPlatforms } = props;
+  const { steps, phases, eventDate, selectedId, onAddStep, userPlatforms, liveLabel } = props;
   const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
+  const liveText = capitalize(liveLabel || "the webinar goes live");
 
   // phase -> ordered day groups. The webinar itself goes after the last
   // message sent before it starts.
@@ -117,7 +131,7 @@ export function SequenceView(props: SequenceProps) {
                   >
                     <span className="font-mono text-xs font-semibold tracking-[.08em]">LIVE</span>
                     <span className="text-[15px] font-semibold">
-                      Your webinar ·{" "}
+                      {liveText} ·{" "}
                       {eventDate.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                     </span>
                   </div>
