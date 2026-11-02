@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { useSubscription } from "@/lib/firebase/useSubscription";
@@ -10,12 +11,14 @@ import { listOffers, Offer } from "@/lib/firebase/offers";
 
 // The one sidebar for every signed-in page (approved "Campeos dashboard"
 // design): logo, offer switcher, nav, and the person at the bottom, which
-// opens Settings (billing and sign out live there now).
+// opens Settings (billing and sign out live there now). One collapse
+// toggle, one saved preference, the same icon-only rail everywhere it's
+// used — the builder included.
 //
 // Below md it becomes a top bar plus a bottom tab bar. The builder uses
-// it too, with `inBuilder`: full width on wide screens, icons only
-// between lg and xl, hidden below lg, no mobile bars (the builder has its
-// own mobile header).
+// it too, with `inBuilder`: hidden below lg, no mobile bars (the builder
+// has its own mobile header) — otherwise identical, full width or
+// collapsed exactly like the rest of the app.
 
 type Active = "dashboard" | "daily" | "campaigns" | "offers" | "winning-copy" | "buyer-insights" | "settings" | null;
 
@@ -25,23 +28,21 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
   const { user, loading, signIn } = useAuth();
   const { sub, loading: subLoading, active: subActive } = useSubscription();
 
-  // A user-chosen collapse for the main sidebar only — separate from (and
-  // doesn't touch) the builder's own icon-only squeeze above, which is
-  // screen-size driven via the `data-compact`/group-data CSS already on
-  // this component. Starts expanded on every render, including the
+  // A single user-chosen collapse for the main sidebar, the same
+  // preference and the same icon-only rail wherever it's shown — the
+  // builder included. Starts expanded on every render, including the
   // server one, and only switches to a saved collapsed state once
   // mounted, so there's never a server/client markup mismatch — on a
   // machine that had it collapsed, that's one brief frame at full width
   // before it settles, a fair trade for not risking a hydration error.
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
-    if (inBuilder) return;
     try {
       if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true);
     } catch {
       // Private mode etc. Only a convenience.
     }
-  }, [inBuilder]);
+  }, []);
 
   function toggleCollapsed() {
     setCollapsed((prev) => {
@@ -55,107 +56,105 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
     });
   }
 
-  const narrow = !inBuilder && collapsed;
+  const narrow = collapsed;
 
   return (
     <>
-      <aside
-        data-tour="side-nav"
-        className={`${
-          inBuilder
-            ? "hidden lg:flex lg:w-[72px] xl:w-[248px]"
-            : `hidden md:flex ${narrow ? "w-[76px]" : "w-[248px]"} transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
-        } group/side relative shrink-0 bg-paper border-r border-[#F0F0F0] text-slate flex-col px-4 py-6 gap-5 overflow-y-auto`}
-        data-compact={inBuilder ? "lg" : undefined}
+      {/* The collapse toggle lives on this wrapper, not inside <aside>.
+          <aside> scrolls its own nav list (overflow-y-auto), and setting
+          overflow on one axis makes a browser clip the other axis too —
+          so a toggle button sitting half outside the aside's right edge,
+          or a popover meant to float past the collapsed rail's edge, was
+          getting the escaping half sliced clean off. This wrapper has no
+          overflow rule of its own, so nothing anchored to it gets cut. */}
+      <div
+        className={`${inBuilder ? "hidden lg:flex" : "hidden md:flex"} ${
+          narrow ? "w-[76px]" : "w-[248px]"
+        } transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] relative shrink-0`}
       >
-        {!inBuilder && (
-          // Collapse toggle — a small persistent affordance at the
-          // sidebar's edge (not hover-only: a first-time user has no way
-          // to discover a hover-only control). Chevron just flips
-          // direction rather than swapping icons, so the motion itself
-          // reads as "this edge moves."
-          <button
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-            title={collapsed ? "Expand menu" : "Collapse menu"}
-            className="hidden md:flex absolute -right-3 top-8 z-10 w-6 h-6 items-center justify-center rounded-full bg-white border border-[#E3E1E8] text-muted shadow-[0_4px_12px_-4px_rgba(23,19,31,.25)] transition-all duration-200 hover:text-slate hover:border-faint hover:scale-110 active:scale-95"
-          >
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className={`transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
-            >
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
-        )}
-
-        <Link href="/dashboard" className={`px-1.5 ${narrow ? "flex justify-center" : ""}`} aria-label="Campeos home">
-          {narrow ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local /public asset
-            <img src="/logo-mark.png" alt="" className="w-8 h-8 object-contain" />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- local /public asset
-            <img src="/logo-lockup.png" alt="Campeos" className={`h-[26px] w-auto object-contain ${inBuilder ? "hidden xl:block" : ""}`} />
-          )}
-          {inBuilder && (
-            // eslint-disable-next-line @next/next/no-img-element -- local /public asset
-            <img src="/logo-mark.png" alt="" className="xl:hidden w-9 h-9 object-contain -ml-1" />
-          )}
-        </Link>
-
-        {user && (
-          <div className={inBuilder ? "hidden xl:block" : ""}>
-            <OfferSwitcher uid={user.uid} collapsed={narrow} />
-          </div>
-        )}
-
-        <nav aria-label="Main" className="flex flex-col gap-0.5">
-          <NavItem href="/dashboard" label="Home" active={active === "dashboard"} collapsed={narrow}><GridIcon /></NavItem>
-          <NavItem href="/campaigns" label="Campaigns" active={active === "campaigns"} collapsed={narrow}><CampaignsIcon /></NavItem>
-          <NavItem href="/offers" label="Offers" active={active === "offers"} collapsed={narrow}><OffersIcon /></NavItem>
-          <NavItem href="/winning-copy" label="Best performers" active={active === "winning-copy"} collapsed={narrow}><TrophyIcon /></NavItem>
-          <NavItem href="/buyer-insights" label="Buyer insights" active={active === "buyer-insights"} collapsed={narrow}><BarsIcon /></NavItem>
-          <NavItem href="/settings" label="Settings" active={active === "settings"} collapsed={narrow}><GearIcon /></NavItem>
-        </nav>
-
-        <div className="flex-grow" />
-
-        {loading ? null : user ? (
-          <Link
-            href="/settings"
-            title="Your account"
-            className={`flex items-center gap-2.5 pt-3 px-1.5 border-t border-[#F0F0F0] rounded-none hover:opacity-80 group-data-[compact=lg]/side:max-xl:justify-center group-data-[compact=lg]/side:max-xl:px-0 ${
-              narrow ? "justify-center px-0" : ""
-            }`}
-          >
-            <Avatar photo={user.photoURL} name={user.displayName ?? user.email ?? ""} />
-            <span className={`flex-grow min-w-0 group-data-[compact=lg]/side:max-xl:hidden ${narrow ? "hidden" : ""}`}>
-              <span className="block text-sm font-semibold truncate">{user.displayName ?? user.email}</span>
-              {!subLoading && (
-                <span className={`flex items-center gap-1.5 text-[13px] ${subActive ? "text-muted" : "text-clay font-semibold"}`}>
-                  {subActive && <span className="w-1.5 h-1.5 rounded-full bg-lime" />}
-                  {subActive ? `${sub?.plan === "pro" ? "Pro" : "Starter"} plan` : "Free preview"}
-                </span>
-              )}
-            </span>
+        <aside
+          data-tour="side-nav"
+          className="flex-1 min-w-0 bg-paper border-r border-[#F0F0F0] text-slate flex flex-col px-4 py-6 gap-5 overflow-y-auto"
+        >
+          <Link href="/dashboard" className={`px-1.5 ${narrow ? "flex justify-center" : ""}`} aria-label="Campeos home">
+            {narrow ? (
+              // eslint-disable-next-line @next/next/no-img-element -- local /public asset
+              <img src="/logo-mark.png" alt="" className="w-8 h-8 object-contain" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- local /public asset
+              <img src="/logo-lockup.png" alt="Campeos" className="h-[26px] w-auto object-contain" />
+            )}
           </Link>
-        ) : (
-          <button
-            onClick={() => signIn().catch(() => {})}
-            className="w-full min-h-11 rounded-xl bg-slate text-white text-sm font-semibold"
+
+          {user && <OfferSwitcher uid={user.uid} collapsed={narrow} />}
+
+          <nav aria-label="Main" className="flex flex-col gap-0.5">
+            <NavItem href="/dashboard" label="Home" active={active === "dashboard"} collapsed={narrow}><GridIcon /></NavItem>
+            <NavItem href="/campaigns" label="Campaigns" active={active === "campaigns"} collapsed={narrow}><CampaignsIcon /></NavItem>
+            <NavItem href="/offers" label="Offers" active={active === "offers"} collapsed={narrow}><OffersIcon /></NavItem>
+            <NavItem href="/winning-copy" label="Best performers" active={active === "winning-copy"} collapsed={narrow}><TrophyIcon /></NavItem>
+            <NavItem href="/buyer-insights" label="Buyer insights" active={active === "buyer-insights"} collapsed={narrow}><BarsIcon /></NavItem>
+            <NavItem href="/settings" label="Settings" active={active === "settings"} collapsed={narrow}><GearIcon /></NavItem>
+          </nav>
+
+          <div className="flex-grow" />
+
+          {loading ? null : user ? (
+            <Link
+              href="/settings"
+              title="Your account"
+              className={`flex items-center gap-2.5 pt-3 px-1.5 border-t border-[#F0F0F0] rounded-none hover:opacity-80 ${
+                narrow ? "justify-center px-0" : ""
+              }`}
+            >
+              <Avatar photo={user.photoURL} name={user.displayName ?? user.email ?? ""} />
+              <span className={`flex-grow min-w-0 ${narrow ? "hidden" : ""}`}>
+                <span className="block text-sm font-semibold truncate">{user.displayName ?? user.email}</span>
+                {!subLoading && (
+                  <span className={`flex items-center gap-1.5 text-[13px] ${subActive ? "text-muted" : "text-clay font-semibold"}`}>
+                    {subActive && <span className="w-1.5 h-1.5 rounded-full bg-lime" />}
+                    {subActive ? `${sub?.plan === "pro" ? "Pro" : "Starter"} plan` : "Free preview"}
+                  </span>
+                )}
+              </span>
+            </Link>
+          ) : (
+            <button
+              onClick={() => signIn().catch(() => {})}
+              className="w-full min-h-11 rounded-xl bg-slate text-white text-sm font-semibold"
+            >
+              {narrow ? "→" : "Sign in"}
+            </button>
+          )}
+        </aside>
+
+        {/* Collapse toggle — a small persistent affordance at the
+            sidebar's edge (not hover-only: a first-time user has no way
+            to discover a hover-only control). Chevron just flips
+            direction rather than swapping icons, so the motion itself
+            reads as "this edge moves." */}
+        <button
+          onClick={toggleCollapsed}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          title={collapsed ? "Expand menu" : "Collapse menu"}
+          className="absolute -right-3 top-8 z-10 w-6 h-6 flex items-center justify-center rounded-full bg-white border border-[#E3E1E8] text-muted shadow-[0_4px_12px_-4px_rgba(23,19,31,.25)] transition-all duration-200 hover:text-slate hover:border-faint hover:scale-110 active:scale-95"
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={`transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
           >
-            {narrow ? "→" : "Sign in"}
-          </button>
-        )}
-      </aside>
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+      </div>
 
       {!inBuilder && (
         <>
@@ -201,6 +200,16 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
   const [offers, setOffers] = useState<Offer[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Collapsed mode's menu is wider than the icon-only rail it opens from,
+  // so it has to float past the rail's edge — and the rail's own
+  // overflow-y-auto (it scrolls the nav list) clips anything that tries
+  // to escape it on either axis, not just the one that's set. Rendered
+  // through a portal with its own fixed position, it isn't inside that
+  // clipped box at all. Expanded mode doesn't need this: that menu stays
+  // within the sidebar's own width, so it's left exactly as it was.
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
 
   useEffect(() => {
     getBusinessProfile(uid)
@@ -211,9 +220,26 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
   }, [uid]);
 
   useEffect(() => {
+    if (!open || !collapsed) {
+      setMenuPos(null);
+      return;
+    }
+    const update = () => {
+      const r = btnRef.current?.getBoundingClientRect();
+      if (r) setMenuPos({ top: r.top, left: r.right + 10 });
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [open, collapsed]);
+
+  useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -250,9 +276,36 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
     );
   }
 
+  const menuItems = (
+    <>
+      {offers.length > 0 && (
+        <div className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Your offers</div>
+      )}
+      {offers.map((o) => (
+        <button
+          key={o.id}
+          role="menuitem"
+          onClick={() => pick(o)}
+          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-sm hover:bg-[#F5F5F5]"
+        >
+          <span className="flex-grow truncate">{o.name}</span>
+          {o.name === current && (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+          )}
+        </button>
+      ))}
+      <Link role="menuitem" href="/offers" className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-semibold text-clay hover:bg-[#F5F5F5]">
+        + New offer
+      </Link>
+    </>
+  );
+
   return (
     <div ref={ref} className="relative">
       <button
+        ref={btnRef}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -273,36 +326,23 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
           </>
         )}
       </button>
-      {open && (
-        <div
-          role="menu"
-          className={`absolute z-40 mt-1.5 p-1.5 rounded-xl border border-[#ECEAF0] bg-paper shadow-[0_20px_40px_-20px_rgba(23,19,31,.35)] animate-step-in ${
-            collapsed ? "left-0 w-64" : "left-0 right-0"
-          }`}
-        >
-          {offers.length > 0 && (
-            <div className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] uppercase tracking-wider text-faint">Your offers</div>
-          )}
-          {offers.map((o) => (
-            <button
-              key={o.id}
-              role="menuitem"
-              onClick={() => pick(o)}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-sm hover:bg-[#F5F5F5]"
-            >
-              <span className="flex-grow truncate">{o.name}</span>
-              {o.name === current && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
-              )}
-            </button>
-          ))}
-          <Link role="menuitem" href="/offers" className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-semibold text-clay hover:bg-[#F5F5F5]">
-            + New offer
-          </Link>
+      {open && !collapsed && (
+        <div role="menu" className="absolute z-40 mt-1.5 left-0 right-0 p-1.5 rounded-xl border border-[#ECEAF0] bg-paper shadow-[0_20px_40px_-20px_rgba(23,19,31,.35)] animate-step-in">
+          {menuItems}
         </div>
       )}
+      {open && collapsed && menuPos &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{ top: menuPos.top, left: menuPos.left }}
+            className="fixed z-40 w-64 p-1.5 rounded-xl border border-[#ECEAF0] bg-paper shadow-[0_20px_40px_-20px_rgba(23,19,31,.35)] animate-step-in"
+          >
+            {menuItems}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -339,36 +379,65 @@ function NavItem({
   href: string;
   label: string;
   active?: boolean;
-  /** The main sidebar's own user-toggled collapse — separate from (and
-   * independent of) the builder's screen-size-driven compact squeeze,
-   * which still runs purely on the `group-data-[compact=lg]/side:max-xl:`
-   * classes below and is untouched by this prop (it defaults false, so
-   * the builder never passes it). When true, swaps the inline label for
-   * a floating tooltip that appears on hover/focus — the label text
-   * stays in the DOM either way, so the link's accessible name is never
-   * lost to a screen reader even with the sidebar collapsed. */
+  /** The main sidebar's own user-toggled collapse. When true, the inline
+   * label is swapped for a floating tooltip on hover/focus — the label
+   * stays in the DOM either way (as a visually-hidden span when
+   * collapsed), so the link's accessible name is never lost to a screen
+   * reader just because the sidebar is narrow. The tooltip itself is
+   * portaled to <body> with its own fixed position: it has to float past
+   * the collapsed rail's right edge, and the rail's own overflow-y-auto
+   * (for its scrolling nav list) would otherwise clip anything that
+   * tries to escape it sideways. */
   collapsed?: boolean;
   children: React.ReactNode;
 }) {
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const [hover, setHover] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!collapsed || !hover) {
+      setPos(null);
+      return;
+    }
+    const r = linkRef.current?.getBoundingClientRect();
+    if (r) setPos({ top: r.top + r.height / 2, left: r.right + 12 });
+  }, [collapsed, hover]);
+
   return (
     <Link
+      ref={linkRef}
       href={href}
       aria-current={active ? "page" : undefined}
       title={!collapsed ? label : undefined}
-      className={`group/item relative flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-[15px] transition-colors group-data-[compact=lg]/side:max-xl:justify-center group-data-[compact=lg]/side:max-xl:px-0 ${
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onFocus={() => setHover(true)}
+      onBlur={() => setHover(false)}
+      className={`relative flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-[15px] transition-colors ${
         collapsed ? "justify-center px-0" : ""
       } ${active ? "bg-[#F5F5F5] text-slate font-semibold" : "text-[#5B5566] hover:bg-[#FAFAFA] hover:text-slate"}`}
     >
       <span className="shrink-0">{children}</span>
-      <span
-        className={
-          collapsed
-            ? "pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-20 whitespace-nowrap rounded-lg bg-[#17131F] px-2.5 py-1.5 text-[13px] font-medium text-white opacity-0 -translate-x-1 shadow-[0_8px_20px_-6px_rgba(23,19,31,.5)] transition-all duration-150 group-hover/item:opacity-100 group-hover/item:translate-x-0 group-focus-visible/item:opacity-100 group-focus-visible/item:translate-x-0"
-            : "group-data-[compact=lg]/side:max-xl:hidden"
-        }
-      >
-        {label}
-      </span>
+      {collapsed ? (
+        <>
+          <span className="sr-only">{label}</span>
+          {hover &&
+            pos &&
+            createPortal(
+              <span
+                role="tooltip"
+                style={{ top: pos.top, left: pos.left, transform: "translateY(-50%)" }}
+                className="fixed z-20 pointer-events-none whitespace-nowrap rounded-lg bg-[#17131F] px-2.5 py-1.5 text-[13px] font-medium text-white shadow-[0_8px_20px_-6px_rgba(23,19,31,.5)] animate-step-in"
+              >
+                {label}
+              </span>,
+              document.body
+            )}
+        </>
+      ) : (
+        <span>{label}</span>
+      )}
     </Link>
   );
 }
