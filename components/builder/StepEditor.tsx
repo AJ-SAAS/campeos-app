@@ -483,7 +483,13 @@ export function StepEditor({
                         // is cue enough), so they opt out of that outline
                         // on purpose rather than failing to apply it.
                         style={{ outline: "none" }}
-                        className="w-full -mx-2 rounded-md border-none bg-transparent px-2 py-1 text-[17px] font-semibold text-slate placeholder:font-normal placeholder:text-faint"
+                        // `truncate` (overflow-hidden + text-overflow:ellipsis +
+                        // whitespace-nowrap) so a value longer than the field is
+                        // wide shows "…" when unfocused, instead of a plain
+                        // <input>'s default raw clip (which just chops the text
+                        // off mid-word with nothing to show more was cut).
+                        // Clicking in still scrolls to reveal the full value.
+                        className="w-full -mx-2 truncate rounded-md border-none bg-transparent px-2 py-1 text-[17px] font-semibold text-slate placeholder:font-normal placeholder:text-faint"
                       />
                     ) : (
                       <AutoGrowTextarea
