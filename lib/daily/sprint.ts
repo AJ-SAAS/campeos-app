@@ -8,7 +8,7 @@
 export type FocusId = "balanced" | "customers" | "attention";
 export type IntensityId = "gentle" | "steady" | "push";
 export type TaskKind = "content" | "prospect" | "engage" | "followup";
-export type ChannelId = "linkedin" | "x" | "reddit";
+export type ChannelId = "facebook" | "instagram" | "tiktok" | "linkedin" | "threads" | "youtube";
 
 export const SPRINT_MINUTES = 60;
 
@@ -24,10 +24,18 @@ export const INTENSITIES: { id: IntensityId; title: string; sub: string; factor:
   { id: "push", title: "Push", sub: "You've done this before", factor: 1.5 },
 ];
 
+// Same set, same order and labels as "Where you reach customers" in
+// Settings (lib/onboarding/answers.ts PLATFORMS), minus Email and SMS:
+// those are broadcast channels, not somewhere you write and publish one
+// post. Keeping this list tied to SOCIAL_PLATFORMS is what fixes posts
+// being planned for a platform the user never picked.
 export const CHANNELS: { id: ChannelId; title: string; sub: string }[] = [
+  { id: "facebook", title: "Facebook", sub: "Post to your page or group" },
+  { id: "instagram", title: "Instagram", sub: "Caption for a post or reel" },
+  { id: "tiktok", title: "TikTok", sub: "Script for a short video" },
   { id: "linkedin", title: "LinkedIn", sub: "Professional post" },
-  { id: "x", title: "X / Threads", sub: "Short post or thread" },
-  { id: "reddit", title: "Reddit", sub: "Community discussion" },
+  { id: "threads", title: "Threads", sub: "Short post or thread" },
+  { id: "youtube", title: "YouTube", sub: "Script for a short video" },
 ];
 
 export interface Subtask {
@@ -122,23 +130,41 @@ export function buildSprint(opts: { minutes?: number; focus: FocusId; intensity:
 // ---------- Guided steps ----------
 
 const PLAYBOOKS: Record<ChannelId, Subtask[]> = {
+  facebook: [
+    { id: "hook", title: "Pick one idea and a strong first line", minutes: 2, how: "Choose one problem your buyers have. The first line should make them stop scrolling. Say it the way you would say it out loud." },
+    { id: "write", title: "Write the post", minutes: 4, how: "Short lines. One idea. A real example or a number you can stand behind. End with one question people can answer." },
+    { id: "edit", title: "Edit for your voice", minutes: 2, how: "Cut anything that sounds like an ad. Add one thing only you would know. Check every fact." },
+    { id: "publish", title: "Post it and paste the link", minutes: 2, how: "Post to your page or group when your audience is online. Then reply to the first comments quickly." },
+  ],
+  instagram: [
+    { id: "hook", title: "Pick one idea and a strong first line", minutes: 2, how: "Choose one problem your buyers have. The first line of the caption should make them stop scrolling." },
+    { id: "write", title: "Write the caption", minutes: 4, how: "Short lines. One idea. A real example or a number you can stand behind. End with one question people can answer." },
+    { id: "edit", title: "Edit for your voice", minutes: 2, how: "Cut anything that sounds like an ad. Add one thing only you would know. Check every fact." },
+    { id: "publish", title: "Post it and paste the link", minutes: 2, how: "Post with your photo or reel when your audience is online. Then reply to the first comments quickly." },
+  ],
+  tiktok: [
+    { id: "hook", title: "Pick one idea and a strong first line", minutes: 2, how: "Choose one problem your buyers have. Say the hook out loud: if it doesn't grab you in 2 seconds, pick a different one." },
+    { id: "write", title: "Write the script", minutes: 4, how: "One idea. Short sentences you can say on camera. A real example or a number you can stand behind. End with one question or a clear next step." },
+    { id: "edit", title: "Tighten it", minutes: 2, how: "Cut anything that sounds like an ad. Cut any line you wouldn't say out loud." },
+    { id: "publish", title: "Record, post it and paste the link", minutes: 2, how: "Post when your audience is online. Then reply to the first comments quickly." },
+  ],
   linkedin: [
     { id: "hook", title: "Pick one idea and a strong first line", minutes: 2, how: "Choose one problem your buyers have. The first line should make them stop scrolling. Say it the way you would say it out loud." },
     { id: "write", title: "Write the post", minutes: 4, how: "Short lines. One idea. A real example or a number you can stand behind. End with one question people can answer." },
     { id: "edit", title: "Edit for your voice", minutes: 2, how: "Cut anything that sounds like an ad. Add one thing only you would know. Check every fact." },
     { id: "publish", title: "Publish it and paste the link", minutes: 2, how: "Post when your audience is online. Then reply to the first comments quickly." },
   ],
-  x: [
+  threads: [
     { id: "hook", title: "Pick the one thing to say", minutes: 1, how: "One lesson, one result or one opinion. If it needs a lot of setup, make it a thread." },
     { id: "write", title: "Write the post or thread", minutes: 3, how: "Post one: the lesson in one sentence. Thread: one point per post, each one easy to read alone." },
     { id: "edit", title: "Tighten it", minutes: 2, how: "Cut filler words. Make the first post work on its own." },
     { id: "publish", title: "Publish it and paste the link", minutes: 2, how: "Post it, then reply to anyone who answers in the first hour." },
   ],
-  reddit: [
-    { id: "find", title: "Find a discussion you can help with", minutes: 2, how: "Pick a community where your buyers ask questions. Read its rules first. Look for a recent thread, not an old one." },
-    { id: "angle", title: "Choose how you will help", minutes: 1, how: "Answer one specific question, share a lesson you learned, or explain a simple framework." },
-    { id: "write", title: "Write a natural, useful post", minutes: 3, how: "Write like a person in the community, not a brand. Share your own experience. Leave out links and selling." },
-    { id: "publish", title: "Check the rules, publish and paste the link", minutes: 2, how: "Remove anything promotional. Post only if the rules allow it." },
+  youtube: [
+    { id: "hook", title: "Pick one idea and a strong first line", minutes: 2, how: "Choose one problem your buyers have. Say the hook out loud: if it doesn't grab you in the first few seconds, pick a different one." },
+    { id: "write", title: "Write the script", minutes: 4, how: "One idea. Short sentences you can say on camera. A real example or a number you can stand behind. End with one question or a clear next step." },
+    { id: "edit", title: "Tighten it", minutes: 2, how: "Cut anything that sounds like an ad. Cut any line you wouldn't say out loud." },
+    { id: "publish", title: "Upload it and paste the link", minutes: 2, how: "Post when your audience is online. Then reply to the first comments quickly." },
   ],
 };
 
@@ -199,10 +225,13 @@ export function channelTitle(id: ChannelId): string {
   return CHANNELS.find((c) => c.id === id)?.title ?? id;
 }
 
-/** Which channels start ticked: the ones they already use, then the rest. */
+/** Which channels start ticked: the social platforms the user actually
+ * picked in Settings ("Where you reach customers"), then the rest of
+ * the supported ones, so the plan never proposes a platform they never
+ * chose, and never silently drops one they did. */
 export function defaultChannels(userChannels: string[], target: number): ChannelId[] {
   const supported = CHANNELS.map((c) => c.id);
-  const own = supported.filter((c) => userChannels.includes(c === "x" ? "x" : c));
+  const own = supported.filter((c) => userChannels.includes(c));
   const rest = supported.filter((c) => !own.includes(c));
   return [...own, ...rest].slice(0, Math.max(1, Math.min(target, supported.length)));
 }

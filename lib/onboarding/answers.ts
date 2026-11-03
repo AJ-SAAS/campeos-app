@@ -258,7 +258,8 @@ export function whoIsThin(who: string): boolean {
   return words.length > 0 && words.length < 4;
 }
 
-const SOCIAL: PlatformId[] = ["facebook", "instagram", "tiktok", "linkedin", "threads", "youtube"];
+export const SOCIAL_PLATFORMS: PlatformId[] = ["facebook", "instagram", "tiktok", "linkedin", "threads", "youtube"];
+const SOCIAL = SOCIAL_PLATFORMS;
 // Platforms people actually buy ads on. Threads has no ad product most
 // of our users can use, so picking only Threads gives posts, not ads.
 const AD_PLATFORMS: PlatformId[] = ["facebook", "instagram", "tiktok", "linkedin", "youtube"];

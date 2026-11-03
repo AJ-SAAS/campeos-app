@@ -28,28 +28,30 @@ test("each focus still totals the hour", () => {
 });
 
 test("content steps follow the chosen channels", () => {
-  const steps = subtasksFor("content", ["linkedin", "reddit"]);
+  const steps = subtasksFor("content", ["linkedin", "instagram"]);
   assert.ok(steps.some((s) => s.id === "linkedin:publish"));
-  assert.ok(steps.some((s) => s.id === "reddit:publish"));
-  assert.ok(!steps.some((s) => s.id.startsWith("x:")));
+  assert.ok(steps.some((s) => s.id === "instagram:publish"));
+  assert.ok(!steps.some((s) => s.id.startsWith("tiktok:")));
 });
 
-test("channels: the ones they use come first, capped by the target", () => {
-  assert.deepEqual(defaultChannels(["reddit"], 2), ["reddit", "linkedin"]);
+test("channels: the ones they use come first, capped by the target, and only real platforms are offered", () => {
+  // profile.channels can hold "email" and "sms" (Settings' full platform
+  // list) which aren't post-and-publish channels, so they're never offered.
+  assert.deepEqual(defaultChannels(["email", "instagram"], 2), ["instagram", "facebook"]);
   assert.equal(defaultChannels([], 1).length, 1);
-  assert.equal(defaultChannels([], 9).length, 3);
+  assert.equal(defaultChannels([], 9).length, 6);
 });
 
 test("only a published post counts, not a drafted one", () => {
-  let s = newSession(plan, 0, ["linkedin", "x"], "2026-10-27");
-  s = { ...s, steps: { "linkedin:write": true, "x:write": true } };
+  let s = newSession(plan, 0, ["linkedin", "instagram"], "2026-10-27");
+  s = { ...s, steps: { "linkedin:write": true, "instagram:write": true } };
   assert.equal(publishedCount(s), 0);
   s = { ...s, steps: { ...s.steps, "linkedin:publish": true } };
   assert.equal(publishedCount(s), 1);
 });
 
 test("progress follows work done, not time", () => {
-  let s = newSession(plan, 0, ["linkedin", "x", "reddit"], "2026-10-27");
+  let s = newSession(plan, 0, ["linkedin", "instagram", "tiktok"], "2026-10-27");
   assert.equal(workPercent(s), 0);
   s = { ...s, counts: { prospect: 15 }, steps: { "linkedin:publish": true } };
   const content = plan.tasks[0];
@@ -136,4 +138,14 @@ test("the ring clock never shows hours", async () => {
   const { clockMinSec } = await import("../lib/daily/sprint");
   assert.equal(clockMinSec(3600_000), "60:00");
   assert.equal(clockMinSec(59 * 60_000 + 3000), "59:03");
+});
+
+test("Daily Reps' publish channels are exactly the account's social platforms", async () => {
+  const { CHANNELS } = await import("../lib/daily/sprint");
+  const { PLATFORMS, SOCIAL_PLATFORMS } = await import("../lib/onboarding/answers");
+  assert.deepEqual(CHANNELS.map((c) => c.id).sort(), [...SOCIAL_PLATFORMS].sort());
+  // Every Daily Reps channel is a real platform offered in Settings, so
+  // the two screens can never drift apart again.
+  const settingsIds = PLATFORMS.map((p) => p.id);
+  for (const c of CHANNELS) assert.ok(settingsIds.includes(c.id), `${c.id} isn't a platform in Settings`);
 });
