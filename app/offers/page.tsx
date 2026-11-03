@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Sidebar } from "@/components/Sidebar";
 import { SubscribeBanner } from "@/components/SubscribeBanner";
 import { OfferForm } from "@/components/OfferForm";
+import { OfferMenu } from "@/components/OfferMenu";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
 import { useSubscription } from "@/lib/firebase/useSubscription";
@@ -158,7 +159,7 @@ export default function OffersPage() {
               ) : (
                 <div
                   key={offer.id}
-                  className="flex items-start gap-3 px-4 py-3.5 border border-line rounded-xl"
+                  className="flex items-start gap-3 pl-4 pr-2.5 py-3.5 border border-line rounded-xl"
                 >
                   <div className="flex-grow min-w-0 flex flex-col gap-1">
                     <div className="flex items-center gap-2 min-w-0">
@@ -179,26 +180,18 @@ export default function OffersPage() {
                       <div className="text-[13px] text-muted leading-snug">{offer.whatTheyGet}</div>
                     )}
                   </div>
-                  <div className="flex flex-col gap-1.5 shrink-0 items-end">
+                  <div className="flex items-center gap-1 shrink-0">
                     <Link
                       href={`/offers/sharpen?id=${offer.id}`}
                       className="text-xs text-clay font-bold"
                     >
                       {offer.sharpened ? "Improve again" : "Make it a no-brainer"}
                     </Link>
-                    <button
-                      onClick={() => setEditingId(offer.id)}
-                      className="text-xs text-muted font-medium"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(offer.id)}
-                      aria-label={`Delete ${offer.name || "offer"}`}
-                      className="text-xs text-dangerFg font-medium"
-                    >
-                      Delete
-                    </button>
+                    <OfferMenu
+                      name={offer.name || "offer"}
+                      onEdit={() => setEditingId(offer.id)}
+                      onDelete={() => handleDelete(offer.id)}
+                    />
                   </div>
                 </div>
               )
