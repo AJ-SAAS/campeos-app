@@ -12,6 +12,10 @@ import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
 import { useSubscription } from "@/lib/firebase/useSubscription";
 import { Campaign, CampaignStepDoc, getCampaignWithSteps, latestCampaignByTemplate, listCampaigns } from "@/lib/firebase/campaigns";
 import { CampaignSummary, summarize } from "@/lib/dashboard";
+import { getBusinessProfile } from "@/lib/firebase/businessProfile";
+import { listOffers, type Offer } from "@/lib/firebase/offers";
+import { CurrentOffer, OFFER_CHANGED_EVENT, campaignIsForOffer } from "@/lib/currentOffer";
+import { sameOfferName } from "@/lib/sharpen/logic";
 import { catalog, categoryLabels, categoryOrder } from "@/lib/templates/catalog";
 import { campaignGradient } from "@/lib/templates/colors";
 
@@ -21,12 +25,14 @@ import { campaignGradient } from "@/lib/templates/colors";
 // (/builder?template=<id>). A "soon" card isn't a link yet — the copy
 // for that template hasn't been written (see lib/templates/catalog.ts).
 //
-// /campaigns?offerId=...&offerName=... is how the builder's "New campaign
-// with this offer" link arrives here (see CampaignSelector): the "already
-// built" lookup narrows to campaigns built from that offer specifically
-// (instead of just any campaign of that template, which could belong to a
-// different offer entirely), and offerId is carried into "Start →" so the
-// wizard opens with that offer already picked.
+// Everything here is for ONE offer: the one picked in the sidebar (or the
+// one carried in by /campaigns?offerId=...&offerName=..., the builder's
+// "New campaign with this offer" link). A card only says Draft / Continue
+// when a campaign of that type was built for that offer — it used to show
+// the newest campaign of that type for ANY offer, so picking "Campeos" and
+// clicking a Draft could open another offer's campaign. "Start →" carries
+// the offer's id so the wizard opens with it already picked. Switching the
+// offer in the sidebar updates the page in place (OFFER_CHANGED_EVENT).
 //
 // Card design ported from the campaigns-mockup canvas (Variation 2): a
 // gradient accent bar as the one shared element across every state (brand
@@ -78,9 +84,15 @@ function CampaignsInner() {
   const { ready } = useRequireAccess();
   const { loading: subLoading, active } = useSubscription();
   const searchParams = useSearchParams();
-  const offerId = searchParams.get("offerId");
-  const offerName = searchParams.get("offerName");
+  const paramOfferId = searchParams.get("offerId");
+  const paramOfferName = searchParams.get("offerName");
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
+  // The offer this page is for. undefined = still working it out (cards
+  // wait, so they never flash another offer's badges); null = the account
+  // has no current offer, so every campaign counts, like before.
+  const [current, setCurrent] = useState<CurrentOffer | null | undefined>(
+    paramOfferId ? { id: paramOfferId, name: paramOfferName ?? "" } : undefined
+  );
   // Step counts for the campaigns actually shown on a card (see
   // byTemplate below), so each one's badge can say "Draft" vs "In
   // progress" vs "Sent" instead of just "something exists here."
@@ -95,13 +107,46 @@ function CampaignsInner() {
     listCampaigns(user.uid).then(setCampaigns);
   }, [user]);
 
-  // With an offer carried in, "already built" means built from THAT
-  // offer — not just any campaign of that template, which could be a
-  // different offer's.
-  const forLookup = useMemo(
-    () => (offerId && campaigns ? campaigns.filter((c) => c.offerId === offerId) : campaigns),
-    [campaigns, offerId]
-  );
+  // The sidebar's current offer is saved on the profile by name; its id
+  // comes from matching that name against the saved offers.
+  useEffect(() => {
+    if (!user || paramOfferId) return;
+    let live = true;
+    Promise.all([getBusinessProfile(user.uid).catch(() => null), listOffers(user.uid).catch(() => [] as Offer[])]).then(
+      ([profile, offers]) => {
+        if (!live) return;
+        const name = profile?.name?.trim();
+        if (!name) {
+          setCurrent(null);
+          return;
+        }
+        const saved = offers.find((o) => sameOfferName(o.name, name));
+        setCurrent({ id: saved?.id ?? null, name });
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [user, paramOfferId]);
+
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const o = (e as CustomEvent<Offer>).detail;
+      if (o) setCurrent({ id: o.id, name: o.name });
+    };
+    window.addEventListener(OFFER_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(OFFER_CHANGED_EVENT, onChange);
+  }, []);
+
+  const offerId = current?.id ?? null;
+  const offerName = current?.name ?? null;
+
+  // "Already built" means built for the current offer, not just any
+  // campaign of that template, which could be a different offer's.
+  const forLookup = useMemo(() => {
+    if (!campaigns || current === undefined) return null;
+    return current ? campaigns.filter((c) => campaignIsForOffer(c, current)) : campaigns;
+  }, [campaigns, current]);
 
   const byTemplate = useMemo(
     () => (forLookup ? latestCampaignByTemplate(forLookup) : {}),
@@ -152,7 +197,7 @@ function CampaignsInner() {
 
         <main className="flex-grow min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-8 pb-24 md:pb-10">
           <PageHeader eyebrow={`${catalog.length} campaign types`} title="Start a campaign">
-            {offerId
+            {offerName
               ? <>Pick a campaign type for <b className="text-slate">{offerName || "this offer"}</b>. If you&apos;ve already built one from it, picking it again picks up where you left off.</>
               : <>Pick a template. If you&apos;ve already built one from it, picking it again picks up where you left off.</>}
           </PageHeader>

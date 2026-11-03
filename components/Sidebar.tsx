@@ -8,6 +8,7 @@ import { useSubscription } from "@/lib/firebase/useSubscription";
 import { GetStartedWidget } from "@/components/GetStartedWidget";
 import { getBusinessProfile, saveBusinessProfile } from "@/lib/firebase/businessProfile";
 import { listOffers, Offer } from "@/lib/firebase/offers";
+import { OFFER_CHANGED_EVENT } from "@/lib/currentOffer";
 
 // The one sidebar for every signed-in page (approved "Campeos dashboard"
 // design): logo, offer switcher, nav, and the person at the bottom, which
@@ -280,14 +281,15 @@ function OfferSwitcher({
 
   async function pick(o: Offer) {
     setOpen(false);
-    if (onPick) {
-      // Inside the builder: switch the open campaign, not the account
-      // default. The builder itself saves the campaign; this just hands
-      // the full saved offer up.
-      onPick(o);
-      return;
-    }
+    // Inside the builder, the builder also switches the open campaign.
+    // Either way the picked offer becomes the account's current one, so
+    // the Campaigns page and the builder always agree on which offer
+    // you're working on.
+    onPick?.(o);
     setCurrent(o.name);
+    // Pages that scope themselves to the current offer (the Campaigns
+    // gallery) listen for this, so they update without a reload.
+    window.dispatchEvent(new CustomEvent<Offer>(OFFER_CHANGED_EVENT, { detail: o }));
     await saveBusinessProfile(uid, {
       name: o.name,
       price: o.price,

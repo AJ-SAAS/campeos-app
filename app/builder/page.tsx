@@ -49,7 +49,7 @@ import {
 } from "@/lib/firebase/campaigns";
 import { CampaignSelector } from "@/components/builder/CampaignSelector";
 import type { Offer } from "@/lib/firebase/offers";
-import { sameOfferName } from "@/lib/sharpen/logic";
+import { campaignForOfferSwitch, campaignIsForOffer } from "@/lib/currentOffer";
 import { makeCustomStep } from "@/lib/engine/customStep";
 import {
   addWinningCopy,
@@ -335,6 +335,10 @@ function BuilderInner() {
   // returns.
   useEffect(() => {
     if (!existingId) return;
+    // An offer switch navigates here to a different ?id= without
+    // unmounting the page, so clear its in-flight flag or every switch
+    // after the first is silently ignored.
+    setSwitchingOffer(false);
     setLoadingCampaign(true);
     setAddedSteps([]);
     setCustomTitles({});
@@ -372,9 +376,7 @@ function BuilderInner() {
       .then((all) => {
         if (!live) return;
         setOfferCampaigns(
-          all.filter((c) =>
-            offerId ? c.offerId === offerId : sameOfferName(c.offer?.name ?? c.title ?? "", offer.name)
-          )
+          all.filter((c) => campaignIsForOffer(c, { id: offerId, name: offer.name }))
         );
       })
       .catch(() => live && setOfferCampaigns([]));
@@ -1084,19 +1086,17 @@ function BuilderInner() {
     if (campaignId) saveCampaignOffer(campaignId, offer).catch(() => {});
   }
 
-  // The sidebar's offer switcher, used from inside the builder. Nothing
-  // built yet for this draft (or re-picking the offer that's already
-  // active): just switch, there's nothing to lose. Otherwise, the most
-  // recently created campaign for the picked offer — any template, not
-  // just this one, since the header's campaign selector is what lets the
-  // user pick among several — is loaded as-is (listCampaigns already
-  // sorts most-recent-first, so the first match is it). Matched by
-  // offerId, or by name for older campaigns saved before offerId existed
-  // (same match SharpenCampaigns uses). If none exists at all, a fresh
-  // one is made with the same schedule and channels as this one but no
-  // copy, so it lands on the builder with "Generate campaign copy" ready
-  // to click — never auto-written, and never silently overwriting what's
-  // already here.
+  // The sidebar's offer switcher, used from inside the builder. It keeps
+  // the campaign TYPE you're on and swaps the offer: nothing saved yet
+  // for this draft means just swap it in place. Otherwise, open the
+  // newest campaign of this same template already built for the picked
+  // offer, or, if there isn't one, a fresh copy of this one's schedule
+  // and channels with the new offer and no copy, landing on "Write N
+  // posts" ready to click — never auto-written, never overwriting what's
+  // here. It never jumps to a different campaign type: that's what the
+  // header's "This offer's campaigns" menu is for. (Jumping to the
+  // offer's newest campaign of ANY type sent a 48 Hour Flash Sale to a
+  // Black Friday draft.)
   async function pickOfferInBuilder(picked: Offer) {
     if (!user || switchingOffer) return;
     if (picked.id === offerId) return;
@@ -1109,11 +1109,11 @@ function BuilderInner() {
     setError(null);
     try {
       const all = await listCampaigns(user.uid);
-      const match = all.find(
-        (c) =>
-          c.id !== campaignId &&
-          (c.offerId ? c.offerId === picked.id : sameOfferName(c.offer?.name ?? c.title ?? "", picked.name))
-      );
+      const match = campaignForOfferSwitch(all, {
+        offer: { id: picked.id, name: picked.name },
+        templateId: activeTemplate.id,
+        excludeId: campaignId,
+      });
       const targetId = match ? match.id : await duplicateCampaignWithOffer(campaignId, picked, picked.id);
       router.push(`/builder?id=${targetId}`);
     } catch {
