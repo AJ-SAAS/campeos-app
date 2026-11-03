@@ -24,7 +24,23 @@ type Active = "dashboard" | "daily" | "campaigns" | "offers" | "winning-copy" | 
 
 const COLLAPSE_KEY = "campeos.sidebarCollapsed";
 
-export function Sidebar({ active, inBuilder = false }: { active: Active; inBuilder?: boolean }) {
+export function Sidebar({
+  active,
+  inBuilder = false,
+  currentOfferName,
+  onPickOffer,
+}: {
+  active: Active;
+  inBuilder?: boolean;
+  /** Inside the builder: the open campaign's own offer name, shown (and
+   * checked) in the switcher instead of the account's default offer. */
+  currentOfferName?: string;
+  /** Inside the builder: picking an offer here switches the OPEN
+   * campaign's offer instead of the account-wide default. Without this,
+   * the switcher still just sets "what I already know" for new
+   * campaigns (its original job) — see OfferSwitcher's docblock. */
+  onPickOffer?: (offer: Offer) => void;
+}) {
   const { user, loading, signIn } = useAuth();
   const { sub, loading: subLoading, active: subActive } = useSubscription();
 
@@ -86,7 +102,7 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
             )}
           </Link>
 
-          {user && <OfferSwitcher uid={user.uid} collapsed={narrow} />}
+          {user && <OfferSwitcher uid={user.uid} collapsed={narrow} currentOverride={currentOfferName} onPick={onPickOffer} />}
 
           <nav aria-label="Main" className="flex flex-col gap-0.5">
             <NavItem href="/dashboard" label="Home" active={active === "dashboard"} collapsed={narrow}><GridIcon /></NavItem>
@@ -189,9 +205,26 @@ export function Sidebar({ active, inBuilder = false }: { active: Active; inBuild
 /**
  * Shows the offer the agent works from (businessProfiles/{uid}) and lets
  * you switch to another saved offer. Switching updates the business
- * profile, which is what the agent reads as "what I already know".
+ * profile, which is what the agent reads as "what I already know" for
+ * the NEXT campaign it writes.
+ *
+ * Inside the builder (`onPick` set), it instead switches the campaign
+ * that's actually open, and `currentOverride` shows that campaign's own
+ * offer name rather than the account-wide default. Without that split,
+ * picking an offer here while a campaign is open looked like it worked
+ * (the checkmark moved) but changed nothing in the campaign on screen.
  */
-function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: boolean }) {
+function OfferSwitcher({
+  uid,
+  collapsed = false,
+  currentOverride,
+  onPick,
+}: {
+  uid: string;
+  collapsed?: boolean;
+  currentOverride?: string;
+  onPick?: (offer: Offer) => void;
+}) {
   const [current, setCurrent] = useState<string | null>(null);
   // Distinct from current === null: that's also what a real offerless
   // account looks like, and without this the button says "Add your
@@ -247,6 +280,13 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
 
   async function pick(o: Offer) {
     setOpen(false);
+    if (onPick) {
+      // Inside the builder: switch the open campaign, not the account
+      // default. The builder itself saves the campaign; this just hands
+      // the full saved offer up.
+      onPick(o);
+      return;
+    }
     setCurrent(o.name);
     await saveBusinessProfile(uid, {
       name: o.name,
@@ -259,8 +299,9 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
     }).catch(() => {});
   }
 
-  const label = current || "Add your offer";
-  const initial = current ? current.trim().slice(0, 1).toUpperCase() : "+";
+  const shown = currentOverride !== undefined ? currentOverride : current;
+  const label = shown || "Add your offer";
+  const initial = shown ? shown.trim().slice(0, 1).toUpperCase() : "+";
 
   if (loading) {
     return (
@@ -289,7 +330,7 @@ function OfferSwitcher({ uid, collapsed = false }: { uid: string; collapsed?: bo
           className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-sm hover:bg-[#F5F5F5]"
         >
           <span className="flex-grow truncate">{o.name}</span>
-          {o.name === current && (
+          {o.name === shown && (
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12l5 5 9-10" />
             </svg>

@@ -1057,7 +1057,20 @@ function BuilderInner() {
     <div className="h-[100dvh] overflow-hidden flex flex-col bg-paper text-slate font-body">
       {!subLoading && !active && <SubscribeBanner />}
       <div className="flex-grow min-h-0 flex">
-        <Sidebar active={null} inBuilder />
+        <Sidebar
+          active={null}
+          inBuilder
+          currentOfferName={offer.name}
+          onPickOffer={(picked) => {
+            // Switches THIS campaign's offer, not the account-wide
+            // default (that's what the plain switcher does everywhere
+            // else) — picking here used to just move the checkmark and
+            // leave the open campaign untouched.
+            setOffer(picked);
+            setOfferId(picked.id);
+            if (campaignId) saveCampaignOffer(campaignId, picked).catch(() => {});
+          }}
+        />
 
         <div className="flex-grow min-w-0 flex flex-col min-h-0">
           {/* Header: what this campaign is, in one line, plus progress */}
