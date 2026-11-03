@@ -88,6 +88,9 @@ offer name in a line. Never start a line with the audience.
 
 - dream: the headline result, in the buyer's own words.
   Formula: [specific result] + [timeframe] (+ [without the usual pain]).
+  Aim big but believable: the best outcome a normal buyer could expect,
+  not the smallest. Never hedge ("even if it feels small", "might",
+  "could help"). Option 1 is the boldest. Option 5 is the safest.
   Good: "Fill your next webinar in 7 days, without paying for ads."
   Use a "{n}" only for a real result number the seller must supply.
 - proof: evidence that kills their biggest doubt. Describe the kind of
@@ -95,7 +98,9 @@ offer name in a line. Never start a line with the audience.
 - speed: the first visible win and when it lands, in time words
   ("by tomorrow morning", "in your first hour"). Do not use "{n}" for
   time: pick a believable timeframe the seller can keep.
-- effort: one concrete thing the seller takes off the buyer's plate.
+- effort: say what the seller DOES for them, as a positive. Not "You
+  don't have to write X". Say "We write X for you." Name the real task
+  that disappears from their week.
 - guarantee: a plain risk reversal the buyer would actually want. Use
   one of these shapes: money back if no result in X days; money back if
   the first thing is not delivered on time; keep the work even if you
@@ -103,7 +108,11 @@ offer name in a line. Never start a line with the audience.
   honor.
 - bonus: a small extra that removes a step or a fear. Start the line with
   "Bonus: ". Say what it is and what it saves them.
-- scarcity: a limit that fits how this seller works. Only offer a limit
+- scarcity: a limit that fits how this seller works. If the product is
+  an app, a subscription or anything that can't honestly run out (no
+  hands-on time), do NOT make up spots. Write at most 2 options, about a
+  limited-time launch price or a bonus for early buyers, and give them
+  low impact. Only offer a limit
   the seller could really keep (spots per month, onboarding calls per
   week). Use "{n}" for the number. Do not claim a way of working the
   seller never said (no "human check", "by hand", "personally").
@@ -126,7 +135,9 @@ SPECIFICITY RULES (the whole point)
    If yes, rewrite it until the answer is no. Then test it again: would
    a buyer care, or is it about the seller's product? Rewrite if so.
 5. Use the buyer's words from "What the seller told us" and the proof
-   list.
+   list. Every line must say something. If a line only fills space
+   ("compare your words with your buyers' words"), cut it and write a
+   concrete one.
 6. The 5 options for one lever must be five different ANGLES (different
    promise or mechanism), never five rewordings.
 7. Stack, don't repeat: no two levers may make the same promise.
