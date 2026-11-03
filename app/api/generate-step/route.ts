@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateStepCopy, generateStepVariation } from "@/lib/ai/generateStepCopy";
-import { canGenerate, claimFreeSteps, refundFreeSteps, FREE_STEP_LIMIT, isAdminUid } from "@/lib/access";
+import { canGenerate, claimFreeSteps, refundFreeSteps, canCreateCampaign, FREE_STEP_LIMIT, isAdminUid } from "@/lib/access";
 import { requireVerifiedUser } from "@/lib/serverAuth";
 import { briefSchema, buildBrief, focusFor, type CampaignBrief } from "@/lib/ai/brief";
 import { getPlay, guessPlay } from "@/lib/frameworks/plays";
@@ -84,6 +84,14 @@ const generateRequestSchema = z.object({
    * so the page can show real progress. Without it, everything comes
    * back together at the end. */
   stream: z.boolean().optional(),
+  /** True when this call is about to create a brand-new campaign (no
+   * campaignId yet) rather than add to one that already exists — the
+   * builder sets this from !campaignId, and the agent's create_campaign
+   * action always sets it, since that path only ever makes new
+   * campaigns. Gates the per-plan campaign limit (see canCreateCampaign
+   * in lib/access.ts) right before the copy that would back a new
+   * campaign gets written. */
+  isNewCampaign: z.boolean().optional(),
 });
 
 const variationRequestSchema = z.object({
@@ -147,6 +155,27 @@ export async function POST(req: NextRequest) {
       { error: "We couldn't check your plan just now. Try again in a minute." },
       { status: 500 }
     );
+  }
+
+  // A plan's per-period campaign limit (Starter: 3 — see
+  // canCreateCampaign in lib/access.ts). Only checked when this call is
+  // actually about to create a new campaign; adding to or regenerating
+  // an existing one is unaffected. Deliberately after the paywall check
+  // above, so an unpaid account sees "pick a plan" rather than a
+  // confusing "campaign limit" message it hasn't earned yet.
+  if (parsed.data.mode === "generate" && parsed.data.isNewCampaign) {
+    try {
+      const quota = await canCreateCampaign(uid);
+      if (!quota.ok) {
+        return NextResponse.json({ error: quota.message, code: "campaign_limit_reached" }, { status: 402 });
+      }
+    } catch (err) {
+      console.error("generate-step campaign-limit check failed", err);
+      return NextResponse.json(
+        { error: "We couldn't check your campaign limit just now. Try again in a minute." },
+        { status: 500 }
+      );
+    }
   }
 
   try {

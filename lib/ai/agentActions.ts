@@ -13,6 +13,7 @@ import { authFetch } from "@/lib/firebase/authFetch";
 
 export class UsageLimitError extends Error {}
 export class SubscriptionRequiredError extends Error {}
+export class CampaignLimitError extends Error {}
 
 /**
  * Runs the agent's create_campaign tool call for real: builds the
@@ -110,10 +111,17 @@ export async function executeCreateCampaign(
       })),
       source: { winningCopy, callThemes },
       templateId: webinarTemplate.id,
+      // This action only ever makes a brand-new campaign (see
+      // createCampaign() below) — never adds to one that already
+      // exists — so it always gates against the plan's campaign limit.
+      isNewCampaign: true,
     }),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? "Generation failed.");
+  if (!res.ok) {
+    if (data.code === "campaign_limit_reached") throw new CampaignLimitError(data.error);
+    throw new Error(data.error ?? "Generation failed.");
+  }
 
   const copyByStep: Record<string, Record<string, string>> = {};
   for (const r of data.results as { templateStepId: string; copy: Record<string, string> }[]) {

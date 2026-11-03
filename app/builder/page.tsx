@@ -799,6 +799,10 @@ function BuilderInner() {
           templateId: activeTemplate.id,
           brief: brief?.key === briefKey ? brief.brief : undefined,
           stream: true,
+          // No campaign saved yet under this id: this write is what
+          // creates one (see the createCampaign() call below), so it's
+          // what a plan's per-period campaign limit gates.
+          isNewCampaign: !campaignId,
         }),
       });
       // Plan and limit problems come back as ordinary JSON; a good run

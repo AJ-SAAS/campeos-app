@@ -1,5 +1,6 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
+import type { PlanKey } from "@/lib/stripe/client";
 
 // Hardcoded rather than env-configured — there's exactly one admin account
 // right now (Ajay's own), and this gets checked on every generation
@@ -106,3 +107,76 @@ export async function claimDaily(uid: string, bucket: string, max: number): Prom
 }
 
 export const DAILY_LIMIT_MESSAGE = "You've hit today's limit for this. It resets tomorrow.";
+
+/**
+ * How many new campaigns each plan allows per billing period — matches
+ * the billing page's own copy ("3 campaigns a month" for Starter,
+ * "Unlimited" for Pro). A plan with no entry here (Pro, or an unknown
+ * future plan) has no limit at all.
+ */
+const CAMPAIGN_LIMITS: Partial<Record<PlanKey, number>> = {
+  starter: 3,
+};
+
+/**
+ * Campaigns created before this only ever count for the account that
+ * made them, never toward the new limit — nobody who already had more
+ * than their plan's quota when this shipped gets locked out of work
+ * they'd already done; only campaigns started from here on are capped.
+ */
+const CAMPAIGN_LIMIT_STARTS_AT = new Date("2026-11-03T00:00:00Z");
+
+/**
+ * Whether this account can start another brand-new campaign under its
+ * plan's limit. Checked server-side in /api/generate-step — the same
+ * one real enforcement point canGenerate() uses — right before any copy
+ * gets written for a campaign that doesn't exist yet, since that's the
+ * moment createCampaign() actually runs (both app/builder/page.tsx's
+ * generateCampaign() and lib/ai/agentActions.ts's executeCreateCampaign()
+ * only ever create the campaign doc after a successful write here).
+ *
+ * The count is scoped to the account's current billing period (its
+ * Stripe subscription's periodStart, synced by the webhook — see
+ * lib/firebase/subscription.ts), not the campaigns that currently
+ * exist, so deleting campaigns and remaking them never buys another
+ * slot: a deleted campaign still counts against the period it was
+ * created in. Admin accounts and plans with no configured limit always
+ * pass.
+ */
+export async function canCreateCampaign(uid: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (isAdminUid(uid)) return { ok: true };
+
+  const db = getAdminDb();
+  const subSnap = await db.collection("subscriptions").doc(uid).get();
+  const sub = subSnap.exists ? subSnap.data() : undefined;
+  const plan = sub?.plan as PlanKey | null | undefined;
+  const limit = plan ? CAMPAIGN_LIMITS[plan] : undefined;
+  if (!limit) return { ok: true };
+
+  const periodStartRaw = sub?.periodStart as string | null | undefined;
+  const periodStart = periodStartRaw ? new Date(periodStartRaw) : null;
+  const since =
+    periodStart && !Number.isNaN(periodStart.getTime()) && periodStart > CAMPAIGN_LIMIT_STARTS_AT
+      ? periodStart
+      : CAMPAIGN_LIMIT_STARTS_AT;
+  const sinceMs = since.getTime();
+
+  // Filtered by uid alone (one equality clause — covered by Firestore's
+  // automatic single-field index) and counted in memory, rather than
+  // adding a createdAt range clause to the query: that combination needs
+  // a composite index this project doesn't have configured anywhere, and
+  // a Starter account has at most a handful of campaigns to scan.
+  const snap = await db.collection("campaigns").where("uid", "==", uid).get();
+  const count = snap.docs.reduce((n, d) => {
+    const createdAt = d.data().createdAt as Timestamp | undefined;
+    return createdAt && createdAt.toMillis() >= sinceMs ? n + 1 : n;
+  }, 0);
+
+  if (count >= limit) {
+    return {
+      ok: false,
+      message: `You've used your ${limit} campaigns for this billing period. Upgrade to Pro for unlimited campaigns.`,
+    };
+  }
+  return { ok: true };
+}

@@ -14,6 +14,11 @@ export interface Subscription {
   status: "active" | "past_due" | "canceled" | "incomplete" | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  /** Start of the current Stripe billing period (ISO string) — when a
+   * plan's per-period usage, like Starter's campaign limit, rolls over.
+   * Null for an account that predates this field; treated as "no known
+   * period start" wherever it's read. */
+  periodStart: string | null;
   updatedAt: string; // ISO string
 }
 
@@ -23,6 +28,7 @@ const EMPTY: Omit<Subscription, "uid"> = {
   status: null,
   stripeCustomerId: null,
   stripeSubscriptionId: null,
+  periodStart: null,
   updatedAt: new Date(0).toISOString(),
 };
 

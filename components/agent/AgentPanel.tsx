@@ -7,7 +7,7 @@ import { addAgentMessage, clearAgentMessages, listAgentMessages, pruneAgentMessa
 import { TIPS_KEY, dayKey, shouldShowTips } from "@/lib/agentTips";
 import { SAVED_HISTORY_LIMIT, recentForModel, sessionLabel, startsNewSession } from "@/lib/agentHistory";
 import { getBusinessProfile, BusinessProfile } from "@/lib/firebase/businessProfile";
-import { executeCreateCampaign, executeEditStep, UsageLimitError, SubscriptionRequiredError } from "@/lib/ai/agentActions";
+import { executeCreateCampaign, executeEditStep, UsageLimitError, SubscriptionRequiredError, CampaignLimitError } from "@/lib/ai/agentActions";
 import { AgentChatMessage, CreateCampaignArgs, EditStepArgs } from "@/lib/ai/agent";
 import { buildTimeline } from "@/lib/engine/buildTimeline";
 import { webinarTemplate } from "@/lib/templates/webinar";
@@ -287,7 +287,7 @@ export function AgentPanel({ campaign, fill = false, contained = false, visible 
       router.push(`/builder?id=${result.campaignId}`);
     } catch (err) {
       const message =
-        err instanceof UsageLimitError || err instanceof SubscriptionRequiredError
+        err instanceof UsageLimitError || err instanceof SubscriptionRequiredError || err instanceof CampaignLimitError
           ? err.message
           : err instanceof Error
             ? `I ran into a problem building that: ${err.message}`

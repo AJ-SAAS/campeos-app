@@ -17,6 +17,7 @@ async function upsertSubscription(
     status: Stripe.Subscription.Status | null;
     stripeCustomerId: string;
     stripeSubscriptionId: string | null;
+    periodStart: string | null;
   }>
 ) {
   const db = getAdminDb();
@@ -24,6 +25,20 @@ async function upsertSubscription(
     .collection("subscriptions")
     .doc(uid)
     .set({ uid, updatedAt: new Date().toISOString(), ...fields }, { merge: true });
+}
+
+// The start of the subscription's current billing period — Starter's
+// per-period campaign limit (lib/access.ts) rolls over from this date,
+// not the calendar month, so it tracks what the person actually paid
+// for. Stripe API versions from 2025 on moved current_period_start off
+// the subscription itself and onto each subscription item; this checks
+// the item first and falls back to the old top-level field so it keeps
+// working whichever shape this API version hands back.
+function periodStartOf(subscription: Stripe.Subscription): string | null {
+  const itemStart = subscription.items?.data?.[0]?.current_period_start;
+  const legacyStart = (subscription as unknown as { current_period_start?: number }).current_period_start;
+  const raw = typeof itemStart === "number" ? itemStart : legacyStart;
+  return typeof raw === "number" ? new Date(raw * 1000).toISOString() : null;
 }
 
 export async function POST(req: Request) {
@@ -61,13 +76,27 @@ export async function POST(req: Request) {
         const interval = session.metadata?.interval as BillingInterval | undefined;
         if (!uid) break; // Shouldn't happen — checkout always sets it.
 
+        const subId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+        // The session itself doesn't carry period dates — only the
+        // subscription object does. Best-effort: a failure here still
+        // lets the purchase go through, just without a period start yet
+        // (the next customer.subscription.updated event fills it in).
+        let periodStart: string | null = null;
+        if (subId) {
+          try {
+            periodStart = periodStartOf(await stripe.subscriptions.retrieve(subId));
+          } catch (err) {
+            console.warn("Couldn't read the new subscription's period start", err);
+          }
+        }
+
         await upsertSubscription(uid, {
           plan: plan ?? null,
           interval: interval ?? null,
           status: "active",
           stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
-          stripeSubscriptionId:
-            typeof session.subscription === "string" ? session.subscription : session.subscription?.id ?? null,
+          stripeSubscriptionId: subId ?? null,
+          periodStart,
         });
 
         // Tag them Customer in MailerLite and take them out of the
@@ -96,6 +125,7 @@ export async function POST(req: Request) {
           status: subscription.status,
           stripeCustomerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
           stripeSubscriptionId: subscription.id,
+          periodStart: periodStartOf(subscription),
         });
         break;
       }
