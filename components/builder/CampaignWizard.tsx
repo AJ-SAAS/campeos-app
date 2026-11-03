@@ -72,6 +72,7 @@ export function CampaignWizard({
   collectsDeal,
   defaults,
   backHref,
+  preselectOfferId,
   onDone,
 }: {
   uid: string;
@@ -86,6 +87,13 @@ export function CampaignWizard({
   defaults: CampaignWizardDefaults;
   /** Where the arrow on the first screen goes. */
   backHref: string;
+  /** A saved offer to apply as soon as the saved-offer list loads — e.g.
+   * from the builder's "New campaign with this offer" link, where the
+   * offer was already chosen elsewhere. Step 0 opens with it picked
+   * (same as clicking it by hand), so Continue can skip straight past
+   * the "who's it for" screen if that offer already answers it. Ignored
+   * if the id isn't found among their saved offers. */
+  preselectOfferId?: string;
   /** offerId: the saved offer it was built from (picked, or just saved
    * here), so the campaign can record it. Undefined if saving timed out. */
   onDone: (offer: OfferContext, goLive: Date, offerId?: string) => void;
@@ -123,6 +131,12 @@ export function CampaignWizard({
       .then((list) => {
         if (!live) return;
         setOffers(list);
+        const preselect = preselectOfferId ? list.find((o) => o.id === preselectOfferId) : undefined;
+        if (preselect) {
+          setCreating(false);
+          setA((prev) => applySavedOffer(prev, preselect));
+          return;
+        }
         if (list.length === 0) setCreating(true);
       })
       .catch(() => {
@@ -133,6 +147,7 @@ export function CampaignWizard({
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- preselectOfferId is a one-time hint from the URL, not something to re-apply on every render
   }, [uid]);
 
   const nothingChosen = step === 0 && !a.savedOfferId && !creating;

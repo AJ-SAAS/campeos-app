@@ -1,8 +1,9 @@
 "use client";
 
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Sidebar } from "@/components/Sidebar";
 import { SubscribeBanner } from "@/components/SubscribeBanner";
@@ -19,6 +20,13 @@ import { campaignGradient } from "@/lib/templates/colors";
 // (/builder?template=<id>). A "soon" card isn't a link yet — the copy
 // for that template hasn't been written (see lib/templates/catalog.ts).
 //
+// /campaigns?offerId=...&offerName=... is how the builder's "New campaign
+// with this offer" link arrives here (see CampaignSelector): the "already
+// built" lookup narrows to campaigns built from that offer specifically
+// (instead of just any campaign of that template, which could belong to a
+// different offer entirely), and offerId is carried into "Start →" so the
+// wizard opens with that offer already picked.
+//
 // Card design ported from the campaigns-mockup canvas (Variation 2): a
 // gradient accent bar as the one shared element across every state (brand
 // violet/pink by default, green when there's an active campaign built
@@ -31,9 +39,20 @@ function initialsOf(title: string): string {
 }
 
 export default function CampaignsPage() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <CampaignsInner />
+    </Suspense>
+  );
+}
+
+function CampaignsInner() {
   const { user } = useAuth();
   const { ready } = useRequireAccess();
   const { loading: subLoading, active } = useSubscription();
+  const searchParams = useSearchParams();
+  const offerId = searchParams.get("offerId");
+  const offerName = searchParams.get("offerName");
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
 
   useEffect(() => {
@@ -44,9 +63,17 @@ export default function CampaignsPage() {
     listCampaigns(user.uid).then(setCampaigns);
   }, [user]);
 
+  // With an offer carried in, "already built" means built from THAT
+  // offer — not just any campaign of that template, which could be a
+  // different offer's.
+  const forLookup = useMemo(
+    () => (offerId && campaigns ? campaigns.filter((c) => c.offerId === offerId) : campaigns),
+    [campaigns, offerId]
+  );
+
   const byTemplate = useMemo(
-    () => (campaigns ? latestCampaignByTemplate(campaigns) : {}),
-    [campaigns]
+    () => (forLookup ? latestCampaignByTemplate(forLookup) : {}),
+    [forLookup]
   );
 
   if (!ready) {
@@ -73,8 +100,9 @@ export default function CampaignsPage() {
 
         <main className="flex-grow min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 flex flex-col gap-8 pb-24 md:pb-10">
           <PageHeader eyebrow={`${catalog.length} campaign types`} title="Start a campaign">
-            Pick a template. If you&apos;ve already built one from it, picking it
-            again picks up where you left off.
+            {offerId
+              ? <>Pick a campaign type for <b className="text-slate">{offerName || "this offer"}</b>. If you&apos;ve already built one from it, picking it again picks up where you left off.</>
+              : <>Pick a template. If you&apos;ve already built one from it, picking it again picks up where you left off.</>}
           </PageHeader>
 
           {categoryOrder.map((category) => {
@@ -94,7 +122,9 @@ export default function CampaignsPage() {
                       ? undefined
                       : existing
                         ? `/builder?id=${existing.id}`
-                        : `/builder?template=${entry.id}`;
+                        : offerId
+                          ? `/builder?template=${entry.id}&offerId=${offerId}`
+                          : `/builder?template=${entry.id}`;
 
                     const card = (
                       <div

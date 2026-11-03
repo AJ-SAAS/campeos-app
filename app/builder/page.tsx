@@ -205,6 +205,11 @@ function BuilderInner() {
   // /builder?first=1 is where onboarding lands: the offer they just
   // described is already picked, so skip the questions entirely.
   const isFirst = searchParams.get("first") === "1" && !existingId;
+  // /builder?template=...&offerId=... is the campaign selector's "New
+  // campaign with this offer" link: the offer was already chosen
+  // elsewhere, so the wizard should open with it picked instead of
+  // asking again.
+  const preselectOfferId = searchParams.get("offerId");
 
   const [campaignId, setCampaignId] = useState<string | null>(null);
   // Which saved offer this campaign is built from (saved on the campaign,
@@ -1054,6 +1059,7 @@ function BuilderInner() {
           recommendedName: recommendedSaleDate ? saleName(activeTemplate.id) ?? undefined : undefined,
         }}
         backHref="/campaigns"
+        preselectOfferId={preselectOfferId ?? undefined}
         onDone={(picked, goLive, pickedOfferId) => {
           setOffer(picked);
           setOfferId(pickedOfferId ?? null);
@@ -1167,11 +1173,12 @@ function BuilderInner() {
                   {!campaignId ? "Draft" : writtenCount > 0 ? "Saved" : "Draft"}
                 </span>
               </div>
-              {offerCampaigns.length > 1 && (
+              {offerId && campaignId && (
                 <div className="mt-1">
                   <CampaignSelector
                     campaigns={offerCampaigns}
                     currentId={campaignId}
+                    newHref={`/campaigns?offerId=${offerId}&offerName=${encodeURIComponent(offer.name || "")}`}
                     onPick={(id) => router.push(`/builder?id=${id}`)}
                   />
                 </div>
