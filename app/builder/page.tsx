@@ -43,10 +43,11 @@ import {
   deleteCampaignStep,
   saveCustomStepTitle,
   duplicateCampaignWithOffer,
-  rewriteCampaignWithOffer,
+  listCampaigns,
   CampaignStepDoc,
 } from "@/lib/firebase/campaigns";
 import type { Offer } from "@/lib/firebase/offers";
+import { sameOfferName } from "@/lib/sharpen/logic";
 import { makeCustomStep } from "@/lib/engine/customStep";
 import {
   addWinningCopy,
@@ -207,13 +208,10 @@ function BuilderInner() {
   // Which saved offer this campaign is built from (saved on the campaign,
   // so the Offer Sharpener can find it later). Null for a typed-in offer.
   const [offerId, setOfferId] = useState<string | null>(null);
-  // Picking a different saved offer from the sidebar switcher while this
-  // campaign already has written content: asked before anything changes,
-  // since switching outright would leave every post reading like it was
-  // still written for the old offer. Null once there's nothing to ask.
-  const [offerSwitchPrompt, setOfferSwitchPrompt] = useState<Offer | null>(null);
-  const [offerSwitchBusy, setOfferSwitchBusy] = useState<"rewrite" | "new" | null>(null);
-  const [offerSwitchError, setOfferSwitchError] = useState<string | null>(null);
+  // Picking a different saved offer from the sidebar switcher, mid-
+  // campaign: guards against clicking it twice while the lookup/navigate
+  // below is still running.
+  const [switchingOffer, setSwitchingOffer] = useState(false);
   // /builder?id=...&write=1 is where the Offer Sharpener sends a new
   // version (or a rewrite) of a campaign: its copy is empty, so start
   // writing as soon as it loads.
@@ -1043,56 +1041,39 @@ function BuilderInner() {
     if (campaignId) saveCampaignOffer(campaignId, offer).catch(() => {});
   }
 
-  // The sidebar's offer switcher, used from inside an already-written
-  // campaign. Nothing written yet (or re-picking the offer that's
-  // already active) switches right away, same as Edit setup always has.
-  // Once there's real content, switching silently would leave every post
-  // still reading like it was written for the old offer, so this asks
-  // first — same choice the Offer Sharpener already offers elsewhere
-  // (components/sharpen/SharpenCampaigns.tsx): rewrite in place, or keep
-  // this campaign and make a new one.
-  function pickOfferInBuilder(picked: Offer) {
-    if (picked.id === offerId || !campaignId || writtenCount === 0) {
+  // The sidebar's offer switcher, used from inside the builder. Nothing
+  // built yet for this draft (or re-picking the offer that's already
+  // active): just switch, there's nothing to lose. Otherwise, a campaign
+  // of THIS template already exists for the picked offer (by offerId, or
+  // by name for older campaigns saved before offerId existed — same
+  // match SharpenCampaigns uses) is loaded as-is. If none exists, a
+  // fresh one is made with the same schedule and channels as this one
+  // but no copy, so it lands on the builder with "Generate campaign
+  // copy" ready to click — never auto-written, and never silently
+  // overwriting what's already here.
+  async function pickOfferInBuilder(picked: Offer) {
+    if (!user || switchingOffer) return;
+    if (picked.id === offerId) return;
+    if (!campaignId) {
       setOffer(picked);
       setOfferId(picked.id);
-      if (campaignId) saveCampaignOffer(campaignId, picked).catch(() => {});
       return;
     }
-    setOfferSwitchError(null);
-    setOfferSwitchPrompt(picked);
-  }
-
-  async function rewriteForSwitchedOffer() {
-    if (!campaignId || !offerSwitchPrompt) return;
-    setOfferSwitchBusy("rewrite");
-    setOfferSwitchError(null);
+    setSwitchingOffer(true);
+    setError(null);
     try {
-      await rewriteCampaignWithOffer(campaignId, offerSwitchPrompt, offerSwitchPrompt.id);
-      setOffer(offerSwitchPrompt);
-      setOfferId(offerSwitchPrompt.id);
-      // Mirrors what rewriteCampaignWithOffer just cleared server-side,
-      // so generateCampaign() (which only writes steps missing from
-      // copyByStep) treats every on step as due for a fresh draft.
-      setCopyByStep({});
-      setOfferSwitchPrompt(null);
-      setOfferSwitchBusy(null);
-      generateCampaign();
+      const all = await listCampaigns(user.uid);
+      const match = all.find(
+        (c) =>
+          c.id !== campaignId &&
+          c.templateId === activeTemplate.id &&
+          (c.offerId ? c.offerId === picked.id : sameOfferName(c.offer?.name ?? c.title ?? "", picked.name))
+      );
+      const targetId = match ? match.id : await duplicateCampaignWithOffer(campaignId, picked, picked.id);
+      router.push(`/builder?id=${targetId}`);
     } catch {
-      setOfferSwitchError("Couldn't switch the offer. Try again.");
-      setOfferSwitchBusy(null);
-    }
-  }
-
-  async function newVersionForSwitchedOffer() {
-    if (!campaignId || !offerSwitchPrompt) return;
-    setOfferSwitchBusy("new");
-    setOfferSwitchError(null);
-    try {
-      const id = await duplicateCampaignWithOffer(campaignId, offerSwitchPrompt, offerSwitchPrompt.id);
-      router.push(`/builder?id=${id}&write=1`);
-    } catch {
-      setOfferSwitchError("Couldn't make that. Try again.");
-      setOfferSwitchBusy(null);
+      setSwitchingOffer(false);
+      setError("Couldn't switch offers. Try again.");
     }
   }
 
@@ -1467,59 +1448,6 @@ function BuilderInner() {
               <div className="shrink-0 flex justify-end gap-2 px-6 sm:px-8 py-4 border-t border-[#F0F0F0] bg-[#FCFCFD]">
                 <button onClick={closeSetup} className="h-11 px-5 rounded-xl bg-slate text-white text-[15px] font-semibold">
                   Done
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Switching offers mid-campaign, from the sidebar: this campaign
-            already has written content, so ask how to apply the new one
-            before anything changes. */}
-        {offerSwitchPrompt && (
-          <div
-            className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-[rgba(23,19,31,0.45)] animate-step-in"
-            onClick={() => !offerSwitchBusy && setOfferSwitchPrompt(null)}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Switch this campaign's offer"
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[460px] bg-paper rounded-[24px] shadow-[0_40px_80px_-30px_rgba(23,19,31,.5)] p-6 sm:p-7 flex flex-col gap-4"
-            >
-              <div>
-                <h2 className="font-serif text-2xl leading-tight font-medium tracking-tight">
-                  Switch to &ldquo;{offerSwitchPrompt.name}&rdquo;?
-                </h2>
-                <p className="text-[15px] text-muted mt-1.5">
-                  This campaign already has content written for {offer.name || "its current offer"}. Rewriting
-                  replaces every post with fresh copy for the new offer, including any edits you made. A new
-                  version leaves this campaign exactly as it is and makes a copy instead.
-                </p>
-              </div>
-              {offerSwitchError && <div className="text-sm text-dangerFg">{offerSwitchError}</div>}
-              <div className="flex flex-col gap-2">
-                <button
-                  onClick={newVersionForSwitchedOffer}
-                  disabled={!!offerSwitchBusy}
-                  className="h-12 px-5 rounded-xl bg-gradient-to-r from-clay to-pink text-white text-[15px] font-semibold disabled:opacity-50"
-                >
-                  {offerSwitchBusy === "new" ? "Making a new campaign..." : "Make a new campaign with this offer"}
-                </button>
-                <button
-                  onClick={rewriteForSwitchedOffer}
-                  disabled={!!offerSwitchBusy}
-                  className="h-12 px-5 rounded-xl border border-line bg-paper text-[15px] font-semibold disabled:opacity-50"
-                >
-                  {offerSwitchBusy === "rewrite" ? "Rewriting..." : "Rewrite this campaign instead"}
-                </button>
-                <button
-                  onClick={() => setOfferSwitchPrompt(null)}
-                  disabled={!!offerSwitchBusy}
-                  className="h-11 text-sm font-semibold text-muted"
-                >
-                  Cancel
                 </button>
               </div>
             </div>
