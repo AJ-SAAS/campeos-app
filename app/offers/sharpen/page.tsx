@@ -35,7 +35,9 @@ import {
   scoreOf,
 } from "@/lib/sharpen/logic";
 import { OfferCardView } from "@/components/sharpen/OfferCardView";
+import { ScoreRing } from "@/components/sharpen/ScoreRing";
 import { SharpenCampaigns } from "@/components/sharpen/SharpenCampaigns";
+import { burstConfetti } from "@/lib/confetti";
 
 // The Offer Sharpener (/offers/sharpen?id=...). Grades an offer, then
 // either makes every pick in one tap ("Fix it for me") or walks through
@@ -53,15 +55,11 @@ type Choice = { kind: "opt"; i: number } | { kind: "custom" } | { kind: "none" }
 const LETTERS = ["A", "B", "C", "D", "E"];
 const GRADIENT = "bg-gradient-to-r from-clay to-pink";
 // Bright page with a soft pink/purple glow rising from the bottom.
+// Kept faint on purpose: a hint of color, not a wash.
 const LIGHT_BG =
-  "radial-gradient(70% 55% at 10% 105%, rgba(236,72,153,.22), transparent 65%)," +
-  "radial-gradient(70% 55% at 90% 105%, rgba(124,58,237,.24), transparent 65%)," +
-  "linear-gradient(to top, #F7F0FF 0%, #FCFAFF 45%, #FFFFFF 100%)";
-// The reveal: deep violet, the same glow, brighter.
-const DARK_BG =
-  "radial-gradient(70% 60% at 15% 110%, rgba(236,72,153,.45), transparent 60%)," +
-  "radial-gradient(70% 60% at 85% 110%, rgba(124,58,237,.55), transparent 60%)," +
-  "linear-gradient(to top, #1E0B36 0%, #120821 60%, #0E0719 100%)";
+  "radial-gradient(60% 45% at 12% 105%, rgba(236,72,153,.08), transparent 70%)," +
+  "radial-gradient(60% 45% at 88% 105%, rgba(124,58,237,.09), transparent 70%)," +
+  "linear-gradient(to top, #FBF9FE 0%, #FFFFFF 50%)";
 // White card with a soft, slightly violet shadow (no grey boxes).
 const CARD = "bg-white/90 backdrop-blur border border-white rounded-[28px] shadow-[0_20px_60px_-28px_rgba(91,33,182,.28)]";
 
@@ -98,6 +96,7 @@ function SharpenInner() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedOffer, setSavedOffer] = useState<OfferContext | null>(null);
   const loadToken = useRef(0);
+  const ringRef = useRef<HTMLDivElement>(null);
 
   // ---------- load the offer, then ask the AI for the plan ----------
   async function load() {
@@ -200,14 +199,28 @@ function SharpenInner() {
   }
   useEffect(() => {
     if (screen !== "reveal" || phase !== 0) return;
-    const t = setTimeout(() => setPhase(1), 900);
+    const t = setTimeout(() => setPhase(1), 500);
     return () => clearTimeout(t);
   }, [screen, phase]);
+  // Counts up fast, then slows as it lands (ease-out), like a slot settling.
   useEffect(() => {
     if (screen !== "reveal" || phase !== 1 || shown >= liveScore) return;
-    const t = setTimeout(() => setShown((s) => Math.min(liveScore, s + 2)), 28);
+    const t = setTimeout(() => setShown((s) => Math.min(liveScore, s + Math.max(1, Math.ceil((liveScore - s) / 7)))), 45);
     return () => clearTimeout(t);
   }, [screen, phase, shown, liveScore]);
+  // The moment it lands: the ring bounces and confetti bursts out of it.
+  const landed = screen === "reveal" && phase === 1 && shown >= liveScore;
+  useEffect(() => {
+    if (!landed) return;
+    const el = ringRef.current;
+    if (!el) return;
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches && typeof el.animate === "function") {
+      el.animate([{ transform: "scale(1)" }, { transform: "scale(1.07)" }, { transform: "scale(1)" }], { duration: 520, easing: "cubic-bezier(.34,1.56,.64,1)" });
+    }
+    burstConfetti(el);
+    const t = setTimeout(() => burstConfetti(el), 180);
+    return () => clearTimeout(t);
+  }, [landed]);
 
   // ---------- "Fix it for me": the strongest option on every lever ----------
   function startAuto() {
@@ -270,32 +283,29 @@ function SharpenInner() {
 
   if (!ready) return <LoadingScreen />;
 
-  const dark = screen === "reveal";
   const current = LEVER_KEYS[lever];
   const meta = LEVER_META[current];
 
   return (
     <div
-      className={`min-h-screen font-body pb-10 ${dark ? "text-white" : "text-slate"}`}
-      style={{ background: dark ? DARK_BG : LIGHT_BG, backgroundAttachment: "fixed" }}
+      className="min-h-screen font-body pb-10 text-slate"
+      style={{ background: LIGHT_BG, backgroundAttachment: "fixed" }}
     >
       {/* floating header */}
       <div className="px-3 sm:px-6 pt-3 sm:pt-5">
         <div
-          className={`max-w-6xl mx-auto flex items-center justify-between gap-4 h-14 pl-5 pr-2 rounded-full border backdrop-blur-xl ${
-            dark ? "bg-white/10 border-white/10" : "bg-white/85 border-white shadow-[0_8px_30px_-12px_rgba(91,33,182,.18)]"
-          }`}
+          className="max-w-6xl mx-auto flex items-center justify-between gap-4 h-14 pl-5 pr-2 rounded-full border backdrop-blur-xl bg-white/85 border-white shadow-[0_8px_30px_-12px_rgba(91,33,182,.18)]"
         >
           <div className="flex items-center gap-3">
             <span className="font-display font-extrabold tracking-tight text-[17px]">Campeos</span>
-            <span className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold ${dark ? "bg-white/10 text-white/80" : "bg-agentWash text-clay"}`}>
+            <span className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold bg-agentWash text-clay">
               <Sparkle size={14} />
               Offer Sharpener
             </span>
           </div>
           <Link
             href="/offers"
-            className={`h-10 px-4 rounded-full text-sm font-semibold inline-flex items-center ${dark ? "text-white/70 hover:bg-white/10" : "text-muted hover:bg-ivory"}`}
+            className="h-10 px-4 rounded-full text-sm font-semibold inline-flex items-center text-muted hover:bg-ivory"
           >
             Exit
           </Link>
@@ -449,48 +459,82 @@ function SharpenInner() {
 
       {/* ============ REVEAL ============ */}
       {screen === "reveal" && plan && offer && (
-        <div className="max-w-2xl mx-auto px-5 sm:px-8 py-10 flex flex-col items-center gap-7 text-center">
-          <div className="flex flex-col items-center gap-1">
-            <div className="text-[15px] font-bold text-white/60">Your offer now scores</div>
-            <div className={`font-serif text-[120px] sm:text-[160px] leading-[0.95] tracking-tighter transition-colors duration-700 ${phase ? "text-white" : "text-white/40"}`}>{shown}</div>
-            <div className={`font-semibold text-white/60 transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
-              Up from {baseScore}. Same product. Same price.
-            </div>
-          </div>
+        // One screen on a laptop: score on the left, the new offer on the
+        // right, buttons always in view. Stacks (and scrolls) on a phone.
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 lg:py-0 lg:min-h-[calc(100svh-96px)] flex items-center">
+          <div className="w-full grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-14 gap-y-8 items-center">
+            {/* left top: the score. On a phone the order is score, offer, buttons. */}
+            <div className="lg:col-start-1 lg:row-start-1 lg:self-end flex flex-col items-center lg:items-start text-center lg:text-left gap-6">
+              <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/90 border border-white shadow-sm text-[13px] font-bold text-clay">
+                <Sparkle size={14} />
+                Offer sharpened
+              </span>
 
-          <div className="grid w-full text-left">
+              <div className={`transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
+                <h1 className="font-serif text-4xl sm:text-5xl leading-[1.05] tracking-tight [text-wrap:balance]">
+                  {liveScore >= 70 ? <>Now it&rsquo;s a <span className="whitespace-nowrap">no-brainer.</span></> : "Much stronger."}
+                </h1>
+                <p className="text-lg text-muted mt-2">Same product. Same price.</p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-6">
+                <div ref={ringRef} className="shrink-0">
+                  <ScoreRing value={shown} />
+                </div>
+                <div className="flex flex-col items-center sm:items-start gap-3">
+                  {/* pops in with a little overshoot once the score lands */}
+                  <span
+                    className={`px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-sm font-extrabold transition-all duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] ${
+                      landed ? "opacity-100 scale-100" : "opacity-0 scale-50"
+                    }`}
+                  >
+                    +{Math.max(0, liveScore - baseScore)} points
+                  </span>
+                  <div className={`max-w-[260px] flex flex-col gap-1 text-center sm:text-left transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#9A3412]">Before: {baseScore}</span>
+                    {/* a line draws through the old offer once the new score lands */}
+                    <span className="text-sm text-faint line-clamp-2">
+                      <span
+                        className="[box-decoration-break:clone] [-webkit-box-decoration-break:clone] bg-no-repeat transition-[background-size] duration-700 ease-out delay-300"
+                        style={{
+                          backgroundImage: "linear-gradient(currentColor, currentColor)",
+                          backgroundPosition: "0 55%",
+                          backgroundSize: landed ? "100% 1.5px" : "0% 1.5px",
+                        }}
+                      >
+                        {offer.whatTheyGet || offer.name}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* right: the new offer */}
             <div
-              className={`[grid-area:1/1] self-center p-7 rounded-3xl bg-white/5 border border-white/10 transition-all duration-700 ${
-                phase ? "opacity-0 scale-95 -translate-y-3" : "opacity-100 scale-100"
+              className={`lg:col-start-2 lg:row-start-1 lg:row-span-2 ${CARD} p-6 lg:p-7 ring-1 ring-clay/25 transition-all duration-700 ${
+                phase ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-6 scale-[.97]"
               }`}
             >
-              <div className="text-xs font-bold uppercase tracking-wider text-white/40">Before</div>
-              <div className="font-serif text-2xl leading-snug mt-2.5 text-white/70">{offer.whatTheyGet || offer.name}</div>
-              <div className="text-lg font-extrabold mt-3 text-white/40">{price}</div>
+              <OfferCardView card={cardFor(offer, picks)} price={price} name={nameIdx >= 0 ? plan.names[nameIdx] : offer.name} reveal={phase === 1} />
             </div>
-            <div
-              className={`[grid-area:1/1] p-7 rounded-3xl bg-paper text-slate ring-2 ring-clay shadow-[0_40px_120px_-30px_rgba(236,72,153,.55)] transition-all duration-700 ${
-                phase ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-6"
-              }`}
-            >
-              <OfferCardView card={cardFor(offer, picks)} price={price} name={nameIdx >= 0 ? plan.names[nameIdx] : offer.name} big />
+            {/* left bottom: the buttons */}
+            <div className={`lg:col-start-1 lg:row-start-2 lg:self-start flex items-center gap-5 flex-wrap justify-center lg:justify-start transition-opacity duration-700 delay-200 ${phase ? "opacity-100" : "opacity-0"}`}>
+                <button onClick={() => setScreen("confirm")} className={`inline-flex items-center gap-2.5 h-14 px-8 rounded-2xl ${GRADIENT} text-white text-lg font-bold shadow-lg shadow-clay/30`}>
+                  Looks great. Next.
+                  <ArrowIcon />
+                </button>
+                <button
+                  onClick={() => {
+                    setLever(0);
+                    setScreen("lever");
+                  }}
+                  className="text-[15px] font-semibold text-muted p-2"
+                >
+                  Change a pick
+                </button>
             </div>
-          </div>
 
-          <div className={`flex flex-col items-center gap-3 transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
-            <button onClick={() => setScreen("confirm")} className={`inline-flex items-center gap-2.5 h-14 px-8 rounded-2xl ${GRADIENT} text-white text-lg font-bold`}>
-              Looks great. Next.
-              <ArrowIcon />
-            </button>
-            <button
-              onClick={() => {
-                setLever(0);
-                setScreen("lever");
-              }}
-              className="text-[15px] font-semibold text-white/60 p-2"
-            >
-              Change a pick
-            </button>
           </div>
         </div>
       )}
