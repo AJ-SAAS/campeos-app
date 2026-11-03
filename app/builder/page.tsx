@@ -44,8 +44,10 @@ import {
   saveCustomStepTitle,
   duplicateCampaignWithOffer,
   listCampaigns,
+  Campaign,
   CampaignStepDoc,
 } from "@/lib/firebase/campaigns";
+import { CampaignSelector } from "@/components/builder/CampaignSelector";
 import type { Offer } from "@/lib/firebase/offers";
 import { sameOfferName } from "@/lib/sharpen/logic";
 import { makeCustomStep } from "@/lib/engine/customStep";
@@ -212,6 +214,11 @@ function BuilderInner() {
   // campaign: guards against clicking it twice while the lookup/navigate
   // below is still running.
   const [switchingOffer, setSwitchingOffer] = useState(false);
+  // Every campaign that already exists for the current offer (any
+  // template, most-recent first — see listCampaigns), for the header's
+  // campaign selector. Only fetched once an offer and a saved campaign
+  // are both in hand.
+  const [offerCampaigns, setOfferCampaigns] = useState<Campaign[]>([]);
   // /builder?id=...&write=1 is where the Offer Sharpener sends a new
   // version (or a rewrite) of a campaign: its copy is empty, so start
   // writing as soon as it loads.
@@ -344,6 +351,32 @@ function BuilderInner() {
       })
       .finally(() => setLoadingCampaign(false));
   }, [existingId]);
+
+  // All campaigns that exist for the current offer, for the header's
+  // campaign selector — across every template, not just this one, so
+  // picking the offer elsewhere doesn't strand the user on the wrong
+  // campaign type. Refetched whenever the offer or the open campaign
+  // changes (e.g. after switching offers lands on a different campaign).
+  useEffect(() => {
+    if (!user || !campaignId || (!offerId && !offer.name)) {
+      setOfferCampaigns([]);
+      return;
+    }
+    let live = true;
+    listCampaigns(user.uid)
+      .then((all) => {
+        if (!live) return;
+        setOfferCampaigns(
+          all.filter((c) =>
+            offerId ? c.offerId === offerId : sameOfferName(c.offer?.name ?? c.title ?? "", offer.name)
+          )
+        );
+      })
+      .catch(() => live && setOfferCampaigns([]));
+    return () => {
+      live = false;
+    };
+  }, [user, campaignId, offerId, offer.name]);
 
   // Unknown/missing template id (bad link, old bookmark) falls back to
   // webinar rather than throwing and blanking the page.
@@ -1043,14 +1076,17 @@ function BuilderInner() {
 
   // The sidebar's offer switcher, used from inside the builder. Nothing
   // built yet for this draft (or re-picking the offer that's already
-  // active): just switch, there's nothing to lose. Otherwise, a campaign
-  // of THIS template already exists for the picked offer (by offerId, or
-  // by name for older campaigns saved before offerId existed — same
-  // match SharpenCampaigns uses) is loaded as-is. If none exists, a
-  // fresh one is made with the same schedule and channels as this one
-  // but no copy, so it lands on the builder with "Generate campaign
-  // copy" ready to click — never auto-written, and never silently
-  // overwriting what's already here.
+  // active): just switch, there's nothing to lose. Otherwise, the most
+  // recently created campaign for the picked offer — any template, not
+  // just this one, since the header's campaign selector is what lets the
+  // user pick among several — is loaded as-is (listCampaigns already
+  // sorts most-recent-first, so the first match is it). Matched by
+  // offerId, or by name for older campaigns saved before offerId existed
+  // (same match SharpenCampaigns uses). If none exists at all, a fresh
+  // one is made with the same schedule and channels as this one but no
+  // copy, so it lands on the builder with "Generate campaign copy" ready
+  // to click — never auto-written, and never silently overwriting what's
+  // already here.
   async function pickOfferInBuilder(picked: Offer) {
     if (!user || switchingOffer) return;
     if (picked.id === offerId) return;
@@ -1066,7 +1102,6 @@ function BuilderInner() {
       const match = all.find(
         (c) =>
           c.id !== campaignId &&
-          c.templateId === activeTemplate.id &&
           (c.offerId ? c.offerId === picked.id : sameOfferName(c.offer?.name ?? c.title ?? "", picked.name))
       );
       const targetId = match ? match.id : await duplicateCampaignWithOffer(campaignId, picked, picked.id);
@@ -1132,6 +1167,15 @@ function BuilderInner() {
                   {!campaignId ? "Draft" : writtenCount > 0 ? "Saved" : "Draft"}
                 </span>
               </div>
+              {offerCampaigns.length > 1 && (
+                <div className="mt-1">
+                  <CampaignSelector
+                    campaigns={offerCampaigns}
+                    currentId={campaignId}
+                    onPick={(id) => router.push(`/builder?id=${id}`)}
+                  />
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted mt-1">
                 <span>{activeTemplate.name}</span>
                 <span>·</span>
