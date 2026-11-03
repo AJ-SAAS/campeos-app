@@ -52,6 +52,18 @@ type Choice = { kind: "opt"; i: number } | { kind: "custom" } | { kind: "none" }
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 const GRADIENT = "bg-gradient-to-r from-clay to-pink";
+// Bright page with a soft pink/purple glow rising from the bottom.
+const LIGHT_BG =
+  "radial-gradient(70% 55% at 10% 105%, rgba(236,72,153,.22), transparent 65%)," +
+  "radial-gradient(70% 55% at 90% 105%, rgba(124,58,237,.24), transparent 65%)," +
+  "linear-gradient(to top, #F7F0FF 0%, #FCFAFF 45%, #FFFFFF 100%)";
+// The reveal: deep violet, the same glow, brighter.
+const DARK_BG =
+  "radial-gradient(70% 60% at 15% 110%, rgba(236,72,153,.45), transparent 60%)," +
+  "radial-gradient(70% 60% at 85% 110%, rgba(124,58,237,.55), transparent 60%)," +
+  "linear-gradient(to top, #1E0B36 0%, #120821 60%, #0E0719 100%)";
+// White card with a soft, slightly violet shadow (no grey boxes).
+const CARD = "bg-white/90 backdrop-blur border border-white rounded-[28px] shadow-[0_20px_60px_-28px_rgba(91,33,182,.28)]";
 
 export default function SharpenPage() {
   return (
@@ -263,17 +275,31 @@ function SharpenInner() {
   const meta = LEVER_META[current];
 
   return (
-    <div className={`min-h-screen font-body transition-colors duration-500 ${dark ? "bg-[#110D18] text-white" : "bg-ivory text-slate"}`}>
-      {/* header */}
-      <div className={`flex items-center justify-between gap-4 px-5 sm:px-8 py-4 border-b ${dark ? "border-white/10" : "border-line bg-paper"}`}>
-        <div className="flex items-center gap-3">
-          <span className="font-display font-extrabold tracking-tight">Campeos</span>
-          <span className={`w-px h-4 ${dark ? "bg-white/20" : "bg-line"}`} />
-          <span className={`text-sm font-semibold ${dark ? "text-white/60" : "text-muted"}`}>Offer Sharpener</span>
+    <div
+      className={`min-h-screen font-body pb-10 ${dark ? "text-white" : "text-slate"}`}
+      style={{ background: dark ? DARK_BG : LIGHT_BG, backgroundAttachment: "fixed" }}
+    >
+      {/* floating header */}
+      <div className="px-3 sm:px-6 pt-3 sm:pt-5">
+        <div
+          className={`max-w-6xl mx-auto flex items-center justify-between gap-4 h-14 pl-5 pr-2 rounded-full border backdrop-blur-xl ${
+            dark ? "bg-white/10 border-white/10" : "bg-white/85 border-white shadow-[0_8px_30px_-12px_rgba(91,33,182,.18)]"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <span className="font-display font-extrabold tracking-tight text-[17px]">Campeos</span>
+            <span className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold ${dark ? "bg-white/10 text-white/80" : "bg-agentWash text-clay"}`}>
+              <Sparkle size={14} />
+              Offer Sharpener
+            </span>
+          </div>
+          <Link
+            href="/offers"
+            className={`h-10 px-4 rounded-full text-sm font-semibold inline-flex items-center ${dark ? "text-white/70 hover:bg-white/10" : "text-muted hover:bg-ivory"}`}
+          >
+            Exit
+          </Link>
         </div>
-        <Link href="/offers" className={`text-sm font-semibold ${dark ? "text-white/60" : "text-muted"}`}>
-          Exit
-        </Link>
       </div>
 
       {/* ============ LOADING ============ */}
@@ -327,7 +353,7 @@ function SharpenInner() {
                   setLever(0);
                   setScreen("lever");
                 }}
-                className="h-14 px-6 rounded-2xl border-2 border-line bg-paper text-lg font-bold"
+                className="h-14 px-7 rounded-2xl border border-white bg-white/90 text-lg font-bold shadow-[0_8px_28px_-16px_rgba(23,19,31,.25)] hover:shadow-[0_14px_36px_-16px_rgba(91,33,182,.3)]"
               >
                 I&rsquo;ll pick
               </button>
@@ -338,7 +364,7 @@ function SharpenInner() {
             )}
           </div>
 
-          <div className="flex-[1_1_380px] min-w-0 max-w-md bg-paper border border-line rounded-3xl shadow-xl shadow-slate/5 p-6 flex flex-col gap-4">
+          <div className={`flex-[1_1_380px] min-w-0 max-w-md ${CARD} p-6 flex flex-col gap-4`}>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-faint">
                 {offer.name}
@@ -371,7 +397,7 @@ function SharpenInner() {
         <div className="max-w-xl mx-auto px-6 py-14 flex flex-col items-center gap-6 text-center">
           <div className="text-sm font-bold uppercase tracking-wider text-clay">Fixing your offer</div>
           <div className="font-serif text-8xl sm:text-9xl leading-none tracking-tighter">{liveScore}</div>
-          <div className="w-full flex flex-col gap-1 p-4 rounded-2xl bg-paper border border-line text-left">
+          <div className={`w-full flex flex-col gap-1 p-5 ${CARD} text-left`}>
             {LEVER_KEYS.map((k, i) => {
               const done = i < working;
               const p = picks[k];
@@ -567,12 +593,16 @@ function LeverScreen(props: {
               onClick={() => props.onJump(i)}
               aria-current={cur ? "step" : undefined}
               className={`inline-flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-full border text-[13px] font-bold ${
-                cur ? "bg-slate text-white border-slate" : done ? "bg-paper text-slate border-line" : "bg-paper text-faint border-line"
+                cur
+                  ? "bg-slate text-white border-slate shadow-lg shadow-slate/20"
+                  : done
+                    ? "bg-white/90 text-slate border-white shadow-sm"
+                    : "bg-white/60 text-faint border-white"
               }`}
             >
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${
-                  cur ? `${GRADIENT} text-white` : done ? "bg-clay text-white" : "bg-ivory text-faint"
+                  cur ? `${GRADIENT} text-white` : done ? "bg-clay text-white" : "bg-[#F4F0FB] text-faint"
                 }`}
               >
                 {done && !cur ? <CheckIcon size={12} /> : i + 1}
@@ -604,10 +634,12 @@ function LeverScreen(props: {
                   onClick={() => props.onChoose(on ? undefined : { kind: "opt", i })}
                   aria-pressed={on}
                   className={`w-full flex items-center gap-4 text-left p-4 rounded-2xl border-2 transition-all ${
-                    on ? "border-clay bg-agentWash shadow-lg shadow-clay/15" : "border-line bg-paper hover:border-faint"
+                    on
+                      ? "border-clay bg-white shadow-[0_18px_40px_-18px_rgba(124,58,237,.45)]"
+                      : "border-white bg-white/90 shadow-[0_8px_28px_-16px_rgba(23,19,31,.22)] hover:shadow-[0_14px_36px_-16px_rgba(91,33,182,.3)] hover:-translate-y-px"
                   }`}
                 >
-                  <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-extrabold ${on ? `${GRADIENT} text-white` : "bg-ivory text-muted"}`}>
+                  <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-extrabold ${on ? `${GRADIENT} text-white` : "bg-[#F4F0FB] text-clay"}`}>
                     {LETTERS[i]}
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -689,27 +721,28 @@ function LeverScreen(props: {
 
         {/* right */}
         <div className="flex-[1_1_340px] min-w-0 max-w-md lg:sticky lg:top-6 flex flex-col gap-3.5">
-          <div className="p-5 rounded-3xl bg-slate text-white">
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-serif text-6xl leading-none">{liveScore}</span>
-              <span className="text-white/50">/ 100</span>
-              {delta > 0 && <span className="ml-auto px-2.5 py-1 rounded-full bg-emerald-400 text-emerald-950 text-sm font-extrabold">+{delta}</span>}
+          <div className={`p-5 ${CARD}`}>
+            <div className="text-xs font-bold uppercase tracking-wider text-faint">Offer score</div>
+            <div className="flex items-baseline gap-2.5 mt-1">
+              <span className="font-serif text-6xl leading-none bg-gradient-to-r from-clay to-pink bg-clip-text text-transparent">{liveScore}</span>
+              <span className="text-faint">/ 100</span>
+              {delta > 0 && <span className="ml-auto px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-sm font-extrabold">+{delta}</span>}
             </div>
-            <div className="h-2 rounded-full bg-white/10 mt-3.5">
+            <div className="h-2 rounded-full bg-[#F1ECF8] mt-3.5">
               <div className={`h-2 rounded-full ${GRADIENT} transition-all duration-500`} style={{ width: `${liveScore}%` }} />
             </div>
             <div className="flex flex-col gap-2 mt-4">
               {BAR_KEYS.map((b) => (
                 <div key={b} className="flex items-center gap-2.5 text-[13px]">
-                  <span className={`w-20 shrink-0 ${b === hotBar ? "text-white font-bold" : "text-white/60"}`}>{BAR_LABELS[b]}</span>
-                  <span className="flex-1 h-1.5 rounded-full bg-white/10">
+                  <span className={`w-20 shrink-0 ${b === hotBar ? "text-slate font-bold" : "text-muted"}`}>{BAR_LABELS[b]}</span>
+                  <span className="flex-1 h-1.5 rounded-full bg-[#F1ECF8]">
                     <span className="block h-1.5 rounded-full transition-all duration-500" style={{ width: `${bars[b] * 10}%`, background: barColor(bars[b]) }} />
                   </span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="p-5 rounded-3xl bg-paper border border-line shadow-xl shadow-slate/5">
+          <div className={`p-5 ${CARD}`}>
             <div className="text-xs font-bold uppercase tracking-wider text-faint mb-3">What buyers see</div>
             <OfferCardView card={cardFor(offer, picks)} price={price} hot={picks[k] ? k : null} />
           </div>
@@ -751,7 +784,7 @@ function ConfirmScreen(props: {
         <p className="text-lg text-muted mt-2">Tick what you&rsquo;ll really do. We leave out the rest.</p>
       </div>
 
-      <div className="flex flex-col rounded-3xl bg-paper border border-line overflow-hidden">
+      <div className={`flex flex-col ${CARD} overflow-hidden`}>
         {rows.length === 0 && <div className="p-5 text-muted">Nothing picked yet. Go back and pick a few.</div>}
         {rows.map((k) => {
           const p = picks[k]!;
@@ -845,9 +878,9 @@ function ArrowIcon() {
   );
 }
 
-function Sparkle() {
+function Sparkle({ size = 20 }: { size?: number }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z" />
       <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
     </svg>
