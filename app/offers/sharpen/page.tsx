@@ -38,6 +38,7 @@ import { OfferCardView } from "@/components/sharpen/OfferCardView";
 import { ScoreRing } from "@/components/sharpen/ScoreRing";
 import { SharpenCampaigns } from "@/components/sharpen/SharpenCampaigns";
 import { burstConfetti } from "@/lib/confetti";
+import { SharpenLoader } from "@/components/sharpen/SharpenLoader";
 
 // The Offer Sharpener (/offers/sharpen?id=...). Grades an offer, then
 // either makes every pick in one tap ("Fix it for me") or walks through
@@ -97,6 +98,8 @@ function SharpenInner() {
   const [savedOffer, setSavedOffer] = useState<OfferContext | null>(null);
   const loadToken = useRef(0);
   const ringRef = useRef<HTMLDivElement>(null);
+  // The start screen's bars grow in, one after another, right after it shows.
+  const [barsIn, setBarsIn] = useState(false);
 
   // ---------- load the offer, then ask the AI for the plan ----------
   async function load() {
@@ -190,6 +193,15 @@ function SharpenInner() {
   const liveScore = scoreOf(baseScore, picks, true);
   const keptScore = scoreOf(baseScore, picks);
   const price = offer ? priceLabel(offer.price, offer.billing) : "";
+
+  useEffect(() => {
+    if (screen !== "start") {
+      setBarsIn(false);
+      return;
+    }
+    const t = setTimeout(() => setBarsIn(true), 60);
+    return () => clearTimeout(t);
+  }, [screen]);
 
   // ---------- reveal animation ----------
   function playReveal() {
@@ -300,7 +312,7 @@ function SharpenInner() {
             <span className="font-display font-extrabold tracking-tight text-[17px]">Campeos</span>
             <span className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold bg-agentWash text-clay">
               <Sparkle size={14} />
-              Offer Sharpener
+              No-Brainer
             </span>
           </div>
           <Link
@@ -314,11 +326,7 @@ function SharpenInner() {
 
       {/* ============ LOADING ============ */}
       {screen === "loading" && (
-        <div className="max-w-md mx-auto px-6 py-28 flex flex-col items-center gap-5 text-center">
-          <span className="w-10 h-10 rounded-full border-4 border-line border-t-clay animate-spin" aria-hidden="true" />
-          <h1 className="font-serif text-4xl leading-tight">Reading your offer&hellip;</h1>
-          <p className="text-muted">Writing ideas just for it. About 20 seconds.</p>
-        </div>
+        <SharpenLoader offerName={offer?.name} />
       )}
 
       {/* ============ ERROR ============ */}
@@ -383,16 +391,21 @@ function SharpenInner() {
               <div className="text-base font-semibold mt-1.5 text-muted">{offer.whatTheyGet || offer.audience}</div>
             </div>
             <div className="h-px bg-line" />
-            {BAR_KEYS.map((b) => {
+            {BAR_KEYS.map((b, i) => {
               const v = Math.max(1, Math.min(10, Math.round(plan.base[b].score)));
               return (
                 <div key={b} className="flex flex-col gap-1.5">
                   <div className="flex justify-between items-baseline gap-3">
-                    <span className="text-sm font-bold">{BAR_LABELS[b]}</span>
-                    <span className={`text-[13px] font-semibold ${v < 5 ? "text-[#9A3412]" : "text-muted"}`}>{plan.base[b].why}</span>
+                    <span className="text-sm font-bold">
+                      {BAR_LABELS[b]} <span className={`ml-1 text-xs font-extrabold ${barText(v)}`}>{v}/10</span>
+                    </span>
+                    <span className="text-[13px] font-semibold text-muted text-right">{plan.base[b].why}</span>
                   </div>
-                  <div className="h-2 rounded-full bg-line">
-                    <div className="h-2 rounded-full" style={{ width: `${v * 10}%`, background: barColor(v) }} />
+                  <div className="h-2 rounded-full bg-[#F1ECF8] overflow-hidden">
+                    <div
+                      className="h-2 rounded-full transition-[width] duration-700 ease-out"
+                      style={{ width: barsIn ? `${v * 10}%` : "0%", background: barColor(v), transitionDelay: `${150 + i * 120}ms` }}
+                    />
                   </div>
                 </div>
               );
@@ -467,7 +480,7 @@ function SharpenInner() {
             <div className="lg:col-start-1 lg:row-start-1 lg:self-end flex flex-col items-center lg:items-start text-center lg:text-left gap-6">
               <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/90 border border-white shadow-sm text-[13px] font-bold text-clay">
                 <Sparkle size={14} />
-                Offer sharpened
+                No-brainer made
               </span>
 
               <div className={`transition-opacity duration-700 ${phase ? "opacity-100" : "opacity-0"}`}>
@@ -779,9 +792,10 @@ function LeverScreen(props: {
               {BAR_KEYS.map((b) => (
                 <div key={b} className="flex items-center gap-2.5 text-[13px]">
                   <span className={`w-20 shrink-0 ${b === hotBar ? "text-slate font-bold" : "text-muted"}`}>{BAR_LABELS[b]}</span>
-                  <span className="flex-1 h-1.5 rounded-full bg-[#F1ECF8]">
-                    <span className="block h-1.5 rounded-full transition-all duration-500" style={{ width: `${bars[b] * 10}%`, background: barColor(bars[b]) }} />
+                  <span className="flex-1 h-2 rounded-full bg-[#F1ECF8] overflow-hidden">
+                    <span className="block h-2 rounded-full transition-all duration-700 ease-out" style={{ width: `${bars[b] * 10}%`, background: barColor(bars[b]) }} />
                   </span>
+                  <span className={`w-9 text-right text-xs font-extrabold ${barText(bars[b])}`}>{bars[b]}/10</span>
                 </div>
               ))}
             </div>
@@ -902,8 +916,14 @@ function ConfirmScreen(props: {
 
 // ---------------------------------------------------------------------------
 
+/** How strong a 1-10 grade is: red hurts the sale, orange is weak, light
+ * blue is decent, green is strong. The number is always shown too, so
+ * the colour is never the only signal (red/green colour blindness). */
 function barColor(v: number): string {
-  return v >= 7 ? "#A78BFA" : v >= 5 ? "#FDBA74" : "#F97316";
+  return v >= 8 ? "#22C55E" : v >= 6 ? "#38BDF8" : v >= 4 ? "#F97316" : "#EF4444";
+}
+function barText(v: number): string {
+  return v >= 8 ? "text-emerald-700" : v >= 6 ? "text-sky-700" : v >= 4 ? "text-orange-700" : "text-red-700";
 }
 
 function CheckIcon({ size }: { size: number }) {

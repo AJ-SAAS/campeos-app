@@ -118,7 +118,7 @@ export default function OffersPage() {
                 href={`/offers/sharpen?id=${justCreated}`}
                 className="h-10 px-4 rounded-[10px] bg-gradient-to-r from-clay to-pink text-white text-sm font-semibold inline-flex items-center"
               >
-                Sharpen it
+                Make it a no-brainer
               </Link>
               <button onClick={() => setJustCreated(null)} className="text-sm font-semibold text-muted">
                 Later
@@ -184,7 +184,7 @@ export default function OffersPage() {
                       href={`/offers/sharpen?id=${offer.id}`}
                       className="text-xs text-clay font-bold"
                     >
-                      {offer.sharpened ? "Sharpen again" : "Sharpen"}
+                      {offer.sharpened ? "Improve again" : "Make it a no-brainer"}
                     </Link>
                     <button
                       onClick={() => setEditingId(offer.id)}
