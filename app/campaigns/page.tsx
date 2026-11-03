@@ -10,7 +10,8 @@ import { SubscribeBanner } from "@/components/SubscribeBanner";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
 import { useSubscription } from "@/lib/firebase/useSubscription";
-import { Campaign, latestCampaignByTemplate, listCampaigns } from "@/lib/firebase/campaigns";
+import { Campaign, CampaignStepDoc, getCampaignWithSteps, latestCampaignByTemplate, listCampaigns } from "@/lib/firebase/campaigns";
+import { CampaignSummary, summarize } from "@/lib/dashboard";
 import { catalog, categoryLabels, categoryOrder } from "@/lib/templates/catalog";
 import { campaignGradient } from "@/lib/templates/colors";
 
@@ -38,6 +39,32 @@ function initialsOf(title: string): string {
   return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase();
 }
 
+// A readable status pill for a card's existing campaign — the small
+// pulsing dot this replaced said only "something exists here," which
+// looked the same whether that was an untouched draft or a fully
+// written, ready-to-send campaign. "loading" is shown the instant a
+// campaign is known to exist, before its step count has come back, so
+// the card never sits with no indicator at all.
+function statusPill(status: CampaignSummary["status"] | "loading") {
+  const styles: Record<string, string> = {
+    loading: "bg-[#F2F1F5] text-muted",
+    Draft: "bg-[#FEF3C7] text-[#92400E]",
+    Live: "bg-[#DCFCE7] text-[#166534]",
+    Done: "bg-[#E0E7FF] text-[#3730A3]",
+  };
+  const labels: Record<string, string> = {
+    loading: "Started",
+    Draft: "Draft",
+    Live: "In progress",
+    Done: "Sent",
+  };
+  return (
+    <span className={`shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 ${styles[status]}`}>
+      {labels[status]}
+    </span>
+  );
+}
+
 export default function CampaignsPage() {
   return (
     <Suspense fallback={<LoadingScreen />}>
@@ -54,6 +81,11 @@ function CampaignsInner() {
   const offerId = searchParams.get("offerId");
   const offerName = searchParams.get("offerName");
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
+  // Step counts for the campaigns actually shown on a card (see
+  // byTemplate below), so each one's badge can say "Draft" vs "In
+  // progress" vs "Sent" instead of just "something exists here."
+  const [stepsByCampaign, setStepsByCampaign] = useState<Record<string, CampaignStepDoc[]>>({});
+  const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
     if (!user) {
@@ -75,6 +107,26 @@ function CampaignsInner() {
     () => (forLookup ? latestCampaignByTemplate(forLookup) : {}),
     [forLookup]
   );
+
+  useEffect(() => {
+    const ids = Array.from(new Set(Object.values(byTemplate).map((c) => c.id))).filter((id) => !(id in stepsByCampaign));
+    if (ids.length === 0) return;
+    let live = true;
+    Promise.all(ids.map((id) => getCampaignWithSteps(id).catch(() => null))).then((results) => {
+      if (!live) return;
+      setStepsByCampaign((prev) => {
+        const next = { ...prev };
+        results.forEach((r) => {
+          if (r) next[r.campaign.id] = r.steps;
+        });
+        return next;
+      });
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stepsByCampaign is read only to skip ids already fetched, not to retrigger on every fetch
+  }, [byTemplate]);
 
   if (!ready) {
     return <LoadingScreen />;
@@ -118,6 +170,11 @@ function CampaignsInner() {
                     const existing = byTemplate[entry.id];
                     const available = entry.status === "available";
                     const activeCampaign = available && !!existing;
+                    const summary = existing
+                      ? stepsByCampaign[existing.id]
+                        ? summarize(now, existing, stepsByCampaign[existing.id])
+                        : null
+                      : null;
                     const href = !available
                       ? undefined
                       : existing
@@ -151,26 +208,24 @@ function CampaignsInner() {
                             >
                               {initialsOf(entry.title)}
                             </div>
-                            <div className="flex items-center gap-1.5">
-                              {activeCampaign && (
-                                <span className="w-[7px] h-[7px] rounded-full bg-lime shrink-0 animate-pulse" />
-                              )}
-                              <h3 className="text-[17px] font-semibold leading-snug">
-                                {entry.title}
-                              </h3>
-                            </div>
+                            <h3 className="text-[17px] font-semibold leading-snug">
+                              {entry.title}
+                            </h3>
                           </div>
                           {!available && (
                             <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-faint border border-line rounded-full px-2 py-0.5">
                               Soon
                             </span>
                           )}
+                          {activeCampaign && statusPill(summary?.status ?? "loading")}
                         </div>
                         <p className="text-[13.5px] text-muted leading-snug flex-grow">
                           {entry.description}
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="font-mono text-[11px] text-faint">{entry.length}</span>
+                          <span className="font-mono text-[11px] text-faint">
+                            {summary && summary.total > 0 ? `${summary.written}/${summary.total} written` : entry.length}
+                          </span>
                           {available && (
                             <span className="text-[12px] font-semibold text-clay">
                               {existing ? "Continue →" : "Start →"}
