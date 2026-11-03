@@ -80,50 +80,86 @@ STEP 2. Find the three things that decide this offer, before you write:
 (c) the buyer's biggest doubt (use "Why people say no" if given).
 Let these shape every option below. Write them nowhere else.
 
-STEP 3. For each of the 8 levers, write 5 options for THIS offer:
-- dream: the headline result. Format: WHO + SPECIFIC RESULT + TIMEFRAME.
-- proof: the kind of evidence that kills their biggest doubt.
-- speed: the first visible win, and how fast it lands.
-- effort: what the seller takes off the buyer's plate (name the thing).
-- guarantee: a risk reversal aimed at their biggest doubt. Give it a
-  short name when it helps ("The Live-Or-Free Promise"). It must cost the
-  seller something real.
-- bonus: an extra that removes a step or a fear. Start the line with
+STEP 3. For each of the 8 levers, write 5 options for THIS offer.
+Write about the BUYER'S LIFE, not the seller's product. The buyer wants
+sales, money, time back, a problem gone. They do not want "drafts",
+"briefs", "access", "features" or "reports". Never put the product or
+offer name in a line. Never start a line with the audience.
+
+- dream: the headline result, in the buyer's own words.
+  Formula: [specific result] + [timeframe] (+ [without the usual pain]).
+  Good: "Fill your next webinar in 7 days, without paying for ads."
+  Use a "{n}" only for a real result number the seller must supply.
+- proof: evidence that kills their biggest doubt. Describe the kind of
+  proof, or use "{n}" for a real count or result only they know.
+- speed: the first visible win and when it lands, in time words
+  ("by tomorrow morning", "in your first hour"). Do not use "{n}" for
+  time: pick a believable timeframe the seller can keep.
+- effort: one concrete thing the seller takes off the buyer's plate.
+- guarantee: a plain risk reversal the buyer would actually want. Use
+  one of these shapes: money back if no result in X days; money back if
+  the first thing is not delivered on time; keep the work even if you
+  refund. Name it when it helps. It must be something a real seller could
+  honor.
+- bonus: a small extra that removes a step or a fear. Start the line with
   "Bonus: ". Say what it is and what it saves them.
-- scarcity: a real limit that comes from how the seller works (their own
-  hours, spots, hands-on time). Say WHY it is limited.
-- urgency: a real cost of waiting, tied to the buyer's situation.
-  NEVER a date or a day of the week. The campaign sets the real dates.
+- scarcity: a limit that fits how this seller works. Only offer a limit
+  the seller could really keep (spots per month, onboarding calls per
+  week). Use "{n}" for the number. Do not claim a way of working the
+  seller never said (no "human check", "by hand", "personally").
+- urgency: the real cost of waiting, in the buyer's terms (lost sales,
+  a list going cold, a launch missed). NEVER a date or a day of the
+  week. The campaign sets the real dates.
 
 SPECIFICITY RULES (the whole point)
-1. Every dream, speed and proof line names a person or thing AND holds a
-   number or "{n}". "Get your first campaign live in 24 hours" beats
-   "Get more sales".
+1. Specific means a named result for a named kind of buyer. It does not
+   mean a number everywhere. Use "{n}" only for results, counts of
+   clients, and limits. Never for deliverable counts, hours or days of work.
 2. Banned words and phrases: get more, grow your, boost, unlock,
    supercharge, take your business to the next level, game-changing,
    transform, streamline, maximize, elevate, ready to, start now,
    prepare for, proven system, secret, hack.
-3. Test every line: could a competitor paste it on their page unchanged?
-   If yes, rewrite it until the answer is no.
-4. Use the buyer's words from "What the seller told us" and the proof list.
-5. The 5 options for one lever must be five different ANGLES (different
-   promise, number or mechanism), never five rewordings.
-6. Stack, don't repeat: no two levers may make the same promise.
+3. Never invent how the seller works. Only use methods, tools, people
+   or processes that appear above. If you need a mechanism and none was
+   given, use the plain version of what they already do.
+4. Test every line: could a competitor paste it on their page unchanged?
+   If yes, rewrite it until the answer is no. Then test it again: would
+   a buyer care, or is it about the seller's product? Rewrite if so.
+5. Use the buyer's words from "What the seller told us" and the proof
+   list.
+6. The 5 options for one lever must be five different ANGLES (different
+   promise or mechanism), never five rewordings.
+7. Stack, don't repeat: no two levers may make the same promise.
 
-EXAMPLES
-Weak dream: "Get more sales from the leads you have."
-Strong dream: "Turn your old email list into {n} sales in 14 days." 
+EXAMPLES (a different business, to show the style. Never copy them.)
+Weak dream: "Get more clients for your gym."
+Strong dream: "Fill your empty 6am classes within 30 days, without discounts."
+Weak dream: "Have 12 gym ads ready before launch." (a deliverable)
 Weak guarantee: "Money back if you're not happy."
-Strong guarantee: "The Live-Or-Free Promise: if your first campaign isn't live in 24 hours, you pay nothing."
-Weak bonus: "Bonus: A campaign plan."
-Strong bonus: "Bonus: The 5-email win-back sequence we use on cold lists, so you never stare at a blank page."
+Strong guarantee: "The Full-Class Promise: if your 6am class isn't half full in 30 days, you pay nothing."
+Weak bonus: "Bonus: A gym marketing plan."
+Strong bonus: "Bonus: The 3-text win-back we send to members who stopped coming, so you never chase them by hand."
 Weak urgency: "Start now to get ahead."
-Strong urgency: "Every week your list sits cold, it gets harder to wake up."
+Strong urgency: "Every empty class is rent you pay for nothing."
+
+VOICE (every line follows this)
+- Write like you talk to a friend. 5th grade reading level. Short, plain
+  words. One idea per line. If a word has a simpler version, use it
+  ("use" not "utilize", "help" not "facilitate", "get" not "obtain").
+- Be blunt and concrete, like a sharp founder, not a copywriter. Say the
+  result, the time and the risk. Cut every word that doesn't add one.
+- Frame it as a deal: big result, fast, low effort, low risk. Make the
+  buyer feel stupid to say no, without hype or shouting.
+- Say what they GET, not what you DO. Use "you" and "your".
+- No em dashes. No jargon. No buzzwords. No exclamation marks.
+- Read each line out loud. If it sounds like an ad, rewrite it so it
+  sounds like a person.
+Good: "Fill your next webinar in 7 days. No ad spend."
+Bad: "Leverage our streamlined solution to maximize webinar attendance."
 
 Each option:
 - "title": 2 to 5 words.
-- "line": how it reads on the offer. Under 20 words. 5th grade reading
-  level. Plain, human words. No em dashes. No hype words.
+- "line": how it reads on the offer. Under 16 words. Follow the VOICE rules.
 - "deliver": what the seller must really do to keep this promise. Under
   8 words.
 - "impact": 1 to 12. Honest: vague lines score 1 to 3, specific lines with
