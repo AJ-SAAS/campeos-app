@@ -109,7 +109,7 @@ export default function SettingsPage() {
     }
   }
 
-  if (!ready) return <LoadingScreen />;
+  if (!ready) return <LoadingScreen steps={["Opening your settings"]} />;
 
   // Three ways in: Google (providerData has "google.com"), email+password
   // (providerData has "password"), or an emailed one-time code — that last
