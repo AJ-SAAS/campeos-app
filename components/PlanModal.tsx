@@ -16,12 +16,12 @@ const PLAN_INFO: Record<PlanId, { name: string; price: string; lines: string[] }
   starter: {
     name: "Starter",
     price: "$39",
-    lines: ["3 campaigns a month", "2 offers, 1 person", "Save up to 20 winners"],
+    lines: ["3 campaigns a month", "2 offers, 1 person", "No-Brainer offer improver"],
   },
   pro: {
     name: "Pro",
     price: "$99",
-    lines: ["Unlimited campaigns and offers", "Your team, up to 5 people", "Unlimited winners, priority support"],
+    lines: ["Unlimited campaigns and offers", "No-Brainer offer improver", "Your team of 5, priority support"],
   },
 };
 

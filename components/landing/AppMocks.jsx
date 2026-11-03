@@ -420,6 +420,22 @@ export function OfferMock({ v }) {
           </span>
         ) : 'Save offer'}
       </div>
+      {v.oT && (
+        <div className="cps-pop" style={{ marginTop: '12px', padding: '14px', borderRadius: '14px', background: '#F6F0FE', border: '1px solid #E4D6FA' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: INK }}>Make it a no-brainer</span>
+            <span style={{ fontSize: '13px', fontWeight: 800, color: '#7C3AED' }}>Score 31 to 88</span>
+          </div>
+          {[['Result', 9, '#16A34A'], ['Proof', 8, '#38BDF8'], ['Speed', 6, '#F97316']].map(([n, val, c]) => (
+            <div key={n} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
+              <span style={{ width: '52px', fontSize: '12px', fontWeight: 600, color: MUTED }}>{n}</span>
+              <div style={{ flex: 1, height: '6px', borderRadius: '999px', background: '#EADFFB', overflow: 'hidden' }}>
+                <div style={{ width: `${val * 10}%`, height: '6px', borderRadius: '999px', background: c }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </Window>
   );
 }
