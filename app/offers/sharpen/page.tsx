@@ -50,7 +50,7 @@ import { SharpenLoader } from "@/components/sharpen/SharpenLoader";
 // one). Campaigns already built keep their own copy of the old offer;
 // the saved screen offers to make new versions of them.
 
-type Screen = "loading" | "error" | "start" | "working" | "lever" | "reveal" | "confirm" | "saved";
+type Screen = "loading" | "ask" | "error" | "start" | "working" | "lever" | "reveal" | "confirm" | "saved";
 type Choice = { kind: "opt"; i: number } | { kind: "custom" } | { kind: "none" };
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -97,6 +97,9 @@ function SharpenInner() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedOffer, setSavedOffer] = useState<OfferContext | null>(null);
   const loadToken = useRef(0);
+  // Material gathered once, then reused when the user answers the 3 questions.
+  const ctx = useRef<{ salesPage?: string; proof: string[] }>({ proof: [] });
+  const [answers, setAnswers] = useState({ bestResult: "", different: "", objection: "" });
   const ringRef = useRef<HTMLDivElement>(null);
   // The start screen's bars grow in, one after another, right after it shows.
   const [barsIn, setBarsIn] = useState(false);
@@ -133,6 +136,27 @@ function SharpenInner() {
       // The saved sales page belongs to the offer from onboarding only.
       const p = profile as { name?: string; salesPage?: string } | null;
       const salesPage = p?.salesPage && sameOfferName(p.name ?? "", found.name) ? p.salesPage : undefined;
+      ctx.current = { salesPage, proof };
+      // Their best real result is usually already saved as proof.
+      setAnswers((a) => (a.bestResult ? a : { ...a, bestResult: proof[0] ?? "" }));
+      setScreen("ask");
+    } catch {
+      if (token !== loadToken.current) return;
+      setErrorText("We couldn't load this offer right now. Try again in a moment.");
+      setScreen("error");
+    }
+  }
+
+  // ---------- ask the AI (after the 3 questions) ----------
+  async function writePlan(skip = false) {
+    if (!user || !offer) return;
+    const token = ++loadToken.current;
+    setScreen("loading");
+    setErrorText("");
+    const found = offer;
+    const { salesPage, proof } = ctx.current;
+    const a = skip ? {} : answers;
+    try {
       const res = await authFetch("/api/sharpen-offer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -146,6 +170,7 @@ function SharpenInner() {
           },
           salesPage,
           proof,
+          answers: a,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -341,6 +366,48 @@ function SharpenInner() {
             <Link href="/offers" className="h-11 px-5 rounded-xl border border-line bg-paper font-semibold inline-flex items-center">
               Back to offers
             </Link>
+          </div>
+        </div>
+      )}
+
+      {/* ============ ASK ============ */}
+      {screen === "ask" && offer && (
+        <div className="max-w-xl mx-auto px-5 sm:px-8 py-10 sm:py-14 flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">3 quick questions.</h1>
+            <p className="text-lg text-muted">
+              Your real answers make the offer sharp. Skip any you don&rsquo;t know.
+            </p>
+          </div>
+          <div className={`${CARD} p-5 sm:p-6 flex flex-col gap-5`}>
+            {(
+              [
+                ["bestResult", "What's the best result a client got?", "e.g. Sarah sold 14 spots in 5 days from an old list"],
+                ["different", "What do you do that others don't?", "e.g. We write and schedule it all for you"],
+                ["objection", "Why do people say no?", "e.g. They think it won't work for their small list"],
+              ] as const
+            ).map(([key, label, ph]) => (
+              <label key={key} className="flex flex-col gap-1.5">
+                <span className="text-[15px] font-bold">{label}</span>
+                <textarea
+                  rows={2}
+                  maxLength={600}
+                  value={answers[key]}
+                  onChange={(e) => setAnswers((a) => ({ ...a, [key]: e.target.value }))}
+                  placeholder={ph}
+                  className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-clay/30"
+                />
+              </label>
+            ))}
+          </div>
+          <div className="flex gap-3 items-center flex-wrap">
+            <button onClick={() => writePlan()} className={`inline-flex items-center gap-2.5 h-14 px-7 rounded-2xl ${GRADIENT} text-white text-lg font-bold shadow-lg shadow-clay/30`}>
+              <Sparkle />
+              Make it a no-brainer
+            </button>
+            <button onClick={() => writePlan(true)} className="h-14 px-5 rounded-2xl text-base font-semibold text-muted hover:bg-white/70">
+              Skip
+            </button>
           </div>
         </div>
       )}

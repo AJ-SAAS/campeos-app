@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LEVER_KEYS, SharpenOption, SharpenPlan } from "./types";
+import { demoteGeneric } from "./specificity";
 
 // zod shapes for the sharpener: what the AI must return, and what a saved
 // offer's `sharpened` field may hold when it comes back in a request.
@@ -28,7 +29,7 @@ const needsSchema = z.object({
 
 const optionSchema = z.object({
   title: z.string().min(1).max(80),
-  line: z.string().min(1).max(200),
+  line: z.string().min(1).max(240),
   deliver: z.string().max(140).default(""),
   impact: z.number().min(0).max(30),
   needs: needsSchema.nullable().optional(),
@@ -73,7 +74,7 @@ export function cleanPlan(raw: z.infer<typeof planSchema>): SharpenPlan {
             token: (o.needs.token || "NUMBER").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim() || "NUMBER",
           };
         }
-        return opt;
+        return demoteGeneric(k, opt);
       })
       .filter((o): o is SharpenOption => !!o)
       .slice(0, 5);

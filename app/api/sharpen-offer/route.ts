@@ -19,6 +19,13 @@ const requestSchema = z.object({
   }),
   salesPage: z.string().max(8000).optional(),
   proof: z.array(z.string().max(400)).max(20).optional(),
+  answers: z
+    .object({
+      bestResult: z.string().max(600).optional(),
+      different: z.string().max(600).optional(),
+      objection: z.string().max(600).optional(),
+    })
+    .optional(),
 });
 
 export async function POST(req: NextRequest) {

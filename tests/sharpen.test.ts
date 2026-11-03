@@ -14,6 +14,7 @@ import {
   scoreOf,
 } from "../lib/sharpen/logic";
 import { cleanPlan, planSchema } from "../lib/sharpen/schema";
+import { genericPhrase, hasNumber } from "../lib/sharpen/specificity";
 import { LEVER_KEYS, type SharpenPlan, type SharpenedOffer } from "../lib/sharpen/types";
 import { buildStepCopyPrompt, sharpenedForPrompt, type OfferContext } from "../lib/ai/prompts";
 import { buildSharpenPrompt } from "../lib/ai/sharpenOffer";
@@ -187,4 +188,35 @@ test("a campaign built from a saved, sharpened offer keeps the sharpened picks",
   assert.equal(offerFromAnswers(a).sharpened, sharpened);
   // A typed-in offer never carries old picks.
   assert.equal(offerFromAnswers({ ...a, savedOfferId: null }).sharpened, undefined);
+});
+
+test("generic lines are demoted so specific ones rank first", () => {
+  const raw = planSchema.parse({
+    base,
+    levers: {
+      dream: [
+        { title: "Vague", line: "Get more sales from the leads you have", deliver: "", impact: 12 },
+        { title: "No number", line: "Wake up your old email list", deliver: "", impact: 11 },
+        { title: "Specific", line: "Turn your old list into {n} sales in 14 days", deliver: "", impact: 9, needs: { label: "How many sales?", placeholder: "10", token: "NUMBER" } },
+      ],
+    },
+    names: [],
+  });
+  const p = normalizePlan(cleanPlan(raw));
+  assert.equal(p.levers.dream[0].title, "Specific");
+  assert.ok(genericPhrase("Unlock your growth"));
+  assert.ok(!genericPhrase("Live in 24 hours or you pay nothing"));
+  assert.ok(hasNumber("Live in 24 hours"));
+  assert.ok(!hasNumber("Wake up your list"));
+});
+
+test("the sharpen prompt carries the seller's three answers and the specificity rules", () => {
+  const prompt = buildSharpenPrompt({
+    offer: { name: "X", price: "$99", audience: "coaches", whatTheyGet: "campaigns" },
+    answers: { bestResult: "Sarah sold 14 spots in 5 days", objection: "my list is too small" },
+  });
+  assert.ok(prompt.includes("Sarah sold 14 spots in 5 days"));
+  assert.ok(prompt.includes("my list is too small"));
+  assert.ok(prompt.includes("SPECIFICITY RULES"));
+  assert.ok(prompt.includes("competitor paste"));
 });
