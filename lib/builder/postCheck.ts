@@ -87,7 +87,9 @@ export function checkPost(
   copy: Record<string, string> | undefined | null,
   channel: string,
   /** The offer's own words, so a banned word that IS the offer is allowed. */
-  allow = ""
+  allow = "",
+  /** The campaign's other posts, to catch repeated openings. */
+  others: OtherPost[] = []
 ): CheckRow[] {
   if (!copy) return [];
   const problems = lintCopy(copy, { channel: channel as never }, allow);
@@ -146,6 +148,16 @@ export function checkPost(
     note: dash ? "Swap the dash for a period or a comma." : undefined,
   });
 
+  if (others.length) {
+    const repeat = repeatProblem(copy, others);
+    rows.push({
+      id: "repeat",
+      name: "Different from your other posts",
+      verdict: repeat ? "look" : "good",
+      note: repeat ?? undefined,
+    });
+  }
+
   const blanks = blanksIn(copy);
   rows.push({
     id: "blanks",
@@ -162,10 +174,11 @@ export function needsALook(
   copy: Record<string, string> | undefined | null,
   channel: string,
   allow: string,
-  chief?: CopyChief | null
+  chief?: CopyChief | null,
+  others: OtherPost[] = []
 ): boolean {
   if (!copy) return false;
-  if (checkPost(copy, channel, allow).some((r) => r.verdict === "look")) return true;
+  if (checkPost(copy, channel, allow, others).some((r) => r.verdict === "look")) return true;
   return !!chief && chief.score >= 0 && chief.score < CHIEF_PASS && chief.copyKey === copyKey(copy);
 }
 
@@ -190,4 +203,139 @@ export function skimProblem(body: string): string | null {
   const runOn = sentences(text).find((x) => x.split(/\s+/).length > 30);
   if (runOn) return `One sentence runs over 30 words ("${runOn.slice(0, 40).trim()}..."). Cut it in two.`;
   return null;
+}
+
+// ---- Repeats across the campaign ----
+
+export interface OtherPost {
+  title: string;
+  copy?: Record<string, string> | null;
+}
+
+/** The first real line of a post's body: skips greetings and merge tags. */
+export function openingLine(copy: Record<string, string> | undefined | null): string {
+  if (!copy) return "";
+  const body = copy.body ?? copy.primaryText ?? copy.caption ?? copy.script ?? "";
+  return (
+    body
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .find(
+        (l) =>
+          !/^\[?first name\]?,?$/i.test(l) &&
+          !/^(hey|hi|hello|yo)\b.{0,25}[,!]?$/i.test(l) &&
+          !/^\[IMAGE:/i.test(l)
+      ) ?? ""
+  );
+}
+
+function wordsOf(line: string): string[] {
+  return line
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/[^a-z0-9'\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function sameOpening(a: string, b: string): boolean {
+  const wa = wordsOf(a);
+  const wb = wordsOf(b);
+  if (wa.length < 4 || wb.length < 4) return false;
+  if (wa.slice(0, 5).join(" ") === wb.slice(0, 5).join(" ")) return true;
+  const sa = new Set(wa.filter((w) => w.length >= 3));
+  const sb = new Set(wb.filter((w) => w.length >= 3));
+  if (sa.size < 3 || sb.size < 3) return false;
+  let both = 0;
+  sa.forEach((w) => {
+    if (sb.has(w)) both++;
+  });
+  return both / (sa.size + sb.size - both) >= 0.6;
+}
+
+/**
+ * Why this post repeats another one in the campaign, or null. A reader
+ * who gets several of these in a row notices the same opening, or the
+ * same subject line, at once: that's when copy reads as a template.
+ * Repeating the offer's facts (the price, the deadline) is fine and not
+ * flagged.
+ */
+export function repeatProblem(copy: Record<string, string> | undefined | null, others: OtherPost[]): string | null {
+  if (!copy) return null;
+  const head = (copy.headline ?? "").trim().toLowerCase();
+  const open = openingLine(copy);
+  for (const o of others) {
+    if (!o.copy) continue;
+    if (head.length > 3 && head === (o.copy.headline ?? "").trim().toLowerCase()) {
+      return `Same headline as "${o.title}". Give this one its own.`;
+    }
+    if (open && sameOpening(open, openingLine(o.copy))) {
+      return `The opening is close to "${o.title}". Try a different first line.`;
+    }
+  }
+  return null;
+}
+
+// ---- "Fix it": what to ask Eos for each check ----
+
+/** The one change to ask Eos for, for a row that needs a look. */
+export function fixFor(row: CheckRow): string | null {
+  if (row.verdict !== "look") return null;
+  switch (row.id) {
+    case "voice": {
+      const words = (row.note ?? "").match(/"[^"]+"/g)?.join(", ");
+      return `Swap ${words ?? "the AI-sounding words"} for plain words a person would say out loud. Change nothing else.`;
+    }
+    case "opening":
+      return "Rewrite only the opening line so it starts on a real moment or a fact about this reader. Keep the rest.";
+    case "sold":
+      return "Name the offer, or who it's for, in the headline or first line. Change nothing else.";
+    case "skim":
+      return /exclamation/.test(row.note ?? "")
+        ? "Cut the exclamation marks down to one at most. Change nothing else."
+        : "Break the body into short lines of one or two sentences, with a blank line between them. Keep the same words.";
+    case "length":
+      return `Make it shorter so it fits. ${row.note ?? ""}`.trim();
+    case "dashes":
+      return "Replace every long dash with a period or a comma. Change nothing else.";
+    case "repeat":
+      return /headline/.test(row.note ?? "")
+        ? "Write a new headline with a different angle from the other posts. Change nothing else."
+        : "Rewrite only the opening line with a different angle, so it doesn't sound like the other posts.";
+    default:
+      return null;
+  }
+}
+
+// ---- Copying a post out ----
+
+/** One field's text, ready to paste: no [IMAGE: ...] notes, tidy spacing. */
+export function cleanForPaste(text: string): string {
+  return text
+    .split("\n")
+    .filter((l) => !/^\s*\[IMAGE:[^\]]*\]\s*$/i.test(l))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** A whole post as plain text, the way you'd paste it into your email tool. */
+export function postAsText(
+  copy: Record<string, string> | undefined | null,
+  fields: { key: string; label: string }[],
+  channel: string
+): string {
+  if (!copy) return "";
+  return fields
+    .map((f) => {
+      const v = cleanForPaste(copy[f.key] ?? "");
+      if (!v) return "";
+      if (channel === "email" && f.key === "headline") return `Subject: ${v}`;
+      if (channel === "email" && f.key === "body") return v;
+      if (fields.length === 1) return v;
+      return `${f.label}:\n${v}`;
+    })
+    .filter(Boolean)
+    .join("\n\n");
 }

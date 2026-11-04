@@ -13,7 +13,7 @@ import { burstConfetti } from "@/lib/confetti";
 import { Mascot } from "@/components/mascot/Mascot";
 import { AGENT_NAME } from "@/lib/brand";
 import { EDITOR_OPEN_EVENT, OPEN_EOS_EVENT } from "@/components/agent/events";
-import { blanksIn, checkPost, copyKey, liveLines, needsALook, CHIEF_PASS, type CheckRow, type CopyChief } from "@/lib/builder/postCheck";
+import { blanksIn, checkPost, cleanForPaste, copyKey, fixFor, liveLines, needsALook, postAsText, CHIEF_PASS, type CheckRow, type CopyChief, type OtherPost } from "@/lib/builder/postCheck";
 import type { LineWhy } from "@/lib/frameworks/lineMoves";
 
 /** Where an "Ask Campeos" request for one post stands, so the editor can
@@ -119,6 +119,15 @@ interface StepEditorProps {
   /** The offer's own words (name, audience, what they get), so a check
    * never flags a word that is part of the offer itself. */
   offerWords?: string;
+  /** "Check again": the copy chief re-scores this post. Left out when
+   * nobody is signed in. */
+  onRecheck?: () => void;
+  rechecking?: boolean;
+  /** Posts marked as sent, and the toggle. */
+  sent?: Record<string, boolean>;
+  onToggleSent?: (templateStepId: string) => void;
+  /** Moves this post to a new send time. */
+  onChangeTime?: (when: Date) => void;
 }
 
 const LANE_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
@@ -176,7 +185,26 @@ export function StepEditor({
   fromName,
   checks = {},
   offerWords = "",
+  onRecheck,
+  rechecking = false,
+  sent = {},
+  onToggleSent,
+  onChangeTime,
 }: StepEditorProps) {
+  // The phone's slide-up timeline, and the send-time picker.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
+  // "Copied" feedback on the copy buttons, by what was copied.
+  const [copiedWhat, setCopiedWhat] = useState<string | null>(null);
+  async function copyText(what: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedWhat(what);
+      setTimeout(() => setCopiedWhat((w) => (w === what ? null : w)), 1800);
+    } catch {
+      setCopiedWhat("blocked");
+    }
+  }
   // Bumped on "Ask Eos" so the mascot hops.
   const [eosHop, setEosHop] = useState(0);
   // Right-hand panel: the live checks, or why this post exists.
@@ -232,6 +260,8 @@ export function StepEditor({
   useEffect(() => {
     setInstruction("");
     setWinnerError(null);
+    setEditingTime(false);
+    setSheetOpen(false);
   }, [step?.templateStepId]);
 
   // Which way we just navigated (Prev/Next, arrow key, or swipe) — read
@@ -375,8 +405,12 @@ export function StepEditor({
 
   // The whole campaign, for the left timeline and the "ready" count.
   const onList = allSteps.filter((s) => (isOn ? isOn(s) : true));
+  const written: (OtherPost & { id: string })[] = onList.filter((s) => s.copy).map((s) => ({ id: s.templateStepId, title: s.title, copy: s.copy }));
+  const othersOf = (id: string) => written.filter((o) => o.id !== id);
   const statusOf = (s: UIStep) =>
-    stepStatus(s, isOn, lockedIds, needsALook(s.copy, s.channel, offerWords, checks[s.templateStepId]));
+    stepStatus(s, isOn, lockedIds, needsALook(s.copy, s.channel, offerWords, checks[s.templateStepId], othersOf(s.templateStepId)));
+  const sentCount = onList.filter((s) => sent[s.templateStepId]).length;
+  const isSent = !!sent[step.templateStepId];
   const onStatuses = onList.map(statusOf);
   const readyCount = onStatuses.filter((x) => x === "ready").length;
   const lookCount = onStatuses.filter((x) => x === "look").length;
@@ -395,15 +429,20 @@ export function StepEditor({
     return (
       <div
         key={flash && ask?.state === "done" ? `${field.key}-${ask.nonce}` : field.key}
-        className={`rounded-xl transition-opacity ${asking ? "opacity-50 motion-safe:animate-pulse" : ""} ${flash ? "cps-field-changed" : ""} ${
+        className={`group rounded-xl transition-opacity ${asking ? "opacity-50 motion-safe:animate-pulse" : ""} ${flash ? "cps-field-changed" : ""} ${
           asRow ? "flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4" : "flex flex-col gap-1.5"
         }`}
       >
         <div className={`flex items-center justify-between gap-3 ${asRow ? "sm:w-[86px] sm:shrink-0" : ""}`}>
           <span className="text-[13px] text-muted">{label}</span>
-          {!asRow && onToggleWinner && isWinnableField(field.key) && value.trim() && winnerFor(field, value)}
+          {!asRow && value.trim() && (
+            <span className="flex items-center gap-1.5">
+              {onToggleWinner && isWinnableField(field.key) && winnerFor(field, value)}
+              {copyFieldButton(field.key, label, value)}
+            </span>
+          )}
         </div>
-        <div className="flex-grow min-w-0 flex items-start gap-2">
+        <div className="flex-grow min-w-0 flex flex-wrap sm:flex-nowrap items-start gap-2">
           {field.kind === "short" ? (
             <input
               ref={(el) => {
@@ -417,7 +456,7 @@ export function StepEditor({
               // Inline style: the site-wide :focus-visible outline would
               // otherwise win over a Tailwind class (see globals.css).
               style={{ outline: "none" }}
-              className={`w-full -mx-2 truncate rounded-md border-none bg-transparent px-2 py-1 text-slate placeholder:font-normal placeholder:text-faint ${
+              className={`w-full min-w-0 basis-full sm:basis-auto sm:flex-1 -mx-2 truncate rounded-md border-none bg-transparent px-2 py-1 text-slate placeholder:font-normal placeholder:text-faint ${
                 asRow && field.key === "headline" ? "text-[18px] font-semibold" : asRow ? "text-[15px]" : "text-[16px] font-semibold"
               }`}
             />
@@ -433,17 +472,41 @@ export function StepEditor({
               className="w-full -mx-2 resize-none rounded-md border-none bg-transparent px-2 py-1 text-[17px] leading-[1.65] text-slate placeholder:text-faint"
             />
           )}
-          {asRow && onToggleWinner && isWinnableField(field.key) && value.trim() && winnerFor(field, value)}
+          {asRow && value.trim() && (
+            <span className="shrink-0 flex items-center gap-1.5 sm:self-center">
+              {onToggleWinner && isWinnableField(field.key) && winnerFor(field, value)}
+              {copyFieldButton(field.key, label, value)}
+            </span>
+          )}
         </div>
         {field.key === "visual" && !isEmail && slots[0] && <div className="mt-2">{slotEl(slots[0].id, "")}</div>}
       </div>
     );
   }
 
+  // A small "Copy" for one field, shown on hover (always on touch screens).
+  function copyFieldButton(key: string, label: string, value: string) {
+    const done = copiedWhat === key;
+    return (
+      <button
+        type="button"
+        onClick={() => copyText(key, cleanForPaste(value))}
+        aria-label={`Copy the ${label.toLowerCase()}`}
+        className={`shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-semibold border border-line text-muted hover:text-slate transition-opacity ${
+          done ? "opacity-100 text-[#166534] border-[#BBF0D2]" : "sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+        }`}
+      >
+        {done ? "Copied" : "Copy"}
+      </button>
+    );
+  }
+
   function winnerFor(field: { key: string; label: string }, value: string) {
+    const saved = !!isWinner?.(value);
     return (
       <WinnerButton
-        saved={!!isWinner?.(value)}
+        hoverOnly={!saved}
+        saved={saved}
         busy={winnerBusy === field.key}
         blocked={sharedNeedsInput({ [field.key]: value })}
         onClick={async (button) => {
@@ -464,12 +527,88 @@ export function StepEditor({
     );
   }
 
+  // The timeline's posts by day: "open" is the full list, "mini" the slim
+  // strip where only the open post keeps its colors.
+  function renderDays(mode: "open" | "mini", onPick: (id: string) => void) {
+    return days.map((day) => (
+              <div key={day.key} className={`flex flex-col ${mode === "open" ? "gap-1" : "gap-1.5 items-center"}`}>
+                {mode === "open" ? (
+                  <div className="flex items-baseline gap-2 px-1 pt-1">
+                    <span className="text-[13px] font-bold">{day.label}</span>
+                    <span className="font-mono text-[12px] text-muted">{day.date}</span>
+                  </div>
+                ) : (
+                  <span className="mt-2 font-mono text-[11px] font-medium text-muted">{day.short}</span>
+                )}
+                {day.steps.map((s) => {
+                  const current = s.templateStepId === step!.templateStepId;
+                  const status = statusOf(s);
+                  const badge = CHANNEL_BADGE[s.channel] ?? CHANNEL_BADGE.ad;
+                  const grey = mode === "mini" && !current;
+                  return mode === "open" ? (
+                    <button
+                      key={s.templateStepId}
+                      onClick={() => onPick(s.templateStepId)}
+                      aria-current={current ? "true" : undefined}
+                      className={`w-full min-h-[48px] flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left border ${
+                        current ? "bg-paper border-clay shadow-[0_8px_24px_-16px_rgba(124,58,237,.6)]" : "border-transparent hover:bg-paper"
+                      } ${status === "off" ? "opacity-50" : ""}`}
+                    >
+                      <span className="shrink-0 w-[30px] h-[30px] rounded-[9px] inline-flex items-center justify-center font-mono text-[12px] font-medium" style={{ background: badge.bg, color: badge.fg }} aria-hidden="true">
+                        {badge.letter}
+                      </span>
+                      <span className="flex-grow min-w-0 flex flex-col">
+                        <span className="text-[14px] font-medium truncate">{s.title}</span>
+                        <span className="text-[12px] text-muted">
+                          {s.scheduledAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · {sent[s.templateStepId] ? "Sent" : STATUS_LABEL[status]}
+                        </span>
+                      </span>
+                      {sent[s.templateStepId] ? <SentTick /> : <StatusDot status={status} />}
+                    </button>
+                  ) : (
+                    <button
+                      key={s.templateStepId}
+                      onClick={() => onPick(s.templateStepId)}
+                      aria-current={current ? "true" : undefined}
+                      aria-label={`${s.title}, ${STATUS_LABEL[status]}`}
+                      title={s.title}
+                      className={`relative w-11 h-11 rounded-xl inline-flex items-center justify-center border ${current ? "bg-paper border-clay" : "border-transparent hover:bg-paper"}`}
+                    >
+                      <span
+                        className="w-[30px] h-[30px] rounded-[9px] inline-flex items-center justify-center font-mono text-[12px] font-medium"
+                        style={grey ? { background: "#ECEEEA", color: "#767C76" } : { background: badge.bg, color: badge.fg }}
+                        aria-hidden="true"
+                      >
+                        {badge.letter}
+                      </span>
+                      <span className="absolute right-0.5 top-0.5">
+                        {sent[s.templateStepId] && !grey ? <SentTick small /> : <StatusDot status={status} grey={grey} small />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ));
+  }
+
   const why = (
     <SidePanel
       tab={hasCopy ? panelTab : "why"}
       onTab={setPanelTab}
       hasCopy={hasCopy}
-      check={<CheckPanel copy={step.copy} channel={step.channel} allow={offerWords} chief={checks[step.templateStepId]} />}
+      check={
+        <CheckPanel
+          copy={step.copy}
+          channel={step.channel}
+          allow={offerWords}
+          chief={checks[step.templateStepId]}
+          others={othersOf(step.templateStepId)}
+          onFix={onRequestVariation}
+          fixDisabled={variationPending}
+          onRecheck={onRecheck}
+          rechecking={rechecking}
+        />
+      }
       why={<WhyThisPost step={step} lines={liveLines(step.copy, checks[step.templateStepId])} onShow={findLine} />}
     />
   );
@@ -486,7 +625,7 @@ export function StepEditor({
       >
         {/* Top bar: which post, is it saved, how much of the campaign is ready */}
         <header className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 sm:px-6 py-3 bg-paper border-b border-line">
-          <div className="flex items-center gap-2.5 flex-[1_1_300px] min-w-0">
+          <div className="flex items-center gap-2.5 flex-[1_1_auto] sm:flex-[1_1_300px] min-w-0">
             <button
               aria-label="Back to the campaign"
               onClick={onClose}
@@ -497,15 +636,58 @@ export function StepEditor({
             <span className="shrink-0 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-full text-[13px] font-semibold" style={{ background: lane.bg, color: lane.fg }}>
               {lane.label}
             </span>
-            <span className="text-[14px] text-muted truncate">
-              Post {stepNumber} of {totalSteps} ·{" "}
-              {step.scheduledAt.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+            {/* Phones: the timeline slides up from here */}
+            <button
+              onClick={() => setSheetOpen(true)}
+              className="lg:hidden shrink-0 h-9 px-3 rounded-full border border-line text-[13px] font-semibold inline-flex items-center gap-1.5"
+              aria-label="Show all posts"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
+              {stepNumber}/{totalSteps}
+            </button>
+            <span className="hidden lg:inline text-[14px] text-muted whitespace-nowrap">
+              Post {stepNumber} of {totalSteps}
             </span>
+            {editingTime && onChangeTime ? (
+              <input
+                type="datetime-local"
+                autoFocus
+                aria-label="Send time"
+                defaultValue={toLocalInput(step.scheduledAt)}
+                onChange={(e) => {
+                  if (e.target.value) onChangeTime(new Date(e.target.value));
+                }}
+                onBlur={() => setEditingTime(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === "Escape") {
+                    e.stopPropagation();
+                    setEditingTime(false);
+                  }
+                }}
+                style={{ outline: "none" }}
+                className="h-9 px-2 rounded-lg border border-[#C9CEC7] bg-paper text-[14px]"
+              />
+            ) : (
+              <button
+                onClick={() => onChangeTime && setEditingTime(true)}
+                disabled={!onChangeTime}
+                title={onChangeTime ? "Change the send time" : undefined}
+                className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 h-9 px-2.5 -mx-1 rounded-lg text-[14px] text-muted hover:bg-ivory hover:text-slate disabled:hover:bg-transparent"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                {step.scheduledAt.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+              </button>
+            )}
             <SaveBadge draft={draft} saveStatus={saveStatus} />
           </div>
 
           {onList.length > 0 && (
-            <div className="flex items-center gap-3 h-10 px-4 rounded-full bg-ivory border border-line" title="Ready means written, passed every check, and no blanks left to fill.">
+            <div className="order-last sm:order-none w-full sm:w-auto flex items-center gap-3 h-10 px-4 rounded-full bg-ivory border border-line" title="Ready means written, passed every check, and no blanks left to fill.">
               <div className="w-[96px] h-1.5 rounded-full bg-line overflow-hidden">
                 <div className="h-full rounded-full bg-[#15803D] transition-[width] duration-500" style={{ width: `${readyPct}%` }} />
               </div>
@@ -514,11 +696,12 @@ export function StepEditor({
               </span>
               {lookCount > 0 && <span className="hidden sm:inline text-[14px] font-medium text-warnFg whitespace-nowrap">{lookCount} to check</span>}
               {fillCount > 0 && <span className="hidden sm:inline text-[14px] font-medium text-[#8A4B00] whitespace-nowrap">{fillCount} to fill</span>}
-              {unwritten > 0 && <span className="hidden md:inline text-[14px] text-muted whitespace-nowrap">{unwritten} not written</span>}
+              {unwritten > 0 && <span className="hidden 2xl:inline text-[14px] text-muted whitespace-nowrap">{unwritten} not written</span>}
+              {sentCount > 0 && <span className="hidden xl:inline text-[14px] text-[#166534] whitespace-nowrap">{sentCount} sent</span>}
             </div>
           )}
 
-          <div className="flex items-center gap-2 flex-[1_1_300px] justify-end">
+          <div className="flex items-center gap-2 flex-[0_0_auto] sm:flex-[1_1_300px] justify-end">
             {isCustom && onRemove && (
               <button
                 onClick={() => {
@@ -533,7 +716,7 @@ export function StepEditor({
               aria-label="Previous post"
               onClick={onPrev}
               disabled={!onPrev}
-              className="w-10 h-10 rounded-full border border-line bg-paper flex items-center justify-center text-slate disabled:opacity-35"
+              className="hidden sm:flex w-10 h-10 rounded-full border border-line bg-paper items-center justify-center text-slate disabled:opacity-35"
             >
               <BackIcon />
             </button>
@@ -541,7 +724,7 @@ export function StepEditor({
               aria-label="Next post"
               onClick={onNext}
               disabled={!onNext}
-              className="w-10 h-10 rounded-full border border-line bg-paper flex items-center justify-center text-slate disabled:opacity-35"
+              className="hidden sm:flex w-10 h-10 rounded-full border border-line bg-paper items-center justify-center text-slate disabled:opacity-35"
             >
               <BackIcon flip />
             </button>
@@ -559,6 +742,27 @@ export function StepEditor({
             </button>
           </div>
         </header>
+
+        {/* Phones: the whole timeline slides up from the bottom */}
+        {sheetOpen && (
+          <div className="lg:hidden fixed inset-0 z-[55] flex flex-col justify-end">
+            <button aria-label="Close the list" onClick={() => setSheetOpen(false)} className="absolute inset-0 bg-[#0F0C14]/40" />
+            <div role="dialog" aria-label="All posts" className="relative max-h-[75dvh] overflow-y-auto bg-ivory rounded-t-[24px] px-4 pt-3 pb-6 flex flex-col gap-4 animate-step-in">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold tracking-wider text-muted">
+                  TIMELINE <span className="font-mono font-normal tracking-normal ml-1">{allSteps.length} posts</span>
+                </span>
+                <button onClick={() => setSheetOpen(false)} aria-label="Close the list" className="w-10 h-10 rounded-full bg-paper border border-line flex items-center justify-center">
+                  <CloseIcon />
+                </button>
+              </div>
+              {renderDays("open", (id) => {
+                setSheetOpen(false);
+                onSelectStep?.(id);
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="flex-grow min-h-0 flex">
           {/* Left: the campaign timeline. Collapses to a slim strip so you
@@ -588,65 +792,7 @@ export function StepEditor({
               </button>
             </div>
 
-            {days.map((day) => (
-              <div key={day.key} className={`flex flex-col ${railOpen ? "gap-1" : "gap-1.5 items-center"}`}>
-                {railOpen ? (
-                  <div className="flex items-baseline gap-2 px-1 pt-1">
-                    <span className="text-[13px] font-bold">{day.label}</span>
-                    <span className="font-mono text-[12px] text-muted">{day.date}</span>
-                  </div>
-                ) : (
-                  <span className="mt-2 font-mono text-[11px] font-medium text-muted">{day.short}</span>
-                )}
-                {day.steps.map((s) => {
-                  const current = s.templateStepId === step.templateStepId;
-                  const status = statusOf(s);
-                  const badge = CHANNEL_BADGE[s.channel] ?? CHANNEL_BADGE.ad;
-                  const grey = !railOpen && !current;
-                  return railOpen ? (
-                    <button
-                      key={s.templateStepId}
-                      onClick={() => onSelectStep?.(s.templateStepId)}
-                      aria-current={current ? "true" : undefined}
-                      className={`w-full min-h-[48px] flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left border ${
-                        current ? "bg-paper border-clay shadow-[0_8px_24px_-16px_rgba(124,58,237,.6)]" : "border-transparent hover:bg-paper"
-                      } ${status === "off" ? "opacity-50" : ""}`}
-                    >
-                      <span className="shrink-0 w-[30px] h-[30px] rounded-[9px] inline-flex items-center justify-center font-mono text-[12px] font-medium" style={{ background: badge.bg, color: badge.fg }} aria-hidden="true">
-                        {badge.letter}
-                      </span>
-                      <span className="flex-grow min-w-0 flex flex-col">
-                        <span className="text-[14px] font-medium truncate">{s.title}</span>
-                        <span className="text-[12px] text-muted">
-                          {s.scheduledAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · {STATUS_LABEL[status]}
-                        </span>
-                      </span>
-                      <StatusDot status={status} />
-                    </button>
-                  ) : (
-                    <button
-                      key={s.templateStepId}
-                      onClick={() => onSelectStep?.(s.templateStepId)}
-                      aria-current={current ? "true" : undefined}
-                      aria-label={`${s.title}, ${STATUS_LABEL[status]}`}
-                      title={s.title}
-                      className={`relative w-11 h-11 rounded-xl inline-flex items-center justify-center border ${current ? "bg-paper border-clay" : "border-transparent hover:bg-paper"}`}
-                    >
-                      <span
-                        className="w-[30px] h-[30px] rounded-[9px] inline-flex items-center justify-center font-mono text-[12px] font-medium"
-                        style={grey ? { background: "#ECEEEA", color: "#767C76" } : { background: badge.bg, color: badge.fg }}
-                        aria-hidden="true"
-                      >
-                        {badge.letter}
-                      </span>
-                      <span className="absolute right-0.5 top-0.5">
-                        <StatusDot status={status} grey={grey} small />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+            {renderDays(railOpen ? "open" : "mini", (id) => onSelectStep?.(id))}
           </nav>
 
           {/* Middle: the post itself, shown the way it will go out */}
@@ -668,6 +814,40 @@ export function StepEditor({
                   )}
                   {step.angle && <span className="text-[14px] text-muted">Play: <b className="font-semibold text-slate">{step.angle}</b></span>}
                 </div>
+
+                {/* Copy it out, and tick it off once it's gone out */}
+                {hasCopy && (
+                  <div className="flex flex-wrap items-center gap-2 -mt-1">
+                    <button
+                      onClick={() => copyText("post", postAsText(step.copy, step.fields, step.channel))}
+                      className="h-10 px-4 rounded-full bg-slate text-white text-[14px] font-semibold inline-flex items-center gap-2 hover:bg-black"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="9" y="9" width="11" height="11" rx="2" />
+                        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                      </svg>
+                      {copiedWhat === "post" ? "Copied" : `Copy ${POST_NOUN[step.channel] ?? "post"}`}
+                    </button>
+                    {onToggleSent && (
+                      <button
+                        onClick={() => onToggleSent(step.templateStepId)}
+                        aria-pressed={isSent}
+                        className={`h-10 px-4 rounded-full text-[14px] font-semibold inline-flex items-center gap-2 border ${
+                          isSent ? "bg-[#E8F5EC] border-[#BBF0D2] text-[#166534]" : "bg-paper border-line text-slate hover:bg-white"
+                        }`}
+                      >
+                        {isSent ? <SentTick /> : <span aria-hidden="true" className="w-4 h-4 rounded-full border-2 border-[#B9BEB7]" />}
+                        {isSent ? "Sent" : "Mark as sent"}
+                      </button>
+                    )}
+                    {blanks.length > 0 && (
+                      <span className="text-[13px] font-medium text-[#8A4B00]">
+                        {blanks.length} blank{blanks.length === 1 ? "" : "s"} still to fill
+                      </span>
+                    )}
+                    {copiedWhat === "blocked" && <span className="text-[13px] text-dangerFg">Your browser blocked copying. Select the text and copy it by hand.</span>}
+                  </div>
+                )}
                 {isCustom && onRemove && (
                   <button
                     onClick={() => {
@@ -862,7 +1042,10 @@ function WinnerButton({
   busy,
   blocked,
   onClick,
+  hoverOnly = false,
 }: {
+  /** Shown only while the field is hovered (desktop), to keep the post clean. */
+  hoverOnly?: boolean;
   saved: boolean;
   busy: boolean;
   blocked: boolean;
@@ -882,7 +1065,9 @@ function WinnerButton({
             ? "Saved in Best performers. Click to remove."
             : "Save this to Best performers so Campeos can learn from it."
       }
-      className={`shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 ${
+      className={`shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-semibold border transition-[color,opacity] ${hoverOnly ? "disabled:text-faint" : "disabled:opacity-50"} ${
+        hoverOnly && !busy ? "sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100" : ""
+      } ${
         saved
           ? "border-transparent bg-[#FDF3D6] text-[#8A5A00]"
           : "border-line text-muted hover:text-slate hover:border-faint"
@@ -1174,7 +1359,9 @@ function startOfDay(d: Date): number {
 function groupByDay(steps: UIStep[], eventDate: Date) {
   const groups: { key: string; label: string; short: string; date: string; steps: UIStep[] }[] = [];
   const launch = startOfDay(eventDate);
-  for (const s of steps) {
+  // In time order, so a post moved to another day shows under that day.
+  const ordered = steps.map((s, i) => ({ s, i })).sort((a, b) => a.s.scheduledAt.getTime() - b.s.scheduledAt.getTime() || a.i - b.i).map((x) => x.s);
+  for (const s of ordered) {
     const day = startOfDay(s.scheduledAt);
     const key = String(day);
     let g = groups.find((x) => x.key === key);
@@ -1256,13 +1443,12 @@ function WhyThisPost({ step, lines = [], onShow }: { step: UIStep; lines?: LineW
           ))}
         </div>
       )}
-      {step.phaseName && (
-        <div className="flex flex-col gap-1">
-          <span className="text-[16px] font-bold">{step.phaseName} phase</span>
-          {step.phaseObjective && <p className="text-[14px] leading-relaxed text-muted">{step.phaseObjective}</p>}
-        </div>
-      )}
       {step.purpose && <p className="text-[15px] leading-relaxed text-slate">{step.purpose}</p>}
+      {step.phaseName && (
+        <p className="text-[13px] leading-relaxed text-muted">
+          <b className="font-semibold text-slate">{step.phaseName} phase.</b> {step.phaseObjective}
+        </p>
+      )}
       {step.goals.length > 0 && (
         <ul className="flex flex-col gap-2">
           {step.goals.map((g, i) => (
@@ -1345,13 +1531,25 @@ function CheckPanel({
   channel,
   allow,
   chief,
+  others = [],
+  onFix,
+  fixDisabled = false,
+  onRecheck,
+  rechecking = false,
 }: {
   copy: Record<string, string> | undefined;
   channel: string;
   allow: string;
   chief?: CopyChief;
+  others?: OtherPost[];
+  /** Asks Eos for one change (same as the Ask box). */
+  onFix?: (instruction: string) => void;
+  fixDisabled?: boolean;
+  /** Re-scores the post with the copy chief. */
+  onRecheck?: () => void;
+  rechecking?: boolean;
 }) {
-  const rows = checkPost(copy, channel, allow);
+  const rows = checkPost(copy, channel, allow, others);
   const hasScore = !!chief && chief.score >= 0;
   const fresh = hasScore && chief!.copyKey === copyKey(copy);
   const passed = hasScore && chief!.score >= CHIEF_PASS;
@@ -1393,11 +1591,36 @@ function CheckPanel({
         </div>
       )}
       {fresh && !passed && chief!.problems.length > 0 && (
-        <ul className="flex flex-col gap-1.5 p-3.5 rounded-xl bg-warnBg/60 text-[13px] leading-snug text-warnFg">
-          {chief!.problems.slice(0, 4).map((p, i) => (
-            <li key={i}>{p}</li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-warnBg/60">
+          <ul className="flex flex-col gap-1.5 text-[13px] leading-snug text-warnFg">
+            {chief!.problems.slice(0, 4).map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+          {onFix && (
+            <button
+              onClick={() => onFix(`Fix what the copy chief said, and keep everything else: ${chief!.problems.slice(0, 4).join(" ")}`)}
+              disabled={fixDisabled}
+              className="self-start h-8 px-3.5 rounded-full bg-slate text-white text-[12px] font-semibold disabled:opacity-50 disabled:cursor-wait"
+            >
+              Fix these
+            </button>
+          )}
+        </div>
+      )}
+      {onRecheck && (!hasScore || !fresh) && (
+        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-ivory border border-line">
+          <span className="flex-grow text-[13px] leading-snug text-muted">
+            {hasScore ? "Edited since the last score. Get a fresh one." : "No copy chief score for this post yet."}
+          </span>
+          <button
+            onClick={onRecheck}
+            disabled={rechecking}
+            className="shrink-0 h-9 px-3.5 rounded-full bg-slate text-white text-[13px] font-semibold disabled:opacity-60 disabled:cursor-wait"
+          >
+            {rechecking ? "Checking..." : hasScore ? "Check again" : "Get a score"}
+          </button>
+        </div>
       )}
       <div className="flex flex-col gap-2">
         {rows.map((r) => (
@@ -1409,6 +1632,15 @@ function CheckPanel({
               </span>
             </div>
             {r.note && <span className="text-[13px] leading-snug text-muted">{r.note}</span>}
+            {onFix && fixFor(r) && (
+              <button
+                onClick={() => onFix(fixFor(r)!)}
+                disabled={fixDisabled}
+                className="self-start mt-1 h-8 px-3.5 rounded-full bg-slate text-white text-[12px] font-semibold disabled:opacity-50 disabled:cursor-wait"
+              >
+                Fix it
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -1418,3 +1650,30 @@ function CheckPanel({
     </div>
   );
 }
+
+/** A green tick for a post marked as sent. */
+function SentTick({ small = false }: { small?: boolean }) {
+  const size = small ? 14 : 16;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+      <circle cx="12" cy="12" r="11" fill="#15803D" stroke="#F6F7F5" strokeWidth={small ? 2 : 0} />
+      <path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A date as a datetime-local input value, in the viewer's own time zone. */
+function toLocalInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** What "Copy ..." calls each kind of post. */
+const POST_NOUN: Record<string, string> = {
+  email: "email",
+  sms: "text",
+  ad: "ad",
+  social: "post",
+  video: "script",
+  store: "listing",
+};

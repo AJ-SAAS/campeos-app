@@ -70,3 +70,16 @@ test("a wall of text is not easy to skim", async () => {
     "Stock up before Monday: [LINK]";
   assert.match(skimProblem(longBlock) ?? "", /runs long/);
 });
+
+test("repeats: same opening or headline in another post gets flagged", async () => {
+  const { repeatProblem, fixFor, postAsText } = await import("../lib/builder/postCheck");
+  const other = { title: "Email 1", copy: { headline: "Something new", body: "[FIRST NAME],\n\nIt's 7:14 and the bag is down to the last scoop again.\n\nMore." } };
+  assert.match(repeatProblem(clean, [other]) ?? "", /Email 1/);
+  assert.equal(repeatProblem(clean, [{ title: "Text", copy: { body: "Black Friday is on. 40% off till Monday." } }]), null);
+  assert.match(repeatProblem(clean, [{ title: "Ad", copy: { headline: clean.headline, body: "x" } }]) ?? "", /Same headline/);
+  const row = checkPost(clean, "email", "", [other]).find((r) => r.id === "repeat");
+  assert.equal(row?.verdict, "look");
+  assert.match(fixFor(row!) ?? "", /opening line/);
+  const text = postAsText({ ...clean, body: "Hi\n\n[IMAGE: beans]\n\nBuy" }, [{ key: "headline", label: "Headline / subject" }, { key: "body", label: "Body" }], "email");
+  assert.equal(text, "Subject: Doors are open (40% off until Monday)\n\nHi\n\nBuy");
+});

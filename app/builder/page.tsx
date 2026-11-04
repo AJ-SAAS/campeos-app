@@ -39,6 +39,9 @@ import {
   saveCampaignSkips,
   saveCampaignOffer,
   saveStepCopy,
+  saveStepCheck,
+  saveStepSent,
+  saveStepTime,
   saveCampaignBrief,
   addCustomStep as saveCustomStepDoc,
   deleteCampaignStep,
@@ -471,10 +474,18 @@ function BuilderInner() {
   // addedSteps (this session).
   const [customTitles, setCustomTitles] = useState<Record<string, string>>({});
 
+  // Send times moved by hand in the post editor, and posts marked as sent.
+  const [timeOverrides, setTimeOverrides] = useState<Record<string, Date>>({});
+  const [sentByStep, setSentByStep] = useState<Record<string, boolean>>({});
+  const [recheckingId, setRecheckingId] = useState<string | null>(null);
+
   const scheduledSteps: ScheduledStep[] = [
     ...(loadedSteps ? loadedSteps.map((s) => ({ ...s, scheduledAt: new Date(s.scheduledAt) })) : freshSteps),
     ...addedSteps,
-  ].map((s) => (customTitles[s.templateStepId] ? { ...s, title: customTitles[s.templateStepId] } : s));
+  ]
+    .map((s) => (customTitles[s.templateStepId] ? { ...s, title: customTitles[s.templateStepId] } : s))
+    // A send time moved by hand in the post editor.
+    .map((s) => (timeOverrides[s.templateStepId] ? { ...s, scheduledAt: timeOverrides[s.templateStepId] } : s));
 
   const [copyByStep, setCopyByStep] = useState<Record<string, Record<string, string>>>({});
   // The copy chief's verdict on each post, from when it was written. Also
@@ -540,15 +551,19 @@ function BuilderInner() {
     const copy: Record<string, Record<string, string>> = {};
     const images: Record<string, Record<string, StepImage>> = {};
     const checks: Record<string, CopyChief> = {};
+    const sent: Record<string, boolean> = {};
     for (const s of loadedSteps) {
       if (s.copy) copy[s.templateStepId] = s.copy;
       if (s.check) checks[s.templateStepId] = s.check;
+      if (s.sentAt) sent[s.templateStepId] = true;
       if (s.images) images[s.templateStepId] = s.images;
     }
     setCopyByStep(copy);
     setImagesByStep(images);
     checksRef.current = checks;
     setCheckByStep(checks);
+    setSentByStep(sent);
+    setTimeOverrides({});
   }, [loadedSteps]);
 
   const [selectedId, setSelectedId] = useState("");
@@ -1066,6 +1081,76 @@ function BuilderInner() {
     } finally {
       setVariationPending(false);
     }
+  }
+
+  // "Check again": the copy chief re-scores the open post after edits.
+  async function recheckStep() {
+    if (!selected || !user || recheckingId) return;
+    const stepId = selected.templateStepId;
+    const copy = copyByStep[stepId] ?? selected.copy;
+    if (!copy) return;
+    setRecheckingId(stepId);
+    try {
+      const allowed = await checkAndIncrementUsage(user.uid, 1);
+      if (!allowed) throw new Error("You've hit today's limit for changes. Try again tomorrow.");
+      const res = await authFetch("/api/generate-step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "check",
+          offer: { ...offer, fromName: signOff },
+          step: {
+            channel: selected.channel,
+            title: selected.title,
+            purpose: selected.purpose,
+            angle: selected.angle,
+            goals: selected.goals,
+            persuasionElements: selected.persuasionElements,
+            phaseName: selected.phaseName,
+            phaseObjective: selected.phaseObjective,
+            scheduledAt: formatForPrompt(selected.scheduledAt),
+            eventAt: keyDatesFor(activeTemplate, eventDate),
+            fields: selected.fields,
+          },
+          copy,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 402) setPlanOpen(true);
+        throw new Error(data.error ?? "That check didn't work. Try again.");
+      }
+      const prev = checksRef.current[stepId];
+      const chief: CopyChief = {
+        score: data.check.score,
+        problems: data.check.problems ?? [],
+        rewritten: false,
+        copyKey: copyKey(copy),
+        // The line notes still apply wherever their words are still there.
+        ...(prev?.lines ? { lines: prev.lines } : {}),
+      };
+      checksRef.current = { ...checksRef.current, [stepId]: chief };
+      setCheckByStep((all) => ({ ...all, [stepId]: chief }));
+      if (campaignId) saveStepCheck(campaignId, stepId, chief).catch(() => {});
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That check didn't work. Try again.");
+    } finally {
+      setRecheckingId(null);
+    }
+  }
+
+  // "Mark as sent" in the post editor.
+  function toggleSent(stepId: string) {
+    const next = !sentByStep[stepId];
+    setSentByStep((all) => ({ ...all, [stepId]: next }));
+    if (campaignId) saveStepSent(campaignId, stepId, next).catch(() => setError("Couldn't save that. Try again."));
+  }
+
+  // A send time changed by hand in the post editor.
+  function changeStepTime(stepId: string, when: Date) {
+    if (Number.isNaN(when.getTime())) return;
+    setTimeOverrides((all) => ({ ...all, [stepId]: when }));
+    if (campaignId) saveStepTime(campaignId, stepId, when).catch(() => setError("Couldn't save the new time. Try again."));
   }
 
   // Puts the post back the way it was before the last "Ask Campeos" change.
@@ -1606,6 +1691,13 @@ function BuilderInner() {
             lockedIds={lockedIds}
             fromName={signOff}
             checks={checkByStep}
+            onRecheck={user ? recheckStep : undefined}
+            rechecking={!!selected && recheckingId === selected.templateStepId}
+            sent={sentByStep}
+            onToggleSent={(id) => toggleSent(id)}
+            onChangeTime={(when) => {
+              if (selected) changeStepTime(selected.templateStepId, when);
+            }}
             offerWords={[offer.name, offer.audience, offer.whatTheyGet].filter(Boolean).join(" ")}
             onSelectStep={(id) => {
               if (id === selectedId) return;

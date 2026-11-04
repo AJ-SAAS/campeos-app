@@ -62,6 +62,8 @@ export interface CampaignStepDoc {
   images?: Record<string, StepImage>;
   /** The copy chief's verdict from when this post was written. */
   check?: CopyChief;
+  /** When the owner marked this post as sent (ISO), or null. */
+  sentAt?: string | null;
 }
 
 /**
@@ -112,6 +114,29 @@ export async function saveStepCopy(
   await setDoc(
     doc(db, "campaigns", campaignId, "steps", templateStepId),
     check ? { copy, check } : { copy },
+    { merge: true }
+  );
+}
+
+/** Saves a new copy chief verdict for one post ("Check again"). */
+export async function saveStepCheck(campaignId: string, templateStepId: string, check: CopyChief): Promise<void> {
+  await setDoc(doc(db, "campaigns", campaignId, "steps", templateStepId), { check }, { merge: true });
+}
+
+/** Marks one post as sent (or not). */
+export async function saveStepSent(campaignId: string, templateStepId: string, sent: boolean): Promise<void> {
+  await setDoc(
+    doc(db, "campaigns", campaignId, "steps", templateStepId),
+    { sentAt: sent ? new Date().toISOString() : null },
+    { merge: true }
+  );
+}
+
+/** Moves one post to a new send time. */
+export async function saveStepTime(campaignId: string, templateStepId: string, scheduledAt: Date): Promise<void> {
+  await setDoc(
+    doc(db, "campaigns", campaignId, "steps", templateStepId),
+    { scheduledAt: scheduledAt.toISOString() },
     { merge: true }
   );
 }

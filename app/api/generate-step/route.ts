@@ -9,6 +9,7 @@ import { templates } from "@/lib/templates";
 import type { StepContext } from "@/lib/ai/prompts";
 import { sharpenedOfferSchema } from "@/lib/sharpen/schema";
 import type { LineWhy } from "@/lib/frameworks/lineMoves";
+import { critiqueCopy } from "@/lib/ai/quality";
 
 /**
  * Whether this account gets the newer way of writing: pain first, plus a
@@ -119,7 +120,16 @@ const variationRequestSchema = z.object({
   instruction: z.string(),
 });
 
-const requestSchema = z.union([generateRequestSchema, variationRequestSchema]);
+// "Check again": the copy chief re-scores a post after the owner edited it.
+const checkRequestSchema = z.object({
+  mode: z.literal("check"),
+  uid: z.string().optional(),
+  offer: offerSchema,
+  step: stepSchema,
+  copy: z.record(z.string()),
+});
+
+const requestSchema = z.union([generateRequestSchema, variationRequestSchema, checkRequestSchema]);
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -335,6 +345,12 @@ export async function POST(req: NextRequest) {
       return new Response(body, {
         headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
       });
+    }
+
+    if (parsed.data.mode === "check") {
+      const { offer, step, copy } = parsed.data;
+      const result = await critiqueCopy(copy, { ...step, v2 }, offer);
+      return NextResponse.json({ check: { score: result.score, problems: result.problems } });
     }
 
     // mode === "variation"
