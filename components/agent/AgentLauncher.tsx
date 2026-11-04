@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentPanel, AgentPanelCampaignContext } from "./AgentPanel";
 import { Mascot } from "@/components/mascot/Mascot";
-import { OPEN_EOS_EVENT } from "./events";
+import { EDITOR_OPEN_EVENT, OPEN_EOS_EVENT } from "./events";
 import type { OrbMood } from "@/lib/mascot/orb";
 import { AGENT_NAME } from "@/lib/brand";
 import { AUTO_OPEN_KEY, shouldAutoOpen } from "@/lib/agentPages";
@@ -54,6 +54,16 @@ export function AgentLauncher({ campaign, openOnDesktop = false, userId }: Agent
     }
     setOpen(true);
   }, [openOnDesktop, userId]);
+
+  // Hidden behind the full-screen post editor: pause the corner Eos.
+  const [behindEditor, setBehindEditor] = useState(false);
+  useEffect(() => {
+    function onEditor(e: Event) {
+      setBehindEditor(!!(e as CustomEvent<boolean>).detail);
+    }
+    window.addEventListener(EDITOR_OPEN_EVENT, onEditor);
+    return () => window.removeEventListener(EDITOR_OPEN_EVENT, onEditor);
+  }, []);
 
   // "Ask Eos" buttons elsewhere (like the post editor) open the chat.
   useEffect(() => {
@@ -124,6 +134,7 @@ export function AgentLauncher({ campaign, openOnDesktop = false, userId }: Agent
               ring={agentMood === "thinking"}
               mood={agentMood}
               hopKey={hop}
+              active={!behindEditor}
               label={`${AGENT_NAME}`}
             />
             {agentMood === "thinking" && (

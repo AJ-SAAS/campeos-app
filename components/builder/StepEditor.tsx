@@ -10,9 +10,9 @@ import { ProofItem } from "@/lib/insights/types";
 import { isCustomStepId } from "@/lib/engine/customStep";
 import { isWinnableField } from "@/lib/winners";
 import { burstConfetti } from "@/lib/confetti";
-import { MascotStatic } from "@/components/mascot/MascotStatic";
+import { Mascot } from "@/components/mascot/Mascot";
 import { AGENT_NAME } from "@/lib/brand";
-import { OPEN_EOS_EVENT } from "@/components/agent/events";
+import { EDITOR_OPEN_EVENT, OPEN_EOS_EVENT } from "@/components/agent/events";
 import { blanksIn, checkPost, copyKey, liveLines, needsALook, CHIEF_PASS, type CheckRow, type CopyChief } from "@/lib/builder/postCheck";
 import type { LineWhy } from "@/lib/frameworks/lineMoves";
 
@@ -177,6 +177,8 @@ export function StepEditor({
   checks = {},
   offerWords = "",
 }: StepEditorProps) {
+  // Bumped on "Ask Eos" so the mascot hops.
+  const [eosHop, setEosHop] = useState(0);
   // Right-hand panel: the live checks, or why this post exists.
   const [panelTab, setPanelTab] = useState<"check" | "why">("check");
   // The post's own fields, so "Find it" on a blank can jump into the text.
@@ -281,6 +283,15 @@ export function StepEditor({
     if (dx < 0) onNext?.();
     else onPrev?.();
   }
+
+  // Tell the corner Eos to pause while the editor covers it.
+  useEffect(() => {
+    if (!isOpen) return;
+    window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: true }));
+    return () => {
+      window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: false }));
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -535,10 +546,14 @@ export function StepEditor({
               <BackIcon flip />
             </button>
             <button
-              onClick={() => window.dispatchEvent(new Event(OPEN_EOS_EVENT))}
+              onClick={() => {
+                setEosHop((h) => h + 1);
+                window.dispatchEvent(new Event(OPEN_EOS_EVENT));
+              }}
               className="h-11 pl-1.5 pr-4 rounded-full bg-slate text-white text-[14px] font-semibold inline-flex items-center gap-2 hover:bg-black"
             >
-              <MascotStatic size={32} />
+              {/* The real, live Eos (3D), same as the one in the corner */}
+              <Mascot size={62} fit={1} centered bubble={false} glow={false} restless={false} hopKey={eosHop} style={{ margin: "-12px -8px -12px -10px" }} />
               <span className="hidden sm:inline">Ask {AGENT_NAME}</span>
               <span className="sm:hidden">{AGENT_NAME}</span>
             </button>
@@ -784,7 +799,18 @@ export function StepEditor({
                       </SuggestionChip>
                     </div>
                     <div className="flex items-center gap-2.5 min-h-[52px] pl-2 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60">
-                      <MascotStatic size={36} mood="happy" />
+                      <Mascot
+                        size={70}
+                        fit={1}
+                        centered
+                        bubble={false}
+                        glow={false}
+                        restless={false}
+                        mood={asking ? "thinking" : ask?.state === "done" ? "happy" : "idle"}
+                        ring={asking}
+                        hopKey={ask?.state === "done" ? ask.nonce : undefined}
+                        style={{ margin: "-14px -10px -14px -12px" }}
+                      />
                       <input
                         type="text"
                         value={instruction}
