@@ -13,7 +13,8 @@ import { burstConfetti } from "@/lib/confetti";
 import { MascotStatic } from "@/components/mascot/MascotStatic";
 import { AGENT_NAME } from "@/lib/brand";
 import { OPEN_EOS_EVENT } from "@/components/agent/events";
-import { blanksIn, checkPost, copyKey, needsALook, CHIEF_PASS, type CheckRow, type CopyChief } from "@/lib/builder/postCheck";
+import { blanksIn, checkPost, copyKey, liveLines, needsALook, CHIEF_PASS, type CheckRow, type CopyChief } from "@/lib/builder/postCheck";
+import type { LineWhy } from "@/lib/frameworks/lineMoves";
 
 /** Where an "Ask Campeos" request for one post stands, so the editor can
  * say what it's doing, what it changed, and offer to undo it. */
@@ -183,9 +184,19 @@ export function StepEditor({
   function findBlank(token: string, fieldKey: string) {
     const el = fieldRefs.current[fieldKey];
     if (!el) return;
-    const at = el.value.indexOf(token);
+    selectIn(el, el.value.indexOf(token), token.length);
+  }
+  // "Show me" on a line note: find those words in whichever field has them.
+  function findLine(line: string) {
+    for (const el of Object.values(fieldRefs.current)) {
+      if (!el) continue;
+      const at = el.value.toLowerCase().indexOf(line.toLowerCase());
+      if (at >= 0) return selectIn(el, at, line.length);
+    }
+  }
+  function selectIn(el: HTMLInputElement | HTMLTextAreaElement, at: number, length: number) {
     el.focus();
-    if (at >= 0) el.setSelectionRange(at, at + token.length);
+    if (at >= 0) el.setSelectionRange(at, at + length);
     el.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   const [instruction, setInstruction] = useState("");
@@ -448,7 +459,7 @@ export function StepEditor({
       onTab={setPanelTab}
       hasCopy={hasCopy}
       check={<CheckPanel copy={step.copy} channel={step.channel} allow={offerWords} chief={checks[step.templateStepId]} />}
-      why={<WhyThisPost step={step} />}
+      why={<WhyThisPost step={step} lines={liveLines(step.copy, checks[step.templateStepId])} onShow={findLine} />}
     />
   );
 
@@ -1194,9 +1205,26 @@ function BackIcon({ flip = false }: { flip?: boolean }) {
 
 // Why this post exists, what it's built from, and what's left to fill.
 // Lives in the right-hand panel on wide screens, under the post on narrow ones.
-function WhyThisPost({ step }: { step: UIStep }) {
+function WhyThisPost({ step, lines = [], onShow }: { step: UIStep; lines?: LineWhy[]; onShow?: (line: string) => void }) {
   return (
     <div className="flex flex-col gap-4">
+      {lines.length > 0 && (
+        <div className="flex flex-col gap-2.5 pb-4 border-b border-line">
+          <span className="text-[12px] font-semibold tracking-wider text-muted">WHY THESE LINES WORK</span>
+          {lines.map((l) => (
+            <div key={l.line} className="flex flex-col gap-1.5 p-3.5 rounded-2xl border border-line">
+              <span className="text-[14px] leading-snug text-slate border-b-2 border-dotted border-clay self-start">&ldquo;{l.line}&rdquo;</span>
+              <span className="text-[15px] font-bold">{l.move}</span>
+              <span className="text-[13px] leading-snug text-muted">{l.why}</span>
+              {onShow && (
+                <button onClick={() => onShow(l.line)} className="self-start mt-1 h-8 px-3 rounded-full border border-line text-[12px] font-semibold hover:bg-ivory">
+                  Show me
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {step.phaseName && (
         <div className="flex flex-col gap-1">
           <span className="text-[16px] font-bold">{step.phaseName} phase</span>

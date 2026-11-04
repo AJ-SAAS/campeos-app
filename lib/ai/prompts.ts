@@ -4,6 +4,7 @@ import { briefForPrompt, type CampaignBrief } from "./brief";
 import { withAssumedCurrency } from "../onboarding/answers";
 import type { SharpenedOffer } from "../sharpen/types";
 import { keptPromiseLines } from "../sharpen/logic";
+import { lineMovesForPrompt } from "../frameworks/lineMoves";
 
 /** The reading-level labels shown in Setup's selector. Plain strings, not
  * a strict grade number, so the prompt can hand the model something it
@@ -140,6 +141,9 @@ export interface StepContext {
   brief?: CampaignBrief;
   focus?: string;
   sequence?: { position: number; total: number; before: string[]; after: string[] };
+  /** Server-only switch for the newer way of writing (pain first, plus a
+   * short note on why the key lines work). See copyV2For in the API route. */
+  v2?: boolean;
 }
 
 // Turns a Date into something the AI prompt can quote directly in copy
@@ -178,7 +182,7 @@ const READING_LEVEL_INSTRUCTION: Record<ReadingLevel, string> = {
     "Write for a professional, informed reader. Industry terms the audience would actually use are fine and expected. Still plain and direct, never bureaucratic or padded with hedging.",
 };
 
-function buildCopyRules(readingLevel: string, fromName?: string): string {
+function buildCopyRules(readingLevel: string, fromName?: string, v2 = false): string {
   const instruction =
     READING_LEVEL_INSTRUCTION[readingLevel as ReadingLevel] ??
     READING_LEVEL_INSTRUCTION["5th grade"];
@@ -267,13 +271,13 @@ ${signOffRule}
   it reads complete without that detail, instead of a half-sentence with
   a [PLACEHOLDER] hole in it. Only use a placeholder when the detail is
   essential to the sentence making sense at all.
-- Say what's being sold. Within the first two lines (the headline plus the
+${v2 ? PAIN_FIRST_RULE : `- Say what's being sold. Within the first two lines (the headline plus the
   first line of the body) the reader must be able to tell WHAT is on offer
   and WHO it's for, using the offer's real name or plain description. A
   lived-in scene is good, but it has to be a scene about the problem THIS
   offer solves, never a generic one ("your phone buzzes", "it's 3 PM and...")
   that could open an ad for anything. Short inputs are normal: build the
-  scene from the audience and what they get, and stay concrete.
+  scene from the audience and what they get, and stay concrete.`}
 - If winning copy or call themes are given below, use them as the raw
   material for this step's angle. Don't just repeat them word for word;
   write new copy that carries the same idea.
@@ -436,7 +440,7 @@ ${winningCopyBlock}
 
 ${callThemesBlock}
 
-${buildCopyRules(readingLevel, offer.fromName)}
+${buildCopyRules(readingLevel, offer.fromName, step.v2)}
 
 === THE MESSAGE TO WRITE NOW ===
 
@@ -474,8 +478,38 @@ Return ONLY a JSON object with these exact keys and nothing else:
 ${fieldsBlock}
 - "source": one short phrase saying what this copy was built from, e.g.
   "your winning headline", "call theme: <theme>", or "campaign template"
-  if neither applied.`;
+  if neither applied.${step.v2 ? WHY_KEY : ""}`;
 }
+
+// Pain first (the v2 switch). Buyers move to stop a pain more than to get
+// a promise, and they describe that pain in their own plain words. So a
+// message that opens on the reader leads with what hurts, and the offer
+// arrives as the way out, not as the first thing they see.
+const PAIN_FIRST_RULE = `- Lead with the pain, not the pitch. When the play opens on the reader,
+  the first line or two name what they want to STOP (the problem, the
+  frustration, the thing going wrong), in the plain words a buyer would
+  use out loud, not the seller's words. If buyer call themes are given
+  below, use their phrasing as closely as you can. Then make it sharper
+  or take the blame off them, and only then bring in the offer as the way
+  out. Never open with the offer's name, the discount or "introducing".
+  The reader must still know WHAT is on offer and WHO it's for by the end
+  of the opening (the first three or four lines). In short formats (a
+  text, an ad headline) name the pain first and the fix right after.
+  Plays that open on the deal, the deadline or the time (doors open, last
+  call, reminders) keep opening on that: by then the reader knows the pain.
+  The pain must be about the problem THIS offer solves, never a generic
+  one ("your phone buzzes", "it's 3 PM and...") that could open anything.`;
+
+const WHY_KEY = `
+- "why": an array of 1 to 3 notes on the lines doing the most work, each
+  { "line": "<words copied EXACTLY from your copy above, under 15 words>",
+    "move": "<one name from the list below, spelled exactly>",
+    "why": "<one short sentence, plain words, at a 5th grade level, no dashes,
+             saying what the line does for THIS reader>" }
+  Only use these move names:
+${lineMovesForPrompt()}
+  Never name a study, a book, an expert or a source. Never add a line to
+  your copy just to have something to note.`;
 
 export function buildVariationPrompt(
   offer: OfferContext,

@@ -1,4 +1,5 @@
 import { lintCopy } from "../ai/lint";
+import type { LineWhy } from "../frameworks/lineMoves";
 
 // The "Check" panel in the post editor. Two parts:
 //
@@ -27,6 +28,18 @@ export interface CopyChief {
   rewritten: boolean;
   /** copyKey() of the copy this was about. */
   copyKey: string;
+  /** Why the key lines work, from the writer (newer posts only). */
+  lines?: LineWhy[];
+}
+
+/** The line notes whose words are still in the post, as it reads now. */
+export function liveLines(copy: Record<string, string> | undefined | null, chief?: CopyChief | null): LineWhy[] {
+  if (!copy || !chief?.lines?.length) return [];
+  const text = Object.entries(copy)
+    .filter(([k]) => k !== "source")
+    .map(([, v]) => v.toLowerCase())
+    .join("\n");
+  return chief.lines.filter((l) => text.includes(l.line.toLowerCase()));
 }
 
 /** The score a post needs to pass (same as PASS_SCORE in lib/ai/quality.ts). */

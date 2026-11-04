@@ -8,6 +8,20 @@ import { getPlay, guessPlay } from "@/lib/frameworks/plays";
 import { templates } from "@/lib/templates";
 import type { StepContext } from "@/lib/ai/prompts";
 import { sharpenedOfferSchema } from "@/lib/sharpen/schema";
+import type { LineWhy } from "@/lib/frameworks/lineMoves";
+
+/**
+ * Whether this account gets the newer way of writing: pain first, plus a
+ * note on why the key lines work. Off for everyone but the admin account
+ * until it's been tested on real campaigns. COPY_V2 in the environment:
+ * "all" turns it on for everyone, "off" turns it off even for the admin.
+ */
+function copyV2For(uid: string): boolean {
+  const mode = process.env.COPY_V2;
+  if (mode === "all") return true;
+  if (mode === "off") return false;
+  return isAdminUid(uid);
+}
 
 // A whole campaign is a brief plus up to ~30 messages, each written,
 // checked and sometimes rewritten. Give it room.
@@ -127,6 +141,7 @@ export async function POST(req: NextRequest) {
   if (gate.error) return gate.error;
   const caller = gate.user;
   const uid = caller.uid;
+  const v2 = copyV2For(uid);
 
   // The paywall. A plan (or admin) writes without limit. No plan gets
   // the free taste: the first FREE_STEP_LIMIT steps of one campaign,
@@ -256,10 +271,11 @@ export async function POST(req: NextRequest) {
       //    prompt (offer, brief, rules) cached before the rest start, and
       //    bills it at a 90% discount for all of them.
       const writeOne = (i: number) =>
-        generateStepCopyScored(offer, enriched[i], source).then(({ copy, score, problems, rewritten }) => {
+        generateStepCopyScored(offer, { ...enriched[i], v2 }, source).then(({ copy, score, problems, rewritten, lines }) => {
           // The copy chief's verdict travels with the post, so the editor
-          // can show it (see lib/builder/postCheck.ts).
-          const check = { score, problems, rewritten };
+          // can show it (see lib/builder/postCheck.ts), plus why its key
+          // lines work when the v2 prompt wrote it.
+          const check = { score, problems, rewritten, ...(lines.length ? { lines } : {}) };
           emit({ type: "step", templateStepId: steps[i].templateStepId, copy, check });
           return { templateStepId: steps[i].templateStepId, copy, check };
         });
@@ -270,7 +286,7 @@ export async function POST(req: NextRequest) {
       const succeeded: {
         templateStepId: string;
         copy: Awaited<ReturnType<typeof generateStepCopyScored>>["copy"];
-        check: { score: number; problems: string[]; rewritten: boolean };
+        check: { score: number; problems: string[]; rewritten: boolean; lines?: LineWhy[] };
       }[] = [];
       const failed: { templateStepId: string; error: string }[] = [];
 

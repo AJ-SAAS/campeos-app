@@ -84,7 +84,8 @@ Judge the WRITING. Mark it down for:
 - Generic: lines that would still work for a different business or audience.
 - Not running the play: you can't tell which play or technique this is.
 - Sounding like AI or a template: hype, filler, canned stock lines ("this email will make some people mad", "sorry for the long email", "I look forward to seeing your result"), "whether you're X or Y".
-- Doesn't say what's being sold: within the first two lines the reader can't tell what the offer is or who it's for.
+${step.v2 ? `- Opens on the seller's pitch (the offer's name, the discount, "introducing") instead of the reader's problem, when the play opens on the reader. Plays that open on the deal or the deadline are fine.
+- Unclear offer: by the end of the opening few lines the reader still can't tell what's on offer or who it's for.` : "- Doesn't say what's being sold: within the first two lines the reader can't tell what the offer is or who it's for."}
 - Weak subject line or hook: vague, or clickbait the body doesn't pay off.
 - Hard to skim: dense paragraphs.
 - Invented facts: ONLY a result, number, testimonial, customer name, credential or guarantee that is NOT in the true list above and NOT written as a [PLACEHOLDER].
@@ -105,8 +106,6 @@ Return ONLY JSON: { "score": <1-10>, "problems": ["specific, fixable notes about
   if (!parsed.success) throw new Error("critic returned an unexpected shape");
   return parsed.data;
 }
-
-/** Counts [BLANKS] the user would have to fill, ignoring merge tags. */
 
 /** Below this, a message is rewritten once before the user sees it, and
  * the better of the two versions is kept. 7 = "a good copywriter would send this". */

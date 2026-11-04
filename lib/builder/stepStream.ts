@@ -9,6 +9,8 @@ export interface StepCheck {
   score: number;
   problems: string[];
   rewritten: boolean;
+  /** Why the key lines work, when the server sent any. */
+  lines?: { line: string; move: string; why: string }[];
 }
 
 export interface StreamDone {
@@ -38,7 +40,19 @@ export function handleLine(
     const c = msg.check as Partial<StepCheck> | undefined;
     const check =
       c && typeof c.score === "number"
-        ? { score: c.score, problems: Array.isArray(c.problems) ? c.problems.filter((p) => typeof p === "string") : [], rewritten: !!c.rewritten }
+        ? {
+            score: c.score,
+            problems: Array.isArray(c.problems) ? c.problems.filter((p) => typeof p === "string") : [],
+            rewritten: !!c.rewritten,
+            ...(Array.isArray(c.lines)
+              ? {
+                  lines: c.lines.filter(
+                    (l): l is { line: string; move: string; why: string } =>
+                      !!l && typeof l.line === "string" && typeof l.move === "string" && typeof l.why === "string"
+                  ),
+                }
+              : {}),
+          }
         : undefined;
     onStep(msg.templateStepId, msg.copy as StepCopy, check);
     return null;

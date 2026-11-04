@@ -39,3 +39,20 @@ test("an old low score stops counting once the post is edited", () => {
   assert.equal(needsALook(clean, "email", "", chief), true);
   assert.equal(needsALook({ ...clean, headline: "New subject" }, "email", "", chief), false);
 });
+
+test("line notes only show while their words are still in the post", async () => {
+  const { liveLines } = await import("../lib/builder/postCheck");
+  const { cleanLineWhys } = await import("../lib/frameworks/lineMoves");
+  const lines = cleanLineWhys(
+    [
+      { line: "It's 7:14 and the bag is down to the last scoop.", move: "Lived-in moment", why: "A morning they know." },
+      { line: "made up words", move: "Open loop", why: "Not in the post." },
+      { line: "Every bag is 40% off", move: "Made-up framework", why: "Unknown move." },
+    ],
+    clean
+  );
+  assert.equal(lines.length, 1);
+  const chief = { score: 9, problems: [], rewritten: false, copyKey: copyKey(clean), lines };
+  assert.equal(liveLines(clean, chief).length, 1);
+  assert.equal(liveLines({ ...clean, body: "All new words." }, chief).length, 0);
+});

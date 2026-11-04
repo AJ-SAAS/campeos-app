@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { cleanLineWhys, type LineWhy } from "../frameworks/lineMoves";
 import { z } from "zod";
 import { chat, COPY_MODEL } from "./client";
 import { blankCount, critiqueCopy, lintCopy, PASS_SCORE } from "./quality";
@@ -69,12 +70,19 @@ export async function generateStepCopyScored(
   step: StepContext,
   source: SourceMaterial,
   opts: { check?: boolean } = {}
-): Promise<{ copy: GeneratedStepCopy & { source: string }; score: number; problems: string[]; rewritten: boolean }> {
+): Promise<{
+  copy: GeneratedStepCopy & { source: string };
+  score: number;
+  problems: string[];
+  rewritten: boolean;
+  /** Why the key lines work (v2 only; empty otherwise). */
+  lines: LineWhy[];
+}> {
   const prompt = buildStepCopyPrompt(offer, step, source);
   const schema = schemaForFields(step.fields);
   const cacheKey = campaignCacheKey(offer, step);
   let copy = await writeOnce(prompt, schema, step.title, cacheKey);
-  if (opts.check === false) return { copy: finishCopy(step, copy), score: -1, problems: [], rewritten: false };
+  if (opts.check === false) return { copy: finishCopy(step, copy), score: -1, problems: [], rewritten: false, lines: whyOf.get(copy) ?? [] };
 
   const allow = [offer.name, offer.audience, offer.whatTheyGet].join(" ");
   let critic = { score: -1, problems: [] as string[] };
@@ -123,8 +131,13 @@ specific to this reader. Never add new [PLACEHOLDERS]. Return the same JSON keys
   } catch (err) {
     console.warn("[quality] pass skipped", err instanceof Error ? err.message : err);
   }
-  return { copy: finishCopy(step, copy), score: critic.score, problems: critic.problems, rewritten };
+  return { copy: finishCopy(step, copy), score: critic.score, problems: critic.problems, rewritten, lines: whyOf.get(copy) ?? [] };
 }
+
+// The "why" notes that come back next to a draft (v2 prompts only). Kept
+// beside the copy object rather than inside it, so the copy stays plain
+// field text everywhere else in the app.
+const whyOf = new WeakMap<object, LineWhy[]>();
 
 async function writeOnce(
   prompt: string,
@@ -135,7 +148,7 @@ async function writeOnce(
   const response = await chat({
     model: COPY_MODEL,
     cacheKey,
-    maxTokens: 1400,
+    maxTokens: 1700,
     response_format: { type: "json_object" },
     messages: [{ role: "user", content: prompt }],
   });
@@ -151,6 +164,8 @@ async function writeOnce(
   }
 
   stripEmDashes(result.data as Record<string, unknown>);
+  const rawWhy = parsed && typeof parsed === "object" ? (parsed as { why?: unknown }).why : undefined;
+  if (rawWhy) whyOf.set(result.data, cleanLineWhys(rawWhy, result.data as Record<string, string>));
 
   // The schema is built dynamically from the step's field list, so zod
   // can only infer a generic index-signature type for it here. The
