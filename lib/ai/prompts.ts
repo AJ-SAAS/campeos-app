@@ -250,7 +250,10 @@ ${signOffRule}
   line could describe literally any member of the audience on any day,
   it hasn't done this yet; rewrite it until it's specific enough that
   the reader thinks "that's oddly exactly my morning," not "I guess
-  that's sort of true."
+  that's sort of true." Write it as a moment they'll recognize ("You
+  finish the launch post. Then the follow-up email sits blank."), never
+  as a claim about what this one reader just did ("you hit save on a
+  launch post"): a reader who didn't do that feels watched, not seen.
 - The same goes for a step that is explicitly asking for the user's OWN
   story, memory, or "the day" something happened to them (a founder
   story video, an origin-story email), when no such detail was given.

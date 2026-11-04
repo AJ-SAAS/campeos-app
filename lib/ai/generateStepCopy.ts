@@ -139,13 +139,23 @@ specific to this reader. Never add new [PLACEHOLDERS]. Return the same JSON keys
 /** Aim for this in "Make it stronger". 9 = "excellent" to the copy chief. */
 const STRONG_SCORE = 9;
 
+/** Three different directions for the first round of new drafts, so they
+ * don't all come back as small variations of the same weak version. */
+const DIRECTIONS = [
+  "Keep the same angle, but fix every note properly.",
+  "Lead harder with the reader's pain, in the plain words they'd use, then the offer as the way out.",
+  "Take a fresh angle: open on the result they want, or one surprising, specific detail from the offer.",
+];
+
 /**
  * "Make it stronger": a real rewrite of a post the copy chief scored low,
- * not a one-line patch. Writes up to three new drafts with the strong
- * model, each from the full brief plus the latest notes, has the copy
- * chief score each one, and keeps the best. Stops early at 9/10. Never
- * returns something that scored lower than what the owner already has,
- * and never adds blanks for them to fill.
+ * not a one-line patch. Round 1 writes three new drafts in parallel, each
+ * in a different direction; round 2 rewrites the best of them once more
+ * from its own notes. The copy chief scores every draft and the best one
+ * wins. Never returns something that scored lower than what the owner
+ * already has, and never adds blanks for them to fill. `tries` reports
+ * every draft's score (null = the draft failed or was thrown out), so the
+ * owner can see what happened.
  */
 export async function improveStepCopy(
   offer: OfferContext,
@@ -159,6 +169,7 @@ export async function improveStepCopy(
   notes: ChiefNote[];
   improved: boolean;
   lines: LineWhy[];
+  tries: (number | null)[];
 }> {
   const base = buildStepCopyPrompt(offer, step, source);
   const schema = schemaForFields(step.fields);
@@ -167,49 +178,73 @@ export async function improveStepCopy(
   const start = await critiqueCopy(currentFields, step, offer);
   let best = { copy: current, score: start.score, notes: start.notes, lines: [] as LineWhy[] };
   let improved = false;
+  const tries: (number | null)[] = [];
 
-  for (let round = 0; round < 3 && best.score < STRONG_SCORE; round++) {
-    const { source: _src, ...shown } = best.copy;
-    const notes = best.notes.length ? best.notes.map((n) => `- ${noteAsLine(n)}`).join("\n") : "- Make it more specific and more vivid for this reader.";
-    const prompt = `${base}
+  const promptFor = (from: Record<string, string>, score: number, notes: ChiefNote[], direction: string) => {
+    const { source: _src, ...shown } = from;
+    const said = notes.length ? notes.map((n) => `- ${noteAsLine(n)}`).join("\n") : "- Make it more specific and more vivid for this reader.";
+    return `${base}
 
-THE CURRENT VERSION (scored ${best.score}/10 by a tough copy chief):
+THE CURRENT VERSION (scored ${score}/10 by a tough copy chief):
 ${JSON.stringify(shown, null, 2)}
 
 THE COPY CHIEF SAID:
-${notes}
+${said}
 
-Write a NEW, clearly stronger version, not a patch. If the subject line or the
-opening is weak, replace it outright. One clear idea. The reader should know
-what's on offer and who it's for early. Short, skimmable lines. Every line
-earns its place: cut anything vague. It has to score 9/10 with a tough copy
-chief. Keep every true fact from the offer and any [FIRST NAME] or [LINK] tags.
-Never add new [PLACEHOLDERS] and never invent results, quotes or numbers.
-Return the same JSON keys.`;
-    let draft: GeneratedStepCopy & { source: string };
+Write a NEW, clearly stronger version, not a patch. ${direction}
+If the subject line or the opening is weak, replace it outright. One clear
+idea. The reader should know what's on offer and who it's for early.
+Short, skimmable lines. Cut anything vague. It has to score 9/10 with a
+tough copy chief. If a note asks for a fact you weren't given (what will be
+shown, a number, a result), don't add a blank: rewrite the line so it works
+without it, using only what's true. Keep every true fact from the offer and
+any [FIRST NAME] or [LINK] tags. Never add new [PLACEHOLDERS] and never
+invent results, quotes or numbers. Return the same JSON keys.`;
+  };
+
+  const tryDraft = async (prompt: string) => {
     try {
-      draft = await writeOnce(prompt, schema, step.title, cacheKey);
-    } catch {
-      continue;
+      const draft = await writeOnce(prompt, schema, step.title, cacheKey);
+      if (blankCount(draft) > blankCount(currentFields)) {
+        tries.push(null);
+        return null;
+      }
+      const scored = await critiqueCopy(draft, step, offer);
+      tries.push(scored.score);
+      return { draft, scored };
+    } catch (err) {
+      console.warn("[improve] draft failed", err instanceof Error ? err.message : err);
+      tries.push(null);
+      return null;
     }
-    if (blankCount(draft) > blankCount(best.copy)) continue;
-    let scored: Awaited<ReturnType<typeof critiqueCopy>>;
-    try {
-      scored = await critiqueCopy(draft, step, offer);
-    } catch {
-      continue;
-    }
-    if (scored.score > best.score) {
+  };
+
+  const keep = (r: Awaited<ReturnType<typeof tryDraft>>) => {
+    if (r && r.scored.score > best.score) {
       best = {
-        copy: { ...finishCopy(step, draft), source: currentSource ?? draft.source },
-        score: scored.score,
-        notes: scored.notes,
-        lines: whyOf.get(draft) ?? [],
+        copy: { ...finishCopy(step, r.draft), source: currentSource ?? r.draft.source },
+        score: r.scored.score,
+        notes: r.scored.notes,
+        lines: whyOf.get(r.draft) ?? [],
       };
       improved = true;
     }
+  };
+
+  // Round 1: three directions at once.
+  const round1 = await Promise.all(DIRECTIONS.map((d) => tryDraft(promptFor(current, start.score, start.notes, d))));
+  round1.forEach(keep);
+
+  // Round 2: push the strongest draft further from its own notes.
+  if (best.score < STRONG_SCORE) {
+    const top = round1
+      .filter((r): r is NonNullable<typeof r> => !!r)
+      .sort((a, b) => b.scored.score - a.scored.score)[0];
+    const from = improved ? best : top ? { copy: top.draft, score: top.scored.score, notes: top.scored.notes } : null;
+    if (from) keep(await tryDraft(promptFor(from.copy, from.score, from.notes, "Fix every remaining note.")));
   }
-  return { copy: best.copy, before: start.score, score: best.score, notes: best.notes, improved, lines: best.lines };
+
+  return { copy: best.copy, before: start.score, score: best.score, notes: best.notes, improved, lines: best.lines, tries };
 }
 
 // The "why" notes that come back next to a draft (v2 prompts only). Kept

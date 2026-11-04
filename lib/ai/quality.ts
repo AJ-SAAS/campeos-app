@@ -108,6 +108,8 @@ ${step.v2 ? `- Opens on the seller's pitch (the offer's name, the discount, "int
 - Invented facts: ONLY a result, number, testimonial, customer name, credential or guarantee that is NOT in the true list above and NOT written as a [PLACEHOLDER].
 Do NOT mark down for:
 - [PLACEHOLDERS] where real proof or the seller's story is missing. They are expected. Never suggest replacing a true fact with a placeholder.
+- A relatable moment written as something this audience often lives ("You finish the launch post. Then the follow-up sits blank."). That's good copy, not invented. Only mark down a claim about what this one reader specifically did or got.
+- Holding back a reveal when the play is a teaser, an open loop or a "tomorrow" email: that is the job. Only mark it down if the reader can't tell WHY the next message is worth opening.
 - [FIRST NAME], [LINK] or [IMAGE: ...] tags.
 
 Return ONLY JSON:

@@ -1194,6 +1194,7 @@ function BuilderInner() {
         notes: { fix: string; quote?: string; why?: string }[];
         improved: boolean;
         lines: { line: string; move: string; why: string }[];
+        tries?: (number | null)[];
       };
       const prev = checksRef.current[stepId];
       const chief: CopyChief = {
@@ -1208,8 +1209,11 @@ function BuilderInner() {
       setCheckByStep((all) => ({ ...all, [stepId]: chief }));
       if (!r.improved) {
         if (campaignId) saveStepCheck(campaignId, stepId, chief).catch(() => {});
+        const scored = (r.tries ?? []).filter((t): t is number => typeof t === "number");
         throw new Error(
-          `none of the new drafts beat this version (${r.score}/10), so I kept it. Try one of the notes as an Ask instead.`
+          scored.length
+            ? `I wrote ${r.tries!.length} new drafts (scored ${scored.join(", ")}), and none beat yours (${r.score}/10), so I kept it. This post may be missing a fact only you have: check the notes.`
+            : "the new drafts didn't come through. Try again in a minute."
         );
       }
       const changedKeys = Object.keys(r.copy).filter((k) => k !== "source" && (before[k] ?? "") !== (r.copy[k] ?? ""));
