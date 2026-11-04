@@ -121,13 +121,13 @@ export function checkPost(
   }
 
   const body = copy.body ?? copy.primaryText ?? copy.caption ?? "";
-  const longPara = body.split(/\n/).some((line) => line.trim().length > 280);
+  const skim = skimProblem(body);
   const bangs = find(/exclamation marks/);
   rows.push({
     id: "skim",
     name: "Easy to skim",
-    verdict: longPara || bangs ? "look" : "good",
-    note: longPara ? "One paragraph runs long. Break it into short lines." : bangs ? "Lots of exclamation marks. One is plenty." : undefined,
+    verdict: skim || bangs ? "look" : "good",
+    note: skim ?? (bangs ? "Lots of exclamation marks. One is plenty." : undefined),
   });
 
   const length = find(/characters|too long|hashtags|Keywords must/);
@@ -167,4 +167,27 @@ export function needsALook(
   if (!copy) return false;
   if (checkPost(copy, channel, allow).some((r) => r.verdict === "look")) return true;
   return !!chief && chief.score >= 0 && chief.score < CHIEF_PASS && chief.copyKey === copyKey(copy);
+}
+
+/**
+ * Why a body would be hard to skim, or null. Good direct-response copy is
+ * short lines with space between them: a reader should get the gist from
+ * the shape alone. Checks for a wall of text with no breaks, any block
+ * that runs long, and run-on sentences.
+ */
+export function skimProblem(body: string): string | null {
+  const text = body.replace(/\[IMAGE:[^\]]*\]/g, "").trim();
+  if (text.length < 160) return null;
+  const blocks = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const sentences = (t: string) => t.split(/(?<=[.!?])\s+/).filter((x) => x.trim().length > 1);
+  if (blocks.length === 1 && sentences(text).length >= 3) {
+    return "It's one block of text. Put a blank line between your short lines so it's easy to skim.";
+  }
+  const long = blocks.find((b) => b.length > 240 || sentences(b).length > 3);
+  if (long) {
+    return `One block runs long ("${long.slice(0, 40).trim()}..."). Split it into lines of one or two sentences.`;
+  }
+  const runOn = sentences(text).find((x) => x.split(/\s+/).length > 30);
+  if (runOn) return `One sentence runs over 30 words ("${runOn.slice(0, 40).trim()}..."). Cut it in two.`;
+  return null;
 }

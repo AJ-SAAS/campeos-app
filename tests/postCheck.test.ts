@@ -56,3 +56,17 @@ test("line notes only show while their words are still in the post", async () =>
   assert.equal(liveLines(clean, chief).length, 1);
   assert.equal(liveLines({ ...clean, body: "All new words." }, chief).length, 0);
 });
+
+test("a wall of text is not easy to skim", async () => {
+  const { skimProblem } = await import("../lib/builder/postCheck");
+  const wall = "It's 7:14 and the bag is down to the last scoop. Our Black Friday sale is live. Every bag of whole beans is 40% off until Monday at midnight. Same beans. Roasted Tuesday. Shipped in 2 days. Stock up before Monday: [LINK]";
+  assert.match(skimProblem(wall) ?? "", /one block/);
+  const row = checkPost({ ...clean, body: wall }, "email").find((r) => r.id === "skim");
+  assert.equal(row?.verdict, "look");
+  assert.equal(skimProblem(clean.body), null);
+  const longBlock =
+    "It's 7:14 and the bag is down to the last scoop.\n\n" +
+    "Our sale is live. Every bag is 40% off. It ends Monday. Same beans as always. Shipped in two days.\n\n" +
+    "Stock up before Monday: [LINK]";
+  assert.match(skimProblem(longBlock) ?? "", /runs long/);
+});
