@@ -21,7 +21,7 @@ import { launchDateToEvent } from "@/lib/onboarding/answers";
 import { resolveSignOff } from "@/lib/signOff";
 import { StepImage } from "@/lib/images";
 import type { CampaignBrief } from "@/lib/ai/brief";
-import { StepEditor } from "@/components/builder/StepEditor";
+import { StepEditor, type VariationStatus } from "@/components/builder/StepEditor";
 import { AgentLauncher } from "@/components/agent/AgentLauncher";
 import { AgentPanelCampaignStep } from "@/components/agent/AgentPanel";
 import { buildTimeline, ScheduledStep } from "@/lib/engine/buildTimeline";
@@ -220,6 +220,13 @@ function BuilderInner() {
   // campaign: guards against clicking it twice while the lookup/navigate
   // below is still running.
   const [switchingOffer, setSwitchingOffer] = useState(false);
+  // The campaign this page just created and saved itself. Its ?id= then
+  // goes into the URL, which would normally reload it from Firestore —
+  // but everything is already on screen, and that reload briefly showed
+  // the "Opening your campaign" screen, flashed the default template's
+  // name (Webinar) over the "Campaign ready" pop-up, and fired the
+  // confetti twice. So that one reload is skipped.
+  const justCreatedId = useRef<string | null>(null);
   // Posts that were written but whose first save failed: kept so the
   // error bar's "Save campaign" can retry without writing them again.
   const [unsaved, setUnsaved] = useState<{
@@ -355,6 +362,10 @@ function BuilderInner() {
   // returns.
   useEffect(() => {
     if (!existingId) return;
+    if (existingId === justCreatedId.current) {
+      justCreatedId.current = null;
+      return;
+    }
     // An offer switch navigates here to a different ?id= without
     // unmounting the page, so clear its in-flight flag or every switch
     // after the first is silently ignored.
@@ -563,6 +574,11 @@ function BuilderInner() {
   // "Your campaign is ready" pop-up (CampaignReady).
   const [readyPosts, setReadyPosts] = useState<number | null>(null);
   const [variationPending, setVariationPending] = useState(false);
+  // The editor's latest "Ask Campeos" request: working / done (with what
+  // changed) / failed, shown inside the editor. `variationUndo` is the
+  // post's copy from just before the last change, for Undo.
+  const [variationStatus, setVariationStatus] = useState<VariationStatus | null>(null);
+  const variationUndo = useRef<{ stepId: string; copy: Record<string, string> } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // The user's own library of proven copy and sales-call themes — scoped
@@ -946,6 +962,10 @@ function BuilderInner() {
     if (skippedSteps.size || skippedChannels.size) {
       saveCampaignSkips(newId, Array.from(skippedSteps), Array.from(skippedChannels)).catch(() => {});
     }
+    // Pin the template to the one this campaign was built from: once the
+    // URL drops ?template= below, nothing else names it.
+    setLoadedTemplateId(activeTemplate.id);
+    justCreatedId.current = newId;
     // Bake the new campaign into the URL so browser back/forward and
     // refresh don't lose it — without this, forward-navigating here
     // reloads a blank /builder with nothing to load (the page only
@@ -968,22 +988,18 @@ function BuilderInner() {
   }
 
   async function requestVariation(instruction: string) {
-    if (!selected) return;
+    if (!selected || variationPending) return;
+    const stepId = selected.templateStepId;
     if (!user) {
-      setError("Sign in first. Campaigns are saved to your account.");
+      setVariationStatus({ stepId, instruction, state: "error", message: "Sign in first. Campaigns are saved to your account." });
       return;
     }
+    const before = { ...(copyByStep[stepId] ?? selected.copy ?? {}) };
     setVariationPending(true);
-    setError(null);
+    setVariationStatus({ stepId, instruction, state: "working" });
     try {
       const allowed = await checkAndIncrementUsage(user.uid, 1);
-      if (!allowed) {
-        setError(
-          "You've hit today's generation limit for your account. Try again tomorrow."
-        );
-        setVariationPending(false);
-        return;
-      }
+      if (!allowed) throw new Error("You've hit today's limit for changes. Try again tomorrow.");
 
       const res = await authFetch("/api/generate-step", {
         method: "POST",
@@ -1010,20 +1026,41 @@ function BuilderInner() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Variation failed.");
+      if (!res.ok) throw new Error(data.error ?? "That didn't work. Try again.");
 
-      const { changed, ...rest } = data.result;
-      const updatedCopy = { ...copyByStep[selected.templateStepId], ...rest };
-      setCopyByStep((prev) => ({ ...prev, [selected.templateStepId]: updatedCopy }));
+      // `changed` is the AI's own one-line note on what it changed — it
+      // used to be thrown away, so a change just appeared with no word
+      // about what was different.
+      const { changed, ...rest } = data.result as { changed?: string } & Record<string, string>;
+      const updatedCopy = { ...before, ...rest };
+      const changedKeys = Object.keys(rest).filter((k) => (before[k] ?? "") !== (rest[k] ?? ""));
+      setCopyByStep((prev) => ({ ...prev, [stepId]: updatedCopy }));
+      variationUndo.current = { stepId, copy: before };
+      setVariationStatus({ stepId, instruction, state: "done", changed, changedKeys, nonce: Date.now() });
 
       if (campaignId) {
-        await saveStepCopy(campaignId, selected.templateStepId, updatedCopy);
+        await saveStepCopy(campaignId, stepId, updatedCopy);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setVariationStatus({
+        stepId,
+        instruction,
+        state: "error",
+        message: err instanceof Error ? err.message : "Something went wrong.",
+      });
     } finally {
       setVariationPending(false);
     }
+  }
+
+  // Puts the post back the way it was before the last "Ask Campeos" change.
+  function undoVariation() {
+    const prev = variationUndo.current;
+    if (!prev) return;
+    setCopyByStep((all) => ({ ...all, [prev.stepId]: prev.copy }));
+    if (campaignId) saveStepCopy(campaignId, prev.stepId, prev.copy).catch(() => {});
+    variationUndo.current = null;
+    setVariationStatus(null);
   }
 
   // Onboarding promised "your emails, texts and posts write themselves
@@ -1506,6 +1543,9 @@ function BuilderInner() {
             totalSteps={steps.length}
             onRequestVariation={requestVariation}
             variationPending={variationPending}
+            variationStatus={variationStatus}
+            onUndoVariation={undoVariation}
+            onDismissVariation={() => setVariationStatus(null)}
             onWriteThisOne={selected ? () => generateCampaign(selected.templateStepId) : undefined}
             writingThisOne={generating}
             isOpen={stepModalOpen}

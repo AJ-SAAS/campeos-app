@@ -11,12 +11,34 @@ import { isCustomStepId } from "@/lib/engine/customStep";
 import { isWinnableField } from "@/lib/winners";
 import { burstConfetti } from "@/lib/confetti";
 
+/** Where an "Ask Campeos" request for one post stands, so the editor can
+ * say what it's doing, what it changed, and offer to undo it. */
+export type VariationStatus =
+  | { stepId: string; instruction: string; state: "working" }
+  | {
+      stepId: string;
+      instruction: string;
+      state: "done";
+      /** The AI's own short note on what it changed, if it gave one. */
+      changed?: string;
+      /** Which fields actually changed, so they can flash. */
+      changedKeys: string[];
+      /** Bumped on every finished change, so the flash replays. */
+      nonce: number;
+    }
+  | { stepId: string; instruction: string; state: "error"; message: string };
+
 interface StepEditorProps {
   step: UIStep | undefined;
   stepNumber: number;
   totalSteps: number;
   onRequestVariation: (instruction: string) => void;
   variationPending: boolean;
+  /** The latest "Ask Campeos" request. Only shown on the post it was for. */
+  variationStatus?: VariationStatus | null;
+  /** Puts back the copy from before the last change. */
+  onUndoVariation?: () => void;
+  onDismissVariation?: () => void;
   /** Writes this one step from scratch — the only option for a step that
    * has never been generated at all, since "Ask Campeos" below only
    * varies copy that already exists. Omitted (not just disabled) once
@@ -100,6 +122,9 @@ export function StepEditor({
   totalSteps,
   onRequestVariation,
   variationPending,
+  variationStatus = null,
+  onUndoVariation,
+  onDismissVariation,
   onWriteThisOne,
   writingThisOne = false,
   isOpen,
@@ -253,8 +278,13 @@ export function StepEditor({
     />
   );
 
+  // Only the request for the post that's open right now.
+  const ask = variationStatus && step && variationStatus.stepId === step.templateStepId ? variationStatus : null;
+  const asking = ask?.state === "working";
+  const flashKeys = ask?.state === "done" ? ask.changedKeys : [];
+
   function send() {
-    if (!instruction.trim()) return;
+    if (!instruction.trim() || variationPending) return;
     onRequestVariation(instruction.trim());
     setInstruction("");
   }
@@ -458,8 +488,12 @@ export function StepEditor({
             <div className="w-full flex flex-col gap-7 text-left">
               {step.fields.map((field) => {
                 const value = step.copy?.[field.key] ?? "";
+                const flash = flashKeys.includes(field.key);
                 return (
-                  <div key={field.key} className="flex flex-col gap-1.5">
+                  <div
+                    key={flash && ask?.state === "done" ? `${field.key}-${ask.nonce}` : field.key}
+                    className={`flex flex-col gap-1.5 rounded-xl transition-opacity ${asking ? "opacity-50 motion-safe:animate-pulse" : ""} ${flash ? "cps-field-changed" : ""}`}
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-mono text-[10.5px] uppercase tracking-wider text-faint">
                         {field.label}
@@ -579,13 +613,17 @@ export function StepEditor({
               </>
             ) : (
               <>
+                {ask && <AskStatus ask={ask} onUndo={onUndoVariation} onDismiss={onDismissVariation} />}
                 <div className="flex flex-wrap gap-1.5">
                   {hasWinners && (
-                    <SuggestionChip onClick={() => onRequestVariation("Match my winning headline")}>
+                    <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Match my winning headline")}>
                       Match my winning headline
                     </SuggestionChip>
                   )}
-                  <SuggestionChip onClick={() => onRequestVariation("Make it shorter")}>
+                  <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Make the hook stronger")}>
+                    Make the hook stronger
+                  </SuggestionChip>
+                  <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Make it shorter")}>
                     Make it shorter
                   </SuggestionChip>
                 </div>
@@ -595,7 +633,7 @@ export function StepEditor({
                     value={instruction}
                     onChange={(e) => setInstruction(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && send()}
-                    placeholder="Tell Campeos what to write or change..."
+                    placeholder={variationPending ? "Working on your change..." : "Tell Campeos what to write or change..."}
                     disabled={variationPending}
                     className="flex-grow min-w-0 border-none outline-none text-[14px] bg-transparent"
                   />
@@ -699,14 +737,70 @@ function AutoGrowTextarea({
   );
 }
 
-function SuggestionChip({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+function SuggestionChip({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       onClick={onClick}
-      className="min-h-8 px-2.5 rounded-full border border-line bg-paper text-muted text-xs font-medium"
+      disabled={disabled}
+      className="min-h-8 px-2.5 rounded-full border border-line bg-paper text-muted text-xs font-medium disabled:opacity-50 disabled:cursor-wait"
     >
       {children}
     </button>
+  );
+}
+
+// The line above the ask box: what Campeos is doing with your request,
+// then what it changed (with Undo), or why it couldn't. Before this, a
+// request showed nothing for a few seconds and then the copy just
+// changed under you.
+function AskStatus({ ask, onUndo, onDismiss }: { ask: VariationStatus; onUndo?: () => void; onDismiss?: () => void }) {
+  const quote = ask.instruction.length > 60 ? `${ask.instruction.slice(0, 57)}...` : ask.instruction;
+  if (ask.state === "working") {
+    return (
+      <div role="status" aria-live="polite" className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F4EEFE] border border-[#E4D9FA] text-[13px] text-[#2A1F4D]">
+        <svg className="shrink-0 animate-spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9B1FD6" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+        </svg>
+        <span className="min-w-0">
+          <b className="font-semibold">Working on it:</b> &ldquo;{quote}&rdquo;
+          <span className="text-muted"> · rewriting this post, a few seconds</span>
+        </span>
+      </div>
+    );
+  }
+  if (ask.state === "error") {
+    return (
+      <div role="alert" className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[13px] text-[#991B1B]">
+        <span className="flex-grow min-w-0">Couldn&apos;t make that change: {ask.message}</span>
+        {onDismiss && (
+          <button onClick={onDismiss} className="shrink-0 text-xs font-semibold">
+            Dismiss
+          </button>
+        )}
+      </div>
+    );
+  }
+  const note = ask.changed?.replace(/^changed\s+/i, "").replace(/\.$/, "");
+  return (
+    <div role="status" aria-live="polite" className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#ECFDF3] border border-[#BBF0D2] text-[13px] text-[#14532D]">
+      <svg className="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+      <span className="flex-grow min-w-0">
+        <b className="font-semibold">Done.</b>{" "}
+        {note ? `I changed ${note}.` : ask.changedKeys.length ? "The highlighted part is new." : "Nothing needed changing."}
+      </span>
+      {onUndo && ask.changedKeys.length > 0 && (
+        <button onClick={onUndo} className="shrink-0 h-7 px-2.5 rounded-lg border border-[#BBF0D2] bg-white text-xs font-bold text-[#14532D]">
+          Undo
+        </button>
+      )}
+      {onDismiss && (
+        <button onClick={onDismiss} aria-label="Dismiss" className="shrink-0 w-7 h-7 rounded-lg text-[#14532D]/70 hover:bg-white/70">
+          ×
+        </button>
+      )}
+    </div>
   );
 }
 

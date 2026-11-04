@@ -114,3 +114,9 @@ a:hover .campaign-icon::after{animation:campaign-shine .8s ease-out}
 @media (prefers-reduced-motion: reduce) {
   .reps-aurora, .reps-pop, .reps-in, .reps-cheer, .reps-ring-now { animation: none; }
 }
+
+/* A field the editor's "Ask Campeos" just rewrote: a soft purple glow
+   that fades, so you can see what changed (components/builder/StepEditor.tsx). */
+@keyframes cps-field-changed{0%{background:#EFE4FF;box-shadow:0 0 0 8px #EFE4FF}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+.cps-field-changed{animation:cps-field-changed 2.6s ease-out both}
+@media (prefers-reduced-motion: reduce){.cps-field-changed{animation:none}}
