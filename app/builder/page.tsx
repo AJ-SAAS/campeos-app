@@ -1,6 +1,7 @@
 "use client";
 
-import { writingPercent, writingTarget } from "@/lib/builder/writingProgress";
+import { SETUP_TICK_MS, setupPercent, shownPercent, writingPercent, writingTarget } from "@/lib/builder/writingProgress";
+import { CampaignReady } from "@/components/builder/CampaignReady";
 import { readStepStream } from "@/lib/builder/stepStream";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -549,6 +550,18 @@ function BuilderInner() {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("timeline");
 
   const [generating, setGenerating] = useState(false);
+  // Banner progress before the first post lands (see setupPercent): timer
+  // ticks during research/planning, frozen once a post comes back.
+  const [setupTicks, setSetupTicks] = useState(0);
+  const [landedThisRun, setLandedThisRun] = useState(false);
+  useEffect(() => {
+    if (!generating || landedThisRun) return;
+    const t = setInterval(() => setSetupTicks((n) => n + 1), SETUP_TICK_MS);
+    return () => clearInterval(t);
+  }, [generating, landedThisRun]);
+  // Set when a full write finishes with every post in: shows the
+  // "Your campaign is ready" pop-up (CampaignReady).
+  const [readyPosts, setReadyPosts] = useState<number | null>(null);
   const [variationPending, setVariationPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -735,6 +748,8 @@ function BuilderInner() {
       return;
     }
     setGenerating(true);
+    setSetupTicks(0);
+    setLandedThisRun(false);
     setError(null);
     try {
       // No plan: write just the first FREE_STEPS steps (by send time) so
@@ -841,6 +856,7 @@ function BuilderInner() {
       // banner is real and climbs while you watch.
       const next: Record<string, Record<string, string>> = { ...copyByStep };
       const data = await readStepStream(res, (templateStepId, copy) => {
+        setLandedThisRun(true);
         next[templateStepId] = copy;
         setCopyByStep((prev) => ({ ...prev, [templateStepId]: copy }));
       });
@@ -866,6 +882,14 @@ function BuilderInner() {
             saveStepCopy(campaignId, templateStepId, copy)
           )
         );
+      }
+
+      // A full write that left nothing unwritten: celebrate. Not for a
+      // single post rewritten on its own, and not when some failed (the
+      // error bar says what to retry instead).
+      const onNow = scheduledSteps.filter(isOn);
+      if (!onlyStepId && !data.failed.length && onNow.length > 0 && onNow.every((s) => next[s.templateStepId])) {
+        setReadyPosts(onNow.length);
       }
 
       if (data.failed.length) {
@@ -1086,8 +1110,11 @@ function BuilderInner() {
   }
 
   const writeTarget = writingTarget(onSteps.length, lockedIds?.size ?? 0);
-  const writePct = writingPercent(writtenCount, writeTarget);
-  const writingLine = useWritingLine(generating, onSteps.map((x) => x.channel), writePct, writtenCount > 0);
+  const realWritePct = writingPercent(writtenCount, writeTarget);
+  // What the banner and button show: never sits at 0% during the research
+  // and planning before the first post lands.
+  const writePct = generating ? shownPercent(realWritePct, setupPercent(setupTicks)) : realWritePct;
+  const writingLine = useWritingLine(generating, onSteps.map((x) => x.channel), realWritePct, writtenCount > 0);
 
   if (!ready) {
     return <LoadingScreen />;
@@ -1575,6 +1602,14 @@ function BuilderInner() {
         )}
 
         <PlanModal open={planOpen} onClose={() => setPlanOpen(false)} />
+        {readyPosts !== null && (
+          <CampaignReady
+            postCount={readyPosts}
+            offerName={offer.name}
+            campaignType={activeTemplate.name}
+            onClose={() => setReadyPosts(null)}
+          />
+        )}
 
         <AgentLauncher
           campaign={

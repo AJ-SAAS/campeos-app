@@ -39,8 +39,11 @@ export function confettiPieces(count = 26, rand: () => number = Math.random): Co
   });
 }
 
-/** Bursts confetti from the middle of `origin` (usually the button that was clicked). */
-export function burstConfetti(origin: HTMLElement | null): void {
+/** Bursts confetti from the middle of `origin` (usually the button that
+ * was clicked). `count` and `scale` make a bigger party (the "campaign
+ * ready" moment); the defaults are the small burst used everywhere else. */
+export function burstConfetti(origin: HTMLElement | null, opts: { count?: number; scale?: number } = {}): void {
+  const scale = Math.max(0.5, opts.scale ?? 1);
   if (typeof window === "undefined" || typeof document === "undefined" || !origin) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   if (typeof origin.animate !== "function") return;
@@ -54,7 +57,7 @@ export function burstConfetti(origin: HTMLElement | null): void {
   layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647;overflow:hidden";
   document.body.appendChild(layer);
 
-  const pieces = confettiPieces();
+  const pieces = confettiPieces(opts.count);
   let remaining = pieces.length;
   const cleanup = () => {
     remaining -= 1;
@@ -69,16 +72,16 @@ export function burstConfetti(origin: HTMLElement | null): void {
       [
         { transform: "translate(-50%,-50%) rotate(0deg)", opacity: 1 },
         {
-          transform: `translate(calc(-50% + ${p.dx * 0.6}px), calc(-50% + ${p.rise}px)) rotate(${p.rotate * 0.5}deg)`,
+          transform: `translate(calc(-50% + ${p.dx * 0.6 * scale}px), calc(-50% + ${p.rise * scale}px)) rotate(${p.rotate * 0.5}deg)`,
           opacity: 1,
           offset: 0.4,
         },
         {
-          transform: `translate(calc(-50% + ${p.dx}px), calc(-50% + ${p.dy}px)) rotate(${p.rotate}deg)`,
+          transform: `translate(calc(-50% + ${p.dx * scale}px), calc(-50% + ${p.dy * scale}px)) rotate(${p.rotate}deg)`,
           opacity: 0,
         },
       ],
-      { duration: p.duration, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", fill: "forwards" }
+      { duration: p.duration * (scale > 1 ? 1 + (scale - 1) * 0.35 : 1), easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", fill: "forwards" }
     );
     anim.onfinish = cleanup;
     anim.oncancel = cleanup;
