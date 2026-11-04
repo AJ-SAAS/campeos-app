@@ -59,6 +59,7 @@ export function Preflight({ templateId, title, intro, items }: PreflightProps) {
                 <label className="flex gap-2.5 items-start text-[13px] leading-snug cursor-pointer">
                   <input
                     type="checkbox"
+                    name={`preflight-${i}`}
                     checked={done.includes(i)}
                     onChange={() => toggle(i)}
                     className="mt-0.5 w-4 h-4 shrink-0"

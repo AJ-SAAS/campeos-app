@@ -115,6 +115,7 @@ export function ImageSlot({ campaignId, stepId, slot, label, shapes, image, onCh
       <input
         ref={inputRef}
         type="file"
+        name="stepImage"
         accept="image/jpeg,image/png,image/gif,image/webp"
         className="hidden"
         onChange={(e) => pick(e.target.files?.[0])}
@@ -399,6 +400,7 @@ function Cropper({
             Zoom
             <input
               type="range"
+              name="imageSize"
               min={1}
               max={3}
               step={0.01}

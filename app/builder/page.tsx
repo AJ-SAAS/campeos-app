@@ -219,6 +219,25 @@ function BuilderInner() {
   // campaign: guards against clicking it twice while the lookup/navigate
   // below is still running.
   const [switchingOffer, setSwitchingOffer] = useState(false);
+  // Posts that were written but whose first save failed: kept so the
+  // error bar's "Save campaign" can retry without writing them again.
+  const [unsaved, setUnsaved] = useState<{
+    next: Record<string, Record<string, string>>;
+    newBrief: CampaignBrief | undefined;
+    briefKey: string;
+  } | null>(null);
+  const [retryingSave, setRetryingSave] = useState(false);
+  // Leaving the page with written-but-unsaved posts loses them: have the
+  // browser ask first.
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   // Every campaign that already exists for the current offer (any
   // template, most-recent first — see listCampaigns), for the header's
   // campaign selector. Only fetched once an offer and a saved campaign
@@ -831,40 +850,15 @@ function BuilderInner() {
       // Save to Firestore: create the campaign the first time, or update
       // each step's copy if it already exists.
       if (!campaignId) {
-        const stepDocs: CampaignStepDoc[] = scheduledSteps.map((s) => ({
-          templateStepId: s.templateStepId,
-          channel: s.channel,
-          title: s.title,
-          purpose: s.purpose,
-          angle: s.angle,
-          goals: s.goals,
-          persuasionElements: s.persuasionElements,
-          phaseName: s.phaseName,
-          phaseObjective: s.phaseObjective,
-          fields: s.fields,
-          scheduledAt: s.scheduledAt.toISOString(),
-          copy: next[s.templateStepId] ?? null,
-        }));
-        const newId = await createCampaign(
-          user.uid,
-          offer.name || "Untitled campaign",
-          activeTemplate.id,
-          offer,
-          eventDate,
-          stepDocs,
-          offerId ?? undefined
-        );
-        setCampaignId(newId);
-        if (newBrief) saveCampaignBrief(newId, newBrief, briefKey).catch(() => {});
-        if (isFirst) saveFirstCampaignId(user.uid, newId).catch(() => {});
-        if (skippedSteps.size || skippedChannels.size) {
-          saveCampaignSkips(newId, Array.from(skippedSteps), Array.from(skippedChannels)).catch(() => {});
+        try {
+          await saveNewCampaign(next, newBrief, briefKey);
+        } catch (saveErr) {
+          // The posts are written and on screen; only the save failed.
+          // Keep them so "Save campaign" can retry without writing again.
+          console.error("saving the new campaign failed", saveErr);
+          setUnsaved({ next, newBrief, briefKey });
+          throw new Error("Your posts are written but the campaign didn't save. Click Save campaign before you leave this page.");
         }
-        // Bake the new campaign into the URL so browser back/forward and
-        // refresh don't lose it — without this, forward-navigating here
-        // reloads a blank /builder with nothing to load (the page only
-        // knows to load an existing campaign from ?id= on mount).
-        router.replace(`/builder?id=${newId}`);
       } else {
         if (newBrief) saveCampaignBrief(campaignId, newBrief, briefKey).catch(() => {});
         await Promise.all(
@@ -887,6 +881,65 @@ function BuilderInner() {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setGenerating(false);
+    }
+  }
+
+  // The first save of a brand-new campaign: the campaign doc plus every
+  // step with whatever copy was just written. Split out so a failed save
+  // can be retried from the error bar without writing the posts again.
+  async function saveNewCampaign(
+    next: Record<string, Record<string, string>>,
+    newBrief: CampaignBrief | undefined,
+    briefKey: string
+  ) {
+    if (!user) throw new Error("Sign in first.");
+    const stepDocs: CampaignStepDoc[] = scheduledSteps.map((s) => ({
+      templateStepId: s.templateStepId,
+      channel: s.channel,
+      title: s.title,
+      purpose: s.purpose,
+      angle: s.angle,
+      goals: s.goals,
+      persuasionElements: s.persuasionElements,
+      phaseName: s.phaseName,
+      phaseObjective: s.phaseObjective,
+      fields: s.fields,
+      scheduledAt: s.scheduledAt.toISOString(),
+      copy: next[s.templateStepId] ?? null,
+    }));
+    const newId = await createCampaign(
+      user.uid,
+      offer.name || "Untitled campaign",
+      activeTemplate.id,
+      offer,
+      eventDate,
+      stepDocs,
+      offerId ?? undefined
+    );
+    setCampaignId(newId);
+    if (newBrief) saveCampaignBrief(newId, newBrief, briefKey).catch(() => {});
+    if (isFirst) saveFirstCampaignId(user.uid, newId).catch(() => {});
+    if (skippedSteps.size || skippedChannels.size) {
+      saveCampaignSkips(newId, Array.from(skippedSteps), Array.from(skippedChannels)).catch(() => {});
+    }
+    // Bake the new campaign into the URL so browser back/forward and
+    // refresh don't lose it — without this, forward-navigating here
+    // reloads a blank /builder with nothing to load (the page only
+    // knows to load an existing campaign from ?id= on mount).
+    router.replace(`/builder?id=${newId}`);
+    setUnsaved(null);
+  }
+
+  async function retrySave() {
+    if (!unsaved || retryingSave) return;
+    setRetryingSave(true);
+    try {
+      await saveNewCampaign(unsaved.next, unsaved.newBrief, unsaved.briefKey);
+      setError(null);
+    } catch (err) {
+      setError(`Still couldn't save: ${err instanceof Error ? err.message : "unknown error"}. Your posts are still here. Try again.`);
+    } finally {
+      setRetryingSave(false);
     }
   }
 
@@ -1202,6 +1255,7 @@ function BuilderInner() {
                     Goes live
                     <input
                       type="date"
+                      name="goLiveDate"
                       value={dateChosen ? toDateInput(eventDate) : ""}
                       min={toDateInput(new Date())}
                       onChange={(e) => {
@@ -1286,9 +1340,20 @@ function BuilderInner() {
           {error && (
             <div className="shrink-0 px-4 sm:px-7 py-2.5 bg-[#FFF7ED] border-b border-[#FED7AA] text-sm text-[#7C2D12] flex items-center gap-3">
               <span className="flex-grow">{error}</span>
-              <button onClick={() => setError(null)} className="text-xs font-semibold">
-                Dismiss
-              </button>
+              {unsaved && (
+                <button
+                  onClick={retrySave}
+                  disabled={retryingSave}
+                  className="shrink-0 h-8 px-3.5 rounded-lg bg-slate text-white text-xs font-bold disabled:opacity-60"
+                >
+                  {retryingSave ? "Saving..." : "Save campaign"}
+                </button>
+              )}
+              {!unsaved && (
+                <button onClick={() => setError(null)} className="text-xs font-semibold">
+                  Dismiss
+                </button>
+              )}
             </div>
           )}
 
