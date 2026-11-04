@@ -660,7 +660,8 @@ export function StepEditor({
                       onChange={(e) => onTitleChange(e.target.value)}
                       placeholder="Name this post"
                       aria-label="Post name"
-                      className="font-serif text-[26px] sm:text-[30px] font-medium leading-tight tracking-tight bg-transparent border-b border-dashed border-line focus:border-slate outline-none px-1 min-w-0 flex-grow"
+                      style={{ outline: "none", boxShadow: "none" }}
+                      className="font-serif text-[26px] sm:text-[30px] font-medium leading-tight tracking-tight bg-transparent border-b border-dashed border-line focus:border-slate px-1 min-w-0 flex-grow"
                     />
                   ) : (
                     <h1 className="font-serif text-[26px] sm:text-[30px] font-medium leading-tight tracking-tight">{step.title}</h1>
@@ -798,7 +799,7 @@ export function StepEditor({
                         More urgency
                       </SuggestionChip>
                     </div>
-                    <div className="flex items-center gap-2.5 min-h-[52px] pl-2 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60">
+                    <div className="flex items-center gap-2.5 min-h-[52px] pl-2 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60 transition-colors focus-within:border-[#C9CEC7] focus-within:bg-paper">
                       <Mascot
                         size={70}
                         fit={1}
@@ -819,7 +820,11 @@ export function StepEditor({
                         placeholder={variationPending ? "Working on your change..." : `Tell ${AGENT_NAME} what to change in this post...`}
                         aria-label={`Tell ${AGENT_NAME} what to change in this post`}
                         disabled={variationPending}
-                        className="flex-grow min-w-0 border-none outline-none text-[15px] bg-transparent"
+                        // Inline style: the site-wide :focus-visible ring in
+                        // globals.css would win over a Tailwind class. The
+                        // box around it shows focus instead (focus-within).
+                        style={{ outline: "none", boxShadow: "none" }}
+                        className="flex-grow min-w-0 border-none text-[15px] bg-transparent"
                       />
                       <button
                         aria-label="Send"
