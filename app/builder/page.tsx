@@ -1585,6 +1585,20 @@ function BuilderInner() {
             onRemove={() => {
               if (selected) removeCustomStep(selected.templateStepId);
             }}
+            allSteps={steps}
+            eventDate={eventDate}
+            isOn={isOn}
+            lockedIds={lockedIds}
+            fromName={signOff}
+            onSelectStep={(id) => {
+              if (id === selectedId) return;
+              if (lockedIds?.has(id) && !copyByStep[id]) {
+                setPlanOpen(true);
+                return;
+              }
+              if (selected) flushFieldSave(selected.templateStepId);
+              setSelectedId(id);
+            }}
           />
         </div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentPanel, AgentPanelCampaignContext } from "./AgentPanel";
 import { Mascot } from "@/components/mascot/Mascot";
+import { OPEN_EOS_EVENT } from "./events";
 import type { OrbMood } from "@/lib/mascot/orb";
 import { AGENT_NAME } from "@/lib/brand";
 import { AUTO_OPEN_KEY, shouldAutoOpen } from "@/lib/agentPages";
@@ -53,6 +54,16 @@ export function AgentLauncher({ campaign, openOnDesktop = false, userId }: Agent
     }
     setOpen(true);
   }, [openOnDesktop, userId]);
+
+  // "Ask Eos" buttons elsewhere (like the post editor) open the chat.
+  useEffect(() => {
+    function openFromButton() {
+      setOpen(true);
+      setHop((h) => h + 1);
+    }
+    window.addEventListener(OPEN_EOS_EVENT, openFromButton);
+    return () => window.removeEventListener(OPEN_EOS_EVENT, openFromButton);
+  }, []);
 
   // Three ways to dismiss: the FAB itself (toggle), clicking outside the
   // panel, and Escape. A popover with only one way to close is a popover
@@ -140,7 +151,9 @@ export function AgentLauncher({ campaign, openOnDesktop = false, userId }: Agent
         role="dialog"
         aria-label={AGENT_NAME}
         aria-hidden={!open}
-        className={`fixed z-40 rounded-2xl shadow-[0_24px_64px_-12px_rgba(19,23,26,0.3)] transition-all duration-200
+        data-eos-open={open ? "true" : "false"}
+        // Above the post editor (z-50), so "Ask Eos" there opens on top.
+        className={`fixed z-[60] rounded-2xl shadow-[0_24px_64px_-12px_rgba(19,23,26,0.3)] transition-all duration-200
           inset-x-3 bottom-[11.5rem] top-16 sm:inset-x-auto sm:top-auto sm:bottom-[7.5rem] sm:right-6 sm:w-[380px] sm:h-[min(70vh,560px)]
           origin-bottom-right ${
           open ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"

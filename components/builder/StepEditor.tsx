@@ -10,6 +10,9 @@ import { ProofItem } from "@/lib/insights/types";
 import { isCustomStepId } from "@/lib/engine/customStep";
 import { isWinnableField } from "@/lib/winners";
 import { burstConfetti } from "@/lib/confetti";
+import { MascotStatic } from "@/components/mascot/MascotStatic";
+import { AGENT_NAME } from "@/lib/brand";
+import { OPEN_EOS_EVENT } from "@/components/agent/events";
 
 /** Where an "Ask Campeos" request for one post stands, so the editor can
  * say what it's doing, what it changed, and offer to undo it. */
@@ -96,6 +99,19 @@ interface StepEditorProps {
    * fails. Defaults true so a caller that hasn't been updated keeps
    * today's behavior. */
   hasWinners?: boolean;
+  /** Every post in the campaign, in timeline order, for the left timeline
+   * and the "ready" count in the top bar. */
+  allSteps?: UIStep[];
+  /** Launch day, for the "Day -3 / Day 0" labels on the timeline. */
+  eventDate?: Date;
+  /** Whether a post is switched on (switched-off posts show faded). */
+  isOn?: (s: { templateStepId: string; channel: string }) => boolean;
+  /** Posts a free account can't have written yet. */
+  lockedIds?: Set<string>;
+  /** Jump straight to another post from the timeline. */
+  onSelectStep?: (templateStepId: string) => void;
+  /** Who the emails are from, shown as the From line. */
+  fromName?: string;
 }
 
 const LANE_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
@@ -145,9 +161,34 @@ export function StepEditor({
   isWinner,
   onToggleWinner,
   hasWinners = true,
+  allSteps = [],
+  eventDate = new Date(),
+  isOn,
+  lockedIds,
+  onSelectStep,
+  fromName,
 }: StepEditorProps) {
   const [instruction, setInstruction] = useState("");
-  const [whyOpen, setWhyOpen] = useState(false);
+  // The timeline on the left can be hidden to a slim strip for focus.
+  // Remembered per browser; if storage is blocked it just starts open.
+  const [railOpen, setRailOpen] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(RAIL_KEY) === "closed") setRailOpen(false);
+    } catch {
+      /* storage blocked: keep it open */
+    }
+  }, []);
+  function toggleRail() {
+    setRailOpen((open) => {
+      try {
+        localStorage.setItem(RAIL_KEY, open ? "closed" : "open");
+      } catch {
+        /* storage blocked: still toggles for this visit */
+      }
+      return !open;
+    });
+  }
   // Which field's winner button is mid-save, so a double click can't fire twice.
   const [winnerBusy, setWinnerBusy] = useState<string | null>(null);
   const [winnerError, setWinnerError] = useState<string | null>(null);
@@ -156,7 +197,6 @@ export function StepEditor({
   // time a different step opens, rather than carrying over whatever was
   // left expanded/typed on the previous one.
   useEffect(() => {
-    setWhyOpen(false);
     setInstruction("");
     setWinnerError(null);
   }, [step?.templateStepId]);
@@ -215,6 +255,8 @@ export function StepEditor({
     if (!isOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        // Eos's chat sits on top of the editor: Escape closes that first.
+        if (document.querySelector("[data-eos-open='true']")) return;
         onClose();
         return;
       }
@@ -289,369 +331,423 @@ export function StepEditor({
     setInstruction("");
   }
 
-  return (
-    <div
-      aria-modal="true"
-      role="dialog"
-      aria-label={step.title}
-      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6 lg:p-8"
-    >
-      <button
-        aria-label="Close"
-        onClick={onClose}
-        className="absolute inset-0 bg-[#0F0C14]/55 backdrop-blur-sm cursor-default"
-      />
+  // The whole campaign, for the left timeline and the "ready" count.
+  const onList = allSteps.filter((s) => (isOn ? isOn(s) : true));
+  const readyCount = onList.filter((s) => s.copy && !sharedNeedsInput(s.copy)).length;
+  const fillCount = onList.filter((s) => s.copy && sharedNeedsInput(s.copy)).length;
+  const unwritten = onList.length - readyCount - fillCount;
+  const readyPct = onList.length ? Math.round((readyCount / onList.length) * 100) : 0;
+  const days = groupByDay(allSteps, eventDate);
+  const shortFields = step.fields.filter((f) => f.kind === "short" && f.key !== "visual");
+  const bodyFields = step.fields.filter((f) => !(f.kind === "short" && f.key !== "visual"));
 
-      {/* Prev/Next — floating off the sides of the panel rather than inside
-          it, so they read as "move between posts" and not as part of any
-          one post's own controls. Hidden below sm: the panel goes full-
-          bleed there and swipe is the primary way to move between posts
-          on a touch screen anyway. */}
-      {onPrev && <NavArrow direction="prev" onClick={onPrev} />}
-      {onNext && <NavArrow direction="next" onClick={onNext} />}
+  function renderField(field: UIStep["fields"][number], asRow: boolean) {
+    const value = step!.copy?.[field.key] ?? "";
+    const flash = flashKeys.includes(field.key);
+    const label = fieldLabel(step!.channel, field);
+    return (
+      <div
+        key={flash && ask?.state === "done" ? `${field.key}-${ask.nonce}` : field.key}
+        className={`rounded-xl transition-opacity ${asking ? "opacity-50 motion-safe:animate-pulse" : ""} ${flash ? "cps-field-changed" : ""} ${
+          asRow ? "flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4" : "flex flex-col gap-1.5"
+        }`}
+      >
+        <div className={`flex items-center justify-between gap-3 ${asRow ? "sm:w-[86px] sm:shrink-0" : ""}`}>
+          <span className="text-[13px] text-muted">{label}</span>
+          {!asRow && onToggleWinner && isWinnableField(field.key) && value.trim() && winnerFor(field, value)}
+        </div>
+        <div className="flex-grow min-w-0 flex items-start gap-2">
+          {field.kind === "short" ? (
+            <input
+              type="text"
+              value={value}
+              onChange={(e) => onFieldChange(field.key, e.target.value)}
+              placeholder="Not written yet"
+              aria-label={label}
+              // Inline style: the site-wide :focus-visible outline would
+              // otherwise win over a Tailwind class (see globals.css).
+              style={{ outline: "none" }}
+              className={`w-full -mx-2 truncate rounded-md border-none bg-transparent px-2 py-1 text-slate placeholder:font-normal placeholder:text-faint ${
+                asRow && field.key === "headline" ? "text-[18px] font-semibold" : asRow ? "text-[15px]" : "text-[16px] font-semibold"
+              }`}
+            />
+          ) : (
+            <AutoGrowTextarea
+              value={value}
+              onChange={(v) => onFieldChange(field.key, v)}
+              placeholder="Not written yet"
+              ariaLabel={label}
+              className="w-full -mx-2 resize-none rounded-md border-none bg-transparent px-2 py-1 text-[17px] leading-[1.65] text-slate placeholder:text-faint"
+            />
+          )}
+          {asRow && onToggleWinner && isWinnableField(field.key) && value.trim() && winnerFor(field, value)}
+        </div>
+        {field.key === "visual" && !isEmail && slots[0] && <div className="mt-2">{slotEl(slots[0].id, "")}</div>}
+      </div>
+    );
+  }
+
+  function winnerFor(field: { key: string; label: string }, value: string) {
+    return (
+      <WinnerButton
+        saved={!!isWinner?.(value)}
+        busy={winnerBusy === field.key}
+        blocked={sharedNeedsInput({ [field.key]: value })}
+        onClick={async (button) => {
+          const wasSaved = !!isWinner?.(value);
+          setWinnerBusy(field.key);
+          setWinnerError(null);
+          try {
+            await onToggleWinner!({ key: field.key, label: field.label }, value);
+            // Confetti only when it becomes a winner, not when it's taken back out.
+            if (!wasSaved) burstConfetti(button);
+          } catch (err) {
+            setWinnerError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
+          } finally {
+            setWinnerBusy(null);
+          }
+        }}
+      />
+    );
+  }
+
+  const why = (
+    <WhyThisPost step={step} needs={needs}>
+      <FillFromProof
+        copy={step.copy}
+        proof={proof}
+        results={proofResults}
+        onApply={(next) => {
+          Object.entries(next).forEach(([k, v]) => {
+            if (k !== "source" && v !== step.copy?.[k]) onFieldChange(k, v);
+          });
+        }}
+      />
+    </WhyThisPost>
+  );
+
+  return (
+    <div aria-modal="true" role="dialog" aria-label={step.title} className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 lg:p-6">
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-[#0F0C14]/55 backdrop-blur-sm cursor-default" />
 
       <div
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        className="relative w-full h-full sm:h-auto sm:max-h-full max-w-[1400px] bg-paper rounded-none sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden"
+        className="relative w-full h-full max-w-[1560px] bg-ivory rounded-none sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden"
       >
-        {/* panel header */}
-        <div className="shrink-0 flex items-center justify-between px-5 sm:px-10 py-4 sm:py-6 border-b border-line/60">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
-              style={{ background: lane.bg, color: lane.fg }}
+        {/* Top bar: which post, is it saved, how much of the campaign is ready */}
+        <header className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 sm:px-6 py-3 bg-paper border-b border-line">
+          <div className="flex items-center gap-2.5 flex-[1_1_300px] min-w-0">
+            <button
+              aria-label="Back to the campaign"
+              onClick={onClose}
+              className="shrink-0 w-10 h-10 rounded-full border border-line flex items-center justify-center text-slate hover:bg-ivory"
             >
+              <BackIcon />
+            </button>
+            <span className="shrink-0 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-full text-[13px] font-semibold" style={{ background: lane.bg, color: lane.fg }}>
               {lane.label}
             </span>
-            <span className="font-mono text-xs text-muted">
-              Step {stepNumber} of {totalSteps}
+            <span className="text-[14px] text-muted truncate">
+              Post {stepNumber} of {totalSteps} ·{" "}
+              {step.scheduledAt.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
             </span>
+            <SaveBadge draft={draft} saveStatus={saveStatus} />
           </div>
-          <div className="flex items-center gap-3">
-            {/* Always visible, so after any edit you can see it's kept:
-                "Saving..." while typing, then "Saved" with a tick. */}
-            <span role="status" aria-live="polite" className="inline-flex items-center gap-2 text-[15px] sm:text-base font-semibold">
-              {draft ? (
-                <span className="text-muted text-[14px]">Saves when you write the campaign</span>
-              ) : saveStatus === "saving" ? (
-                <>
-                  <svg className="animate-spin text-[#15803D]" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-                    <path d="M21 12a9 9 0 1 1-6.2-8.6" />
-                  </svg>
-                  <span className="text-[#15803D]">Saving...</span>
-                </>
-              ) : (
-                <span key={saveStatus} className={`inline-flex items-center gap-2 text-[#15803D] ${saveStatus === "saved" ? "animate-step-in" : ""}`}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12l5 5 9-10" />
-                  </svg>
-                  Saved
-                </span>
-              )}
-            </span>
+
+          {onList.length > 0 && (
+            <div className="flex items-center gap-3 h-10 px-4 rounded-full bg-ivory border border-line" title="Ready means written, with no blanks left to fill.">
+              <div className="w-[96px] h-1.5 rounded-full bg-line overflow-hidden">
+                <div className="h-full rounded-full bg-[#15803D] transition-[width] duration-500" style={{ width: `${readyPct}%` }} />
+              </div>
+              <span className="text-[14px] font-semibold tabular-nums whitespace-nowrap">
+                {readyCount} of {onList.length} ready
+              </span>
+              {fillCount > 0 && <span className="hidden sm:inline text-[14px] font-medium text-warnFg whitespace-nowrap">{fillCount} to fill</span>}
+              {unwritten > 0 && <span className="hidden md:inline text-[14px] text-muted whitespace-nowrap">{unwritten} not written</span>}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 flex-[1_1_300px] justify-end">
             {isCustom && onRemove && (
               <button
                 onClick={() => {
                   if (window.confirm("Remove this post? This only removes it from this campaign.")) onRemove();
                 }}
-                className="hidden sm:inline text-[13px] font-semibold text-muted hover:text-[#B4342A]"
+                className="hidden sm:inline text-[13px] font-semibold text-muted hover:text-[#B4342A] mr-1"
               >
                 Remove this post
               </button>
             )}
             <button
-              aria-label="Close"
-              onClick={onClose}
-              className="w-9 h-9 rounded-[10px] bg-ivory flex items-center justify-center text-muted"
+              aria-label="Previous post"
+              onClick={onPrev}
+              disabled={!onPrev}
+              className="w-10 h-10 rounded-full border border-line bg-paper flex items-center justify-center text-slate disabled:opacity-35"
             >
-              <CloseIcon />
+              <BackIcon />
+            </button>
+            <button
+              aria-label="Next post"
+              onClick={onNext}
+              disabled={!onNext}
+              className="w-10 h-10 rounded-full border border-line bg-paper flex items-center justify-center text-slate disabled:opacity-35"
+            >
+              <BackIcon flip />
+            </button>
+            <button
+              onClick={() => window.dispatchEvent(new Event(OPEN_EOS_EVENT))}
+              className="h-11 pl-1.5 pr-4 rounded-full bg-slate text-white text-[14px] font-semibold inline-flex items-center gap-2 hover:bg-black"
+            >
+              <MascotStatic size={32} />
+              <span className="hidden sm:inline">Ask {AGENT_NAME}</span>
+              <span className="sm:hidden">{AGENT_NAME}</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* centered content column */}
-        <div className="flex-grow min-h-0 overflow-y-auto flex justify-center px-5 sm:px-10 pt-9 sm:pt-12">
-          <div
-            key={step.templateStepId}
-            className={`w-full max-w-[680px] flex flex-col items-center text-center gap-9 sm:gap-10 pb-12 ${navClass}`}
+        <div className="flex-grow min-h-0 flex">
+          {/* Left: the campaign timeline. Collapses to a slim strip so you
+              can focus on the one post you're writing: then only that post
+              keeps its colors, the rest go grey. */}
+          <nav
+            aria-label="Campaign posts"
+            className={`hidden lg:flex shrink-0 flex-col border-r border-line bg-ivory overflow-y-auto transition-[width] duration-200 ${
+              railOpen ? "w-[290px] px-4 py-4 gap-4" : "w-[72px] px-2 py-4 gap-1.5 items-center"
+            }`}
           >
-            <div className="flex flex-col items-center gap-3.5">
-              {isCustom && onTitleChange ? (
-                <input
-                  value={step.title}
-                  onChange={(e) => onTitleChange(e.target.value)}
-                  placeholder="Name this post"
-                  aria-label="Post name"
-                  className="font-serif text-[28px] sm:text-[34px] font-medium leading-[1.15] tracking-tight text-center bg-transparent border-b border-dashed border-line focus:border-slate outline-none px-1 max-w-full"
-                />
-              ) : (
-                <h1 className="font-serif text-[28px] sm:text-[34px] font-medium leading-[1.15] tracking-tight">
-                  {step.title}
-                </h1>
+            <div className={`flex items-center ${railOpen ? "justify-between" : "justify-center"}`}>
+              {railOpen && (
+                <span className="text-[12px] font-semibold tracking-wider text-muted">
+                  TIMELINE <span className="font-mono font-normal tracking-normal ml-1">{allSteps.length} posts</span>
+                </span>
               )}
-              {isCustom && onRemove && (
-                <button
-                  onClick={() => {
-                    if (window.confirm("Remove this post? This only removes it from this campaign.")) onRemove();
-                  }}
-                  className="sm:hidden text-[13px] font-semibold text-muted"
-                >
-                  Remove this post
-                </button>
-              )}
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
-                <ClockIcon />
-                Suggested send time:{" "}
-                {step.scheduledAt.toLocaleString(undefined, {
-                  weekday: "short",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </span>
+              <button
+                onClick={toggleRail}
+                aria-label={railOpen ? "Hide the timeline" : "Show the timeline"}
+                aria-expanded={railOpen}
+                className="w-10 h-10 rounded-xl border border-line bg-paper flex items-center justify-center text-slate hover:bg-white"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={railOpen ? "M18 17l-5-5 5-5M11 17l-5-5 5-5" : "M6 17l5-5-5-5M13 17l5-5-5-5"} />
+                </svg>
+              </button>
             </div>
 
-            {(step.phaseName || step.purpose || step.goals.length > 0) && (
-              <div className="w-full max-w-[560px] flex flex-col">
-                <button
-                  onClick={() => setWhyOpen((v) => !v)}
-                  aria-expanded={whyOpen}
-                  className="self-center inline-flex items-center gap-2 rounded-full px-4 py-2"
-                >
-                  <ChevronIcon open={whyOpen} />
-                  <span className="text-[13px] font-semibold text-muted">Why this step</span>
-                  {!whyOpen && (
-                    <span className="text-xs text-faint">
-                      · {step.phaseName ? `${step.phaseName} phase` : ""}
-                      {step.phaseName && step.angle ? " · " : ""}
-                      {step.angle}
-                    </span>
-                  )}
-                </button>
+            {days.map((day) => (
+              <div key={day.key} className={`flex flex-col ${railOpen ? "gap-1" : "gap-1.5 items-center"}`}>
+                {railOpen ? (
+                  <div className="flex items-baseline gap-2 px-1 pt-1">
+                    <span className="text-[13px] font-bold">{day.label}</span>
+                    <span className="font-mono text-[12px] text-muted">{day.date}</span>
+                  </div>
+                ) : (
+                  <span className="mt-2 font-mono text-[11px] font-medium text-muted">{day.short}</span>
+                )}
+                {day.steps.map((s) => {
+                  const current = s.templateStepId === step.templateStepId;
+                  const status = stepStatus(s, isOn, lockedIds);
+                  const badge = CHANNEL_BADGE[s.channel] ?? CHANNEL_BADGE.ad;
+                  const grey = !railOpen && !current;
+                  return railOpen ? (
+                    <button
+                      key={s.templateStepId}
+                      onClick={() => onSelectStep?.(s.templateStepId)}
+                      aria-current={current ? "true" : undefined}
+                      className={`w-full min-h-[48px] flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left border ${
+                        current ? "bg-paper border-clay shadow-[0_8px_24px_-16px_rgba(124,58,237,.6)]" : "border-transparent hover:bg-paper"
+                      } ${status === "off" ? "opacity-50" : ""}`}
+                    >
+                      <span className="shrink-0 w-[30px] h-[30px] rounded-[9px] inline-flex items-center justify-center font-mono text-[12px] font-medium" style={{ background: badge.bg, color: badge.fg }} aria-hidden="true">
+                        {badge.letter}
+                      </span>
+                      <span className="flex-grow min-w-0 flex flex-col">
+                        <span className="text-[14px] font-medium truncate">{s.title}</span>
+                        <span className="text-[12px] text-muted">
+                          {s.scheduledAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · {STATUS_LABEL[status]}
+                        </span>
+                      </span>
+                      <StatusDot status={status} />
+                    </button>
+                  ) : (
+                    <button
+                      key={s.templateStepId}
+                      onClick={() => onSelectStep?.(s.templateStepId)}
+                      aria-current={current ? "true" : undefined}
+                      aria-label={`${s.title}, ${STATUS_LABEL[status]}`}
+                      title={s.title}
+                      className={`relative w-11 h-11 rounded-xl inline-flex items-center justify-center border ${current ? "bg-paper border-clay" : "border-transparent hover:bg-paper"}`}
+                    >
+                      <span
+                        className="w-[30px] h-[30px] rounded-[9px] inline-flex items-center justify-center font-mono text-[12px] font-medium"
+                        style={grey ? { background: "#ECEEEA", color: "#767C76" } : { background: badge.bg, color: badge.fg }}
+                        aria-hidden="true"
+                      >
+                        {badge.letter}
+                      </span>
+                      <span className="absolute right-0.5 top-0.5">
+                        <StatusDot status={status} grey={grey} small />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
 
-                {whyOpen && (
-                  <div className="mt-4 pt-5 border-t border-line/60 flex flex-col items-center gap-4 text-left">
-                    {step.phaseObjective && (
-                      <p className="text-center max-w-[480px] text-sm leading-relaxed text-muted">
-                        {step.phaseObjective}
-                      </p>
+          {/* Middle: the post itself, shown the way it will go out */}
+          <main className="flex-grow min-w-0 flex flex-col">
+            <div className="flex-grow min-h-0 overflow-y-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-8">
+              <div key={step.templateStepId} className={`w-full max-w-[760px] mx-auto flex flex-col gap-5 ${navClass}`}>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {isCustom && onTitleChange ? (
+                    <input
+                      value={step.title}
+                      onChange={(e) => onTitleChange(e.target.value)}
+                      placeholder="Name this post"
+                      aria-label="Post name"
+                      className="font-serif text-[26px] sm:text-[30px] font-medium leading-tight tracking-tight bg-transparent border-b border-dashed border-line focus:border-slate outline-none px-1 min-w-0 flex-grow"
+                    />
+                  ) : (
+                    <h1 className="font-serif text-[26px] sm:text-[30px] font-medium leading-tight tracking-tight">{step.title}</h1>
+                  )}
+                  {step.angle && <span className="text-[14px] text-muted">Play: <b className="font-semibold text-slate">{step.angle}</b></span>}
+                </div>
+                {isCustom && onRemove && (
+                  <button
+                    onClick={() => {
+                      if (window.confirm("Remove this post? This only removes it from this campaign.")) onRemove();
+                    }}
+                    className="sm:hidden self-start text-[13px] font-semibold text-muted"
+                  >
+                    Remove this post
+                  </button>
+                )}
+
+                <article className="bg-paper border border-line rounded-[20px] shadow-[0_20px_50px_-30px_rgba(19,23,26,.25)]">
+                  {(shortFields.length > 0 || (isEmail && fromName)) && (
+                    <div className="px-5 sm:px-8 py-5 border-b border-line flex flex-col gap-2.5">
+                      {isEmail && fromName && (
+                        <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+                          <span className="sm:w-[86px] sm:shrink-0 text-[13px] text-muted">From</span>
+                          <span className="text-[15px] px-0 sm:px-0">{fromName}</span>
+                        </div>
+                      )}
+                      {shortFields.map((f) => renderField(f, true))}
+                    </div>
+                  )}
+                  <div className="px-5 sm:px-8 py-6 flex flex-col gap-6">
+                    {bodyFields.map((f) => renderField(f, false))}
+                    {winnerError && <div className="text-xs text-dangerFg">{winnerError}</div>}
+
+                    {/* Ads saved before they had an image idea field still get a picture */}
+                    {!isEmail && slots[0] && !step.fields.some((f) => f.key === "visual") && (
+                      <div className="flex flex-col gap-1.5">
+                        <span className="text-[13px] text-muted">Image</span>
+                        {slotEl(slots[0].id, "")}
+                      </div>
                     )}
-                    {step.purpose && (
-                      <p className="text-[15px] leading-relaxed text-slate">{step.purpose}</p>
-                    )}
-                    {step.goals.length > 0 && (
-                      <ul className="w-full flex flex-col gap-2">
-                        {step.goals.map((g, i) => (
-                          <li key={i} className="flex gap-2.5 text-[13.5px] leading-relaxed text-muted">
-                            <span className="shrink-0 text-[#C9A9F5]">&bull;</span>
-                            <span>{g}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {step.persuasionElements.length > 0 && (
-                      <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
-                        {step.persuasionElements.map((el, i) => (
-                          <span key={i} className="text-[11.5px] font-semibold text-clay">
-                            {el}
-                          </span>
-                        ))}
+
+                    {isEmail && hasBody && (
+                      <div className="flex flex-col gap-2.5 pt-5 border-t border-line">
+                        <span className="text-[13px] text-muted">Pictures in this email</span>
+                        {slots.length === 0 && orphanSlots.length === 0 && (
+                          <p className="text-[14px] text-muted leading-relaxed">
+                            No pictures yet. Add a spot, then move its [IMAGE: ...] line to where the picture should go.
+                          </p>
+                        )}
+                        {slots.map((sl, i) => slotEl(sl.id, sl.label || `Picture ${i + 1}`))}
+                        {orphanSlots.map((id) => slotEl(id, "This picture's [IMAGE] line was deleted"))}
+                        <button
+                          onClick={addPictureSpot}
+                          className="self-start inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-[#E3E1E8] bg-white text-[13px] font-semibold"
+                        >
+                          <span aria-hidden="true" className="text-[16px] leading-none">+</span> Add a picture spot
+                        </button>
+                        <p className="text-[12px] text-faint leading-snug">
+                          When you paste this email into your email tool, put each picture where its [IMAGE] line is.
+                        </p>
                       </div>
                     )}
                   </div>
-                )}
+                </article>
+
+                {/* Narrow screens: "why this post" sits under the post */}
+                <div className="xl:hidden">{why}</div>
               </div>
-            )}
+            </div>
 
-            <span className="text-xs text-faint">
-              Built from: {step.copy?.source ?? "not written yet"}
-            </span>
-
-            {needs && (
-              <span className="inline-flex px-3 py-1.5 rounded-full bg-warnBg text-warnFg text-[13px] leading-snug">
-                {missingDetailsLabel(step.copy)}. Find the parts in [CAPS] below and type over them before you copy this step.
-              </span>
-            )}
-
-            <FillFromProof
-              copy={step.copy}
-              proof={proof}
-              results={proofResults}
-              onApply={(next) => {
-                Object.entries(next).forEach(([k, v]) => {
-                  if (k !== "source" && v !== step.copy?.[k]) onFieldChange(k, v);
-                });
-              }}
-            />
-
-            <div className="w-full flex flex-col gap-7 text-left">
-              {step.fields.map((field) => {
-                const value = step.copy?.[field.key] ?? "";
-                const flash = flashKeys.includes(field.key);
-                return (
-                  <div
-                    key={flash && ask?.state === "done" ? `${field.key}-${ask.nonce}` : field.key}
-                    className={`flex flex-col gap-1.5 rounded-xl transition-opacity ${asking ? "opacity-50 motion-safe:animate-pulse" : ""} ${flash ? "cps-field-changed" : ""}`}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-[10.5px] uppercase tracking-wider text-faint">
-                        {field.label}
-                      </span>
-                      {onToggleWinner && isWinnableField(field.key) && value.trim() && (
-                        <WinnerButton
-                          saved={!!isWinner?.(value)}
-                          busy={winnerBusy === field.key}
-                          blocked={sharedNeedsInput({ [field.key]: value })}
-                          onClick={async (button) => {
-                            const wasSaved = !!isWinner?.(value);
-                            setWinnerBusy(field.key);
-                            setWinnerError(null);
-                            try {
-                              await onToggleWinner({ key: field.key, label: field.label }, value);
-                              // Confetti only when it becomes a winner, not when it's taken back out.
-                              if (!wasSaved) burstConfetti(button);
-                            } catch (err) {
-                              setWinnerError(
-                                err instanceof Error ? err.message : "Couldn't save that. Try again."
-                              );
-                            } finally {
-                              setWinnerBusy(null);
-                            }
-                          }}
-                        />
-                      )}
+            {/* Bottom: "Write this one" for a post that's never been written,
+                the Ask box once there's copy to work with. */}
+            <div className="shrink-0 px-4 sm:px-8 py-3 sm:py-4 border-t border-line bg-paper">
+              <div className="w-full max-w-[760px] mx-auto flex flex-col gap-2.5">
+                {!hasCopy ? (
+                  <>
+                    <button
+                      onClick={onWriteThisOne}
+                      disabled={!onWriteThisOne || writingThisOne}
+                      className="h-12 rounded-2xl bg-gradient-to-br from-clay to-pink text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait"
+                    >
+                      {writingThisOne ? "Writing..." : "Write this one"}
+                    </button>
+                    <div className="text-[12px] leading-snug text-muted text-center">
+                      Writes just this post, from the same offer and details as the rest of the campaign.
                     </div>
-                    {field.kind === "short" ? (
+                  </>
+                ) : (
+                  <>
+                    {ask && <AskStatus ask={ask} onUndo={onUndoVariation} onDismiss={onDismissVariation} />}
+                    <div className="flex flex-wrap gap-1.5">
+                      {hasWinners && (
+                        <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Match my winning headline")}>
+                          Match my winning headline
+                        </SuggestionChip>
+                      )}
+                      <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Make the hook stronger")}>
+                        Make the hook stronger
+                      </SuggestionChip>
+                      <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Make it shorter")}>
+                        Make it shorter
+                      </SuggestionChip>
+                      <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Add more urgency")}>
+                        More urgency
+                      </SuggestionChip>
+                    </div>
+                    <div className="flex items-center gap-2.5 min-h-[52px] pl-2 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60">
+                      <MascotStatic size={36} mood="happy" />
                       <input
                         type="text"
-                        value={value}
-                        onChange={(e) => onFieldChange(field.key, e.target.value)}
-                        placeholder="Not written yet"
-                        // Inline style, not a Tailwind class: the site-wide
-                        // `:focus-visible` rule in globals.css sets its own
-                        // outline at the same CSS specificity as a
-                        // `focus:outline-none` utility and comes later in
-                        // the stylesheet, so it would otherwise win. These
-                        // fields read as plain text either way (the caret
-                        // is cue enough), so they opt out of that outline
-                        // on purpose rather than failing to apply it.
-                        style={{ outline: "none" }}
-                        // `truncate` (overflow-hidden + text-overflow:ellipsis +
-                        // whitespace-nowrap) so a value longer than the field is
-                        // wide shows "…" when unfocused, instead of a plain
-                        // <input>'s default raw clip (which just chops the text
-                        // off mid-word with nothing to show more was cut).
-                        // Clicking in still scrolls to reveal the full value.
-                        className="w-full -mx-2 truncate rounded-md border-none bg-transparent px-2 py-1 text-[17px] font-semibold text-slate placeholder:font-normal placeholder:text-faint"
+                        value={instruction}
+                        onChange={(e) => setInstruction(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && send()}
+                        placeholder={variationPending ? "Working on your change..." : `Tell ${AGENT_NAME} what to change in this post...`}
+                        aria-label={`Tell ${AGENT_NAME} what to change in this post`}
+                        disabled={variationPending}
+                        className="flex-grow min-w-0 border-none outline-none text-[15px] bg-transparent"
                       />
-                    ) : (
-                      <AutoGrowTextarea
-                        value={value}
-                        onChange={(v) => onFieldChange(field.key, v)}
-                        placeholder="Not written yet"
-                        className="w-full -mx-2 resize-none rounded-md border-none bg-transparent px-2 py-1 text-[16px] leading-[1.7] text-slate placeholder:text-faint"
-                      />
-                    )}
-                    {field.key === "visual" && !isEmail && slots[0] && <div className="mt-2">{slotEl(slots[0].id, "")}</div>}
-                  </div>
-                );
-              })}
-
-              {winnerError && <div className="text-xs text-dangerFg">{winnerError}</div>}
-
-              {/* Ads saved before they had an image idea field still get a picture */}
-              {!isEmail && slots[0] && !step.fields.some((f) => f.key === "visual") && (
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Image</span>
-                  {slotEl(slots[0].id, "")}
-                </div>
-              )}
-
-              {isEmail && hasBody && (
-                <div className="flex flex-col gap-2.5 pt-2 border-t border-line/60">
-                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-faint pt-5">Pictures in this email</span>
-                  {slots.length === 0 && orphanSlots.length === 0 && (
-                    <p className="text-[14px] text-muted leading-relaxed">
-                      No pictures yet. Add a spot, then move its [IMAGE: ...] line to where the picture should go.
-                    </p>
-                  )}
-                  {slots.map((sl, i) => slotEl(sl.id, sl.label || `Picture ${i + 1}`))}
-                  {orphanSlots.map((id) => slotEl(id, "This picture's [IMAGE] line was deleted"))}
-                  <button
-                    onClick={addPictureSpot}
-                    className="self-start inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-[#E3E1E8] bg-white text-[13px] font-semibold"
-                  >
-                    <span aria-hidden="true" className="text-[16px] leading-none">+</span> Add a picture spot
-                  </button>
-                  <p className="text-[12px] text-faint leading-snug">
-                    When you paste this email into your email tool, put each picture where its [IMAGE] line is.
-                  </p>
-                </div>
-              )}
+                      <button
+                        aria-label="Send"
+                        onClick={send}
+                        disabled={variationPending}
+                        className="shrink-0 w-10 h-10 rounded-xl bg-slate text-white flex items-center justify-center disabled:opacity-50"
+                      >
+                        <SendIcon />
+                      </button>
+                    </div>
+                    <div className="text-[12px] leading-snug text-muted text-center">
+                      It changes one thing at a time, and already knows this offer and why this post exists.
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
+          </main>
 
-        {/* Bottom bar, pinned to the panel not the page: "Write this one"
-            for a step that's never been generated, the Ask Campeos bar
-            once it has copy to work with. */}
-        <div className="shrink-0 flex justify-center px-5 sm:px-10 py-4 sm:py-5 border-t border-line/60 bg-paper">
-          <div className="w-full max-w-[680px] flex flex-col gap-2.5">
-            {!hasCopy ? (
-              <>
-                <button
-                  onClick={onWriteThisOne}
-                  disabled={!onWriteThisOne || writingThisOne}
-                  className="h-12 rounded-2xl bg-gradient-to-br from-clay to-pink text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait"
-                >
-                  {writingThisOne ? "Writing..." : "Write this one"}
-                </button>
-                <div className="text-[11px] leading-snug text-faint text-center">
-                  Writes just this post, from the same offer and details as the rest of the campaign.
-                </div>
-              </>
-            ) : (
-              <>
-                {ask && <AskStatus ask={ask} onUndo={onUndoVariation} onDismiss={onDismissVariation} />}
-                <div className="flex flex-wrap gap-1.5">
-                  {hasWinners && (
-                    <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Match my winning headline")}>
-                      Match my winning headline
-                    </SuggestionChip>
-                  )}
-                  <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Make the hook stronger")}>
-                    Make the hook stronger
-                  </SuggestionChip>
-                  <SuggestionChip disabled={variationPending} onClick={() => onRequestVariation("Make it shorter")}>
-                    Make it shorter
-                  </SuggestionChip>
-                </div>
-                <div className="flex items-center gap-2 min-h-12 pl-4 pr-1.5 py-1.5 border border-line rounded-2xl bg-ivory/60">
-                  <input
-                    type="text"
-                    value={instruction}
-                    onChange={(e) => setInstruction(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && send()}
-                    placeholder={variationPending ? "Working on your change..." : "Tell Campeos what to write or change..."}
-                    disabled={variationPending}
-                    className="flex-grow min-w-0 border-none outline-none text-[14px] bg-transparent"
-                  />
-                  <button
-                    aria-label="Send"
-                    onClick={send}
-                    disabled={variationPending}
-                    className="shrink-0 w-9 h-9 rounded-[11px] bg-gradient-to-br from-clay to-pink text-white flex items-center justify-center disabled:opacity-50"
-                  >
-                    <SendIcon />
-                  </button>
-                </div>
-                <div className="text-[11px] leading-snug text-faint text-center">
-                  It already knows this offer, your winning copy, and why this step exists. No need to explain.
-                </div>
-              </>
-            )}
-          </div>
+          {/* Right: why this post exists and what it's built from */}
+          <aside aria-label="Why this post" className="hidden xl:flex shrink-0 w-[360px] flex-col border-l border-line bg-paper overflow-y-auto p-5">
+            {why}
+          </aside>
         </div>
       </div>
     </div>
@@ -709,11 +805,13 @@ function AutoGrowTextarea({
   onChange,
   placeholder,
   className,
+  ariaLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  ariaLabel?: string;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -731,6 +829,7 @@ function AutoGrowTextarea({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       style={{ outline: "none" }}
       className={className}
     />
@@ -808,13 +907,6 @@ function needsInput(step: UIStep): boolean {
   return sharedNeedsInput(step.copy);
 }
 
-function ClockIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A9089" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
-    </svg>
-  );
-}
 function SendIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -829,47 +921,6 @@ function CloseIcon() {
     </svg>
   );
 }
-
-// Prev/Next — floats just outside the panel on either side (desktop and
-// up only; see isOpen effect above for the matching arrow-key handling,
-// and onTouchStart/onTouchMove/onTouchEnd on the panel for the swipe
-// equivalent on touch). A frosted glass circle over the dimmed backdrop,
-// same visual language as the dialog it sits beside.
-function NavArrow({ direction, onClick }: { direction: "prev" | "next"; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={direction === "prev" ? "Previous post" : "Next post"}
-      onClick={onClick}
-      className={`hidden sm:flex fixed top-1/2 -translate-y-1/2 z-[60] w-12 h-12 items-center justify-center rounded-full bg-white/90 backdrop-blur-md border border-white/60 text-slate shadow-[0_12px_32px_-10px_rgba(23,19,31,.45)] transition-all duration-200 hover:scale-110 hover:bg-white active:scale-95 ${
-        direction === "prev" ? "left-4 lg:left-8" : "right-4 lg:right-8"
-      }`}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d={direction === "prev" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
-      </svg>
-    </button>
-  );
-}
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#8A9089"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={`transition-transform duration-200 ${open ? "" : "-rotate-90"}`}
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
-
 
 // Blanks like [TESTIMONIAL] or [RESULT] can be filled with the user's real
 // proof from Buyer insights. Shows exactly what will change first, and
@@ -954,6 +1005,171 @@ function FillFromProof({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---- Helpers for the editor layout ----
+
+const RAIL_KEY = "cps-editor-timeline";
+
+const CHANNEL_BADGE: Record<string, { letter: string; bg: string; fg: string }> = {
+  email: { letter: "E", bg: "#F4EEFE", fg: "#5B21B6" },
+  social: { letter: "S", bg: "#FDEBF4", fg: "#9D174D" },
+  sms: { letter: "T", bg: "#E8F5EC", fg: "#166534" },
+  ad: { letter: "A", bg: "#E8F0FD", fg: "#1E40AF" },
+  video: { letter: "V", bg: "#FDECEA", fg: "#B42318" },
+  store: { letter: "P", bg: "#EEF0EC", fg: "#13171A" },
+};
+
+type PostStatus = "ready" | "fill" | "unwritten" | "locked" | "off";
+
+const STATUS_LABEL: Record<PostStatus, string> = {
+  ready: "Ready",
+  fill: "Has blanks to fill",
+  unwritten: "Not written yet",
+  locked: "Locked",
+  off: "Switched off",
+};
+
+function stepStatus(
+  s: UIStep,
+  isOn: StepEditorProps["isOn"],
+  lockedIds: Set<string> | undefined
+): PostStatus {
+  if (isOn && !isOn(s)) return "off";
+  if (!s.copy) return lockedIds?.has(s.templateStepId) ? "locked" : "unwritten";
+  return sharedNeedsInput(s.copy) ? "fill" : "ready";
+}
+
+function StatusDot({ status, grey = false, small = false }: { status: PostStatus; grey?: boolean; small?: boolean }) {
+  const size = small ? 10 : 11;
+  const base: React.CSSProperties = { width: size, height: size, borderRadius: 999, boxSizing: "border-box", flexShrink: 0, display: "inline-block" };
+  if (grey) return <span aria-hidden="true" style={{ ...base, background: "#C5C9C3", border: "2px solid #F6F7F5" }} />;
+  const ring = small ? "2px solid #F6F7F5" : undefined;
+  const look: Record<PostStatus, React.CSSProperties> = {
+    ready: { background: "#15803D", border: ring },
+    fill: { background: "#fff", border: "2px solid #E8A33D" },
+    unwritten: { background: "transparent", border: "2px solid #B9BEB7" },
+    locked: { background: "#D6D9D3", border: ring },
+    off: { background: "transparent", border: "2px dashed #B9BEB7" },
+  };
+  return <span aria-hidden="true" style={{ ...base, ...look[status] }} />;
+}
+
+function startOfDay(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/** Posts grouped by calendar day, labelled against launch day. */
+function groupByDay(steps: UIStep[], eventDate: Date) {
+  const groups: { key: string; label: string; short: string; date: string; steps: UIStep[] }[] = [];
+  const launch = startOfDay(eventDate);
+  for (const s of steps) {
+    const day = startOfDay(s.scheduledAt);
+    const key = String(day);
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      const diff = Math.round((day - launch) / 86400000);
+      const signed = diff === 0 ? "0" : diff > 0 ? `+${diff}` : String(diff);
+      g = {
+        key,
+        label: `Day ${signed}`,
+        short: `D${signed}`,
+        date: s.scheduledAt.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+        steps: [],
+      };
+      groups.push(g);
+    }
+    g.steps.push(s);
+  }
+  return groups;
+}
+
+/** What a field is called on the post itself (an email's headline is its subject). */
+function fieldLabel(channel: string, field: { key: string; label: string }): string {
+  if (channel === "email" && field.key === "headline") return "Subject";
+  if (channel === "email" && field.key === "body") return "Email";
+  return field.label;
+}
+
+function SaveBadge({ draft, saveStatus }: { draft: boolean; saveStatus: "idle" | "saving" | "saved" }) {
+  return (
+    <span role="status" aria-live="polite" className="hidden sm:inline-flex shrink-0 items-center gap-1.5 text-[13px] text-muted">
+      {draft ? (
+        "Saves when you write the campaign"
+      ) : saveStatus === "saving" ? (
+        <>
+          <svg className="animate-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+          </svg>
+          Saving...
+        </>
+      ) : (
+        <span key={saveStatus} className={`inline-flex items-center gap-1.5 ${saveStatus === "saved" ? "animate-step-in" : ""}`}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+          Saved
+        </span>
+      )}
+    </span>
+  );
+}
+
+function BackIcon({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={flip ? "M9 18l6-6-6-6" : "M15 18l-6-6 6-6"} />
+    </svg>
+  );
+}
+
+// Why this post exists, what it's built from, and what's left to fill.
+// Lives in the right-hand panel on wide screens, under the post on narrow ones.
+function WhyThisPost({ step, needs, children }: { step: UIStep; needs: boolean; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <span className="text-[12px] font-semibold tracking-wider text-muted">WHY THIS POST</span>
+      {step.phaseName && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[16px] font-bold">{step.phaseName} phase</span>
+          {step.phaseObjective && <p className="text-[14px] leading-relaxed text-muted">{step.phaseObjective}</p>}
+        </div>
+      )}
+      {step.purpose && <p className="text-[15px] leading-relaxed text-slate">{step.purpose}</p>}
+      {step.goals.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {step.goals.map((g, i) => (
+            <li key={i} className="flex gap-2.5 text-[14px] leading-relaxed text-muted">
+              <span className="shrink-0 text-[#C9A9F5]">&bull;</span>
+              <span>{g}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {step.persuasionElements.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {step.persuasionElements.map((el, i) => (
+            <span key={i} className="px-2.5 py-1 rounded-full bg-agentWash text-[12px] font-semibold text-[#5B21B6]">
+              {el}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-1.5 text-[13px] text-muted pt-3 border-t border-line">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M7 17L17 7M8 7h9v9" />
+        </svg>
+        Built from: {step.copy?.source ?? "not written yet"}
+      </div>
+      {needs && (
+        <div className="flex flex-col gap-2 p-3.5 rounded-xl border-[1.5px] border-dashed border-[#E8A33D] bg-[#FFF8EC] text-[14px] leading-snug text-warnFg">
+          <b className="font-semibold">{missingDetailsLabel(step.copy)}</b>
+          Find the parts in [CAPS] and type over them before you use this post. We never make up results, quotes or numbers.
+        </div>
+      )}
+      {children}
     </div>
   );
 }
