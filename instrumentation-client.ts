@@ -11,6 +11,18 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   tracesSampleRate: 0,
+  // Drop reports from bots that run the site outside a real browser.
+  // Some crawlers run pages in Deno with a fake "Chrome" user agent: their
+  // stack traces have "ext:core/..." frames and they have no IndexedDB or
+  // streaming fetch, so Next's router crashes (e.g. "reading 'getReader'").
+  // No real visitor ever hits these, so they are just noise.
+  beforeSend(event) {
+    const frames = (event.exception?.values ?? []).flatMap(
+      (v) => v.stacktrace?.frames ?? [],
+    );
+    if (frames.some((f) => (f.filename ?? "").startsWith("ext:"))) return null;
+    return event;
+  },
 });
 
 // Required export as of @sentry/nextjs v9+ for the SDK to track
