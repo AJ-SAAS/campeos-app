@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { generateStepCopy, generateStepVariation } from "@/lib/ai/generateStepCopy";
+import { generateStepCopyScored, generateStepVariation } from "@/lib/ai/generateStepCopy";
 import { canGenerate, claimFreeSteps, refundFreeSteps, canCreateCampaign, FREE_STEP_LIMIT, isAdminUid } from "@/lib/access";
 import { requireVerifiedUser } from "@/lib/serverAuth";
 import { briefSchema, buildBrief, focusFor, type CampaignBrief } from "@/lib/ai/brief";
@@ -256,15 +256,22 @@ export async function POST(req: NextRequest) {
       //    prompt (offer, brief, rules) cached before the rest start, and
       //    bills it at a 90% discount for all of them.
       const writeOne = (i: number) =>
-        generateStepCopy(offer, enriched[i], source).then((copy) => {
-          emit({ type: "step", templateStepId: steps[i].templateStepId, copy });
-          return { templateStepId: steps[i].templateStepId, copy };
+        generateStepCopyScored(offer, enriched[i], source).then(({ copy, score, problems, rewritten }) => {
+          // The copy chief's verdict travels with the post, so the editor
+          // can show it (see lib/builder/postCheck.ts).
+          const check = { score, problems, rewritten };
+          emit({ type: "step", templateStepId: steps[i].templateStepId, copy, check });
+          return { templateStepId: steps[i].templateStepId, copy, check };
         });
       const head = steps.length > 2 ? await Promise.allSettled([writeOne(0)]) : [];
       const tail = await Promise.allSettled(steps.slice(head.length).map((_, k) => writeOne(head.length + k)));
       const results = [...head, ...tail];
 
-      const succeeded: { templateStepId: string; copy: Awaited<ReturnType<typeof generateStepCopy>> }[] = [];
+      const succeeded: {
+        templateStepId: string;
+        copy: Awaited<ReturnType<typeof generateStepCopyScored>>["copy"];
+        check: { score: number; problems: string[]; rewritten: boolean };
+      }[] = [];
       const failed: { templateStepId: string; error: string }[] = [];
 
       results.forEach((result, i) => {

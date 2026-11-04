@@ -70,6 +70,7 @@ import { insightLines, insightProof as readProofItems } from "@/lib/insights/ui"
 import { ProofItem } from "@/lib/insights/types";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { keptPromiseLines } from "@/lib/sharpen/logic";
+import { copyKey, type CopyChief } from "@/lib/builder/postCheck";
 
 // The Campaign Builder — Builder.dc.html, wired to the real engine, the
 // real /api/generate-step route, and real Firestore persistence.
@@ -476,6 +477,10 @@ function BuilderInner() {
   ].map((s) => (customTitles[s.templateStepId] ? { ...s, title: customTitles[s.templateStepId] } : s));
 
   const [copyByStep, setCopyByStep] = useState<Record<string, Record<string, string>>>({});
+  // The copy chief's verdict on each post, from when it was written. Also
+  // kept in a ref so the first save of a new campaign can include it.
+  const [checkByStep, setCheckByStep] = useState<Record<string, CopyChief>>({});
+  const checksRef = useRef<Record<string, CopyChief>>({});
 
   // Direct, in-panel editing of a step's own fields (separate from the
   // "Ask Campeos" variation flow below) — Google Docs-style: no Save
@@ -534,12 +539,16 @@ function BuilderInner() {
     if (!loadedSteps) return;
     const copy: Record<string, Record<string, string>> = {};
     const images: Record<string, Record<string, StepImage>> = {};
+    const checks: Record<string, CopyChief> = {};
     for (const s of loadedSteps) {
       if (s.copy) copy[s.templateStepId] = s.copy;
+      if (s.check) checks[s.templateStepId] = s.check;
       if (s.images) images[s.templateStepId] = s.images;
     }
     setCopyByStep(copy);
     setImagesByStep(images);
+    checksRef.current = checks;
+    setCheckByStep(checks);
   }, [loadedSteps]);
 
   const [selectedId, setSelectedId] = useState("");
@@ -871,10 +880,15 @@ function BuilderInner() {
       // Each post lands on screen as it is written, so the percent in the
       // banner is real and climbs while you watch.
       const next: Record<string, Record<string, string>> = { ...copyByStep };
-      const data = await readStepStream(res, (templateStepId, copy) => {
+      const data = await readStepStream(res, (templateStepId, copy, check) => {
         setLandedThisRun(true);
         next[templateStepId] = copy;
         setCopyByStep((prev) => ({ ...prev, [templateStepId]: copy }));
+        if (check) {
+          const chief: CopyChief = { ...check, copyKey: copyKey(copy) };
+          checksRef.current = { ...checksRef.current, [templateStepId]: chief };
+          setCheckByStep((prev) => ({ ...prev, [templateStepId]: chief }));
+        }
       });
       const newBrief = data.brief as CampaignBrief | undefined;
       if (newBrief) setBrief({ brief: newBrief, key: briefKey });
@@ -895,7 +909,7 @@ function BuilderInner() {
         if (newBrief) saveCampaignBrief(campaignId, newBrief, briefKey).catch(() => {});
         await Promise.all(
           Object.entries(next).map(([templateStepId, copy]) =>
-            saveStepCopy(campaignId, templateStepId, copy)
+            saveStepCopy(campaignId, templateStepId, copy, checksRef.current[templateStepId])
           )
         );
       }
@@ -946,6 +960,7 @@ function BuilderInner() {
       fields: s.fields,
       scheduledAt: s.scheduledAt.toISOString(),
       copy: next[s.templateStepId] ?? null,
+      ...(checksRef.current[s.templateStepId] ? { check: checksRef.current[s.templateStepId] } : {}),
     }));
     const newId = await createCampaign(
       user.uid,
@@ -1590,6 +1605,8 @@ function BuilderInner() {
             isOn={isOn}
             lockedIds={lockedIds}
             fromName={signOff}
+            checks={checkByStep}
+            offerWords={[offer.name, offer.audience, offer.whatTheyGet].filter(Boolean).join(" ")}
             onSelectStep={(id) => {
               if (id === selectedId) return;
               if (lockedIds?.has(id) && !copyByStep[id]) {

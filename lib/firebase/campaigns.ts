@@ -18,6 +18,7 @@ import { OfferContext } from "../ai/prompts";
 import { StepTemplate } from "../templates/types";
 import { StepImage } from "../images";
 import type { CampaignBrief } from "../ai/brief";
+import type { CopyChief } from "../builder/postCheck";
 
 export interface Campaign {
   id: string;
@@ -59,6 +60,8 @@ export interface CampaignStepDoc {
   /** Pictures added to this message, by slot ("main", or "img-1"... for
    * an email's [IMAGE] lines). See lib/images.ts. */
   images?: Record<string, StepImage>;
+  /** The copy chief's verdict from when this post was written. */
+  check?: CopyChief;
 }
 
 /**
@@ -102,11 +105,13 @@ export async function createCampaign(
 export async function saveStepCopy(
   campaignId: string,
   templateStepId: string,
-  copy: Record<string, string>
+  copy: Record<string, string>,
+  /** The copy chief's verdict, when this copy was just written. */
+  check?: CopyChief
 ): Promise<void> {
   await setDoc(
     doc(db, "campaigns", campaignId, "steps", templateStepId),
-    { copy },
+    check ? { copy, check } : { copy },
     { merge: true }
   );
 }

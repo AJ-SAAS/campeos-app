@@ -4,6 +4,13 @@
 
 export type StepCopy = Record<string, string>;
 
+/** The copy chief's verdict on a written post, when the server sends one. */
+export interface StepCheck {
+  score: number;
+  problems: string[];
+  rewritten: boolean;
+}
+
 export interface StreamDone {
   failed: { templateStepId: string; error: string }[];
   brief?: unknown;
@@ -19,7 +26,7 @@ export function splitLines(buffer: string, chunk: string): { lines: string[]; re
 /** Handles one line. Returns the "done" payload when that line arrives. */
 export function handleLine(
   line: string,
-  onStep: (templateStepId: string, copy: StepCopy) => void
+  onStep: (templateStepId: string, copy: StepCopy, check?: StepCheck) => void
 ): StreamDone | null {
   let msg: { type?: string; [k: string]: unknown };
   try {
@@ -28,7 +35,12 @@ export function handleLine(
     return null;
   }
   if (msg.type === "step" && typeof msg.templateStepId === "string" && msg.copy && typeof msg.copy === "object") {
-    onStep(msg.templateStepId, msg.copy as StepCopy);
+    const c = msg.check as Partial<StepCheck> | undefined;
+    const check =
+      c && typeof c.score === "number"
+        ? { score: c.score, problems: Array.isArray(c.problems) ? c.problems.filter((p) => typeof p === "string") : [], rewritten: !!c.rewritten }
+        : undefined;
+    onStep(msg.templateStepId, msg.copy as StepCopy, check);
     return null;
   }
   if (msg.type === "error") {
@@ -42,7 +54,7 @@ export function handleLine(
 
 export async function readStepStream(
   res: Response,
-  onStep: (templateStepId: string, copy: StepCopy) => void
+  onStep: (templateStepId: string, copy: StepCopy, check?: StepCheck) => void
 ): Promise<StreamDone> {
   if (!res.body) throw new Error("Writing that didn't work. Try again in a minute.");
   const reader = res.body.getReader();

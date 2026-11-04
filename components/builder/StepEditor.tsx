@@ -13,6 +13,7 @@ import { burstConfetti } from "@/lib/confetti";
 import { MascotStatic } from "@/components/mascot/MascotStatic";
 import { AGENT_NAME } from "@/lib/brand";
 import { OPEN_EOS_EVENT } from "@/components/agent/events";
+import { blanksIn, checkPost, copyKey, needsALook, CHIEF_PASS, type CheckRow, type CopyChief } from "@/lib/builder/postCheck";
 
 /** Where an "Ask Campeos" request for one post stands, so the editor can
  * say what it's doing, what it changed, and offer to undo it. */
@@ -112,6 +113,11 @@ interface StepEditorProps {
   onSelectStep?: (templateStepId: string) => void;
   /** Who the emails are from, shown as the From line. */
   fromName?: string;
+  /** The copy chief's verdict on each post, from when it was written. */
+  checks?: Record<string, CopyChief>;
+  /** The offer's own words (name, audience, what they get), so a check
+   * never flags a word that is part of the offer itself. */
+  offerWords?: string;
 }
 
 const LANE_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
@@ -167,7 +173,21 @@ export function StepEditor({
   lockedIds,
   onSelectStep,
   fromName,
+  checks = {},
+  offerWords = "",
 }: StepEditorProps) {
+  // Right-hand panel: the live checks, or why this post exists.
+  const [panelTab, setPanelTab] = useState<"check" | "why">("check");
+  // The post's own fields, so "Find it" on a blank can jump into the text.
+  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
+  function findBlank(token: string, fieldKey: string) {
+    const el = fieldRefs.current[fieldKey];
+    if (!el) return;
+    const at = el.value.indexOf(token);
+    el.focus();
+    if (at >= 0) el.setSelectionRange(at, at + token.length);
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
   const [instruction, setInstruction] = useState("");
   // The timeline on the left can be hidden to a slim strip for focus.
   // Remembered per browser; if storage is blocked it just starts open.
@@ -333,9 +353,14 @@ export function StepEditor({
 
   // The whole campaign, for the left timeline and the "ready" count.
   const onList = allSteps.filter((s) => (isOn ? isOn(s) : true));
-  const readyCount = onList.filter((s) => s.copy && !sharedNeedsInput(s.copy)).length;
-  const fillCount = onList.filter((s) => s.copy && sharedNeedsInput(s.copy)).length;
-  const unwritten = onList.length - readyCount - fillCount;
+  const statusOf = (s: UIStep) =>
+    stepStatus(s, isOn, lockedIds, needsALook(s.copy, s.channel, offerWords, checks[s.templateStepId]));
+  const onStatuses = onList.map(statusOf);
+  const readyCount = onStatuses.filter((x) => x === "ready").length;
+  const lookCount = onStatuses.filter((x) => x === "look").length;
+  const fillCount = onStatuses.filter((x) => x === "fill").length;
+  const unwritten = onList.length - readyCount - lookCount - fillCount;
+  const blanks = blanksIn(step.copy);
   const readyPct = onList.length ? Math.round((readyCount / onList.length) * 100) : 0;
   const days = groupByDay(allSteps, eventDate);
   const shortFields = step.fields.filter((f) => f.kind === "short" && f.key !== "visual");
@@ -359,6 +384,9 @@ export function StepEditor({
         <div className="flex-grow min-w-0 flex items-start gap-2">
           {field.kind === "short" ? (
             <input
+              ref={(el) => {
+                fieldRefs.current[field.key] = el;
+              }}
               type="text"
               value={value}
               onChange={(e) => onFieldChange(field.key, e.target.value)}
@@ -373,6 +401,9 @@ export function StepEditor({
             />
           ) : (
             <AutoGrowTextarea
+              inputRef={(el) => {
+                fieldRefs.current[field.key] = el;
+              }}
               value={value}
               onChange={(v) => onFieldChange(field.key, v)}
               placeholder="Not written yet"
@@ -412,18 +443,13 @@ export function StepEditor({
   }
 
   const why = (
-    <WhyThisPost step={step} needs={needs}>
-      <FillFromProof
-        copy={step.copy}
-        proof={proof}
-        results={proofResults}
-        onApply={(next) => {
-          Object.entries(next).forEach(([k, v]) => {
-            if (k !== "source" && v !== step.copy?.[k]) onFieldChange(k, v);
-          });
-        }}
-      />
-    </WhyThisPost>
+    <SidePanel
+      tab={hasCopy ? panelTab : "why"}
+      onTab={setPanelTab}
+      hasCopy={hasCopy}
+      check={<CheckPanel copy={step.copy} channel={step.channel} allow={offerWords} chief={checks[step.templateStepId]} />}
+      why={<WhyThisPost step={step} />}
+    />
   );
 
   return (
@@ -457,14 +483,15 @@ export function StepEditor({
           </div>
 
           {onList.length > 0 && (
-            <div className="flex items-center gap-3 h-10 px-4 rounded-full bg-ivory border border-line" title="Ready means written, with no blanks left to fill.">
+            <div className="flex items-center gap-3 h-10 px-4 rounded-full bg-ivory border border-line" title="Ready means written, passed every check, and no blanks left to fill.">
               <div className="w-[96px] h-1.5 rounded-full bg-line overflow-hidden">
                 <div className="h-full rounded-full bg-[#15803D] transition-[width] duration-500" style={{ width: `${readyPct}%` }} />
               </div>
               <span className="text-[14px] font-semibold tabular-nums whitespace-nowrap">
                 {readyCount} of {onList.length} ready
               </span>
-              {fillCount > 0 && <span className="hidden sm:inline text-[14px] font-medium text-warnFg whitespace-nowrap">{fillCount} to fill</span>}
+              {lookCount > 0 && <span className="hidden sm:inline text-[14px] font-medium text-warnFg whitespace-nowrap">{lookCount} to check</span>}
+              {fillCount > 0 && <span className="hidden sm:inline text-[14px] font-medium text-[#8A4B00] whitespace-nowrap">{fillCount} to fill</span>}
               {unwritten > 0 && <span className="hidden md:inline text-[14px] text-muted whitespace-nowrap">{unwritten} not written</span>}
             </div>
           )}
@@ -547,7 +574,7 @@ export function StepEditor({
                 )}
                 {day.steps.map((s) => {
                   const current = s.templateStepId === step.templateStepId;
-                  const status = stepStatus(s, isOn, lockedIds);
+                  const status = statusOf(s);
                   const badge = CHANNEL_BADGE[s.channel] ?? CHANNEL_BADGE.ad;
                   const grey = !railOpen && !current;
                   return railOpen ? (
@@ -673,7 +700,38 @@ export function StepEditor({
                   </div>
                 </article>
 
-                {/* Narrow screens: "why this post" sits under the post */}
+                {/* Blanks only the owner can fill: each one with a jump into the text */}
+                {blanks.length > 0 && (
+                  <div className="flex flex-col gap-2.5 p-4 rounded-2xl border-[1.5px] border-dashed border-[#E8A33D] bg-[#FFF8EC]">
+                    <span className="text-[14px] font-semibold text-[#7A4B00]">
+                      {needs ? missingDetailsLabel(step.copy) : `${blanks.length} blank${blanks.length === 1 ? "" : "s"} to fill`}. We never make up results, quotes or numbers.
+                    </span>
+                    {blanks.map((b) => (
+                      <div key={b.token} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <span className="font-mono text-[13px] font-medium text-[#7A4B00]">{b.token.replace(/^\[|\]$/g, "")}</span>
+                        <span className="flex-grow" />
+                        <button
+                          onClick={() => findBlank(b.token, b.fieldKey)}
+                          className="h-9 px-3.5 rounded-full bg-slate text-white text-[13px] font-semibold"
+                        >
+                          Find it
+                        </button>
+                      </div>
+                    ))}
+                    <FillFromProof
+                      copy={step.copy}
+                      proof={proof}
+                      results={proofResults}
+                      onApply={(next) => {
+                        Object.entries(next).forEach(([k, v]) => {
+                          if (k !== "source" && v !== step.copy?.[k]) onFieldChange(k, v);
+                        });
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Narrow screens: the check and "why this post" sit under the post */}
                 <div className="xl:hidden">{why}</div>
               </div>
             </div>
@@ -745,7 +803,7 @@ export function StepEditor({
           </main>
 
           {/* Right: why this post exists and what it's built from */}
-          <aside aria-label="Why this post" className="hidden xl:flex shrink-0 w-[360px] flex-col border-l border-line bg-paper overflow-y-auto p-5">
+          <aside aria-label="Check and why this post" className="hidden xl:flex shrink-0 w-[360px] flex-col border-l border-line bg-paper overflow-y-auto p-5">
             {why}
           </aside>
         </div>
@@ -806,14 +864,16 @@ function AutoGrowTextarea({
   placeholder,
   className,
   ariaLabel,
+  inputRef,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
   ariaLabel?: string;
+  inputRef?: (el: HTMLTextAreaElement | null) => void;
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const ref = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -824,7 +884,10 @@ function AutoGrowTextarea({
 
   return (
     <textarea
-      ref={ref}
+      ref={(el) => {
+        ref.current = el;
+        inputRef?.(el);
+      }}
       rows={1}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -1022,10 +1085,11 @@ const CHANNEL_BADGE: Record<string, { letter: string; bg: string; fg: string }> 
   store: { letter: "P", bg: "#EEF0EC", fg: "#13171A" },
 };
 
-type PostStatus = "ready" | "fill" | "unwritten" | "locked" | "off";
+type PostStatus = "ready" | "look" | "fill" | "unwritten" | "locked" | "off";
 
 const STATUS_LABEL: Record<PostStatus, string> = {
   ready: "Ready",
+  look: "Worth a look",
   fill: "Has blanks to fill",
   unwritten: "Not written yet",
   locked: "Locked",
@@ -1035,11 +1099,13 @@ const STATUS_LABEL: Record<PostStatus, string> = {
 function stepStatus(
   s: UIStep,
   isOn: StepEditorProps["isOn"],
-  lockedIds: Set<string> | undefined
+  lockedIds: Set<string> | undefined,
+  look = false
 ): PostStatus {
   if (isOn && !isOn(s)) return "off";
   if (!s.copy) return lockedIds?.has(s.templateStepId) ? "locked" : "unwritten";
-  return sharedNeedsInput(s.copy) ? "fill" : "ready";
+  if (sharedNeedsInput(s.copy)) return "fill";
+  return look ? "look" : "ready";
 }
 
 function StatusDot({ status, grey = false, small = false }: { status: PostStatus; grey?: boolean; small?: boolean }) {
@@ -1049,6 +1115,7 @@ function StatusDot({ status, grey = false, small = false }: { status: PostStatus
   const ring = small ? "2px solid #F6F7F5" : undefined;
   const look: Record<PostStatus, React.CSSProperties> = {
     ready: { background: "#15803D", border: ring },
+    look: { background: "#C27803", border: ring },
     fill: { background: "#fff", border: "2px solid #E8A33D" },
     unwritten: { background: "transparent", border: "2px solid #B9BEB7" },
     locked: { background: "#D6D9D3", border: ring },
@@ -1127,10 +1194,9 @@ function BackIcon({ flip = false }: { flip?: boolean }) {
 
 // Why this post exists, what it's built from, and what's left to fill.
 // Lives in the right-hand panel on wide screens, under the post on narrow ones.
-function WhyThisPost({ step, needs, children }: { step: UIStep; needs: boolean; children?: React.ReactNode }) {
+function WhyThisPost({ step }: { step: UIStep }) {
   return (
     <div className="flex flex-col gap-4">
-      <span className="text-[12px] font-semibold tracking-wider text-muted">WHY THIS POST</span>
       {step.phaseName && (
         <div className="flex flex-col gap-1">
           <span className="text-[16px] font-bold">{step.phaseName} phase</span>
@@ -1163,13 +1229,133 @@ function WhyThisPost({ step, needs, children }: { step: UIStep; needs: boolean; 
         </svg>
         Built from: {step.copy?.source ?? "not written yet"}
       </div>
-      {needs && (
-        <div className="flex flex-col gap-2 p-3.5 rounded-xl border-[1.5px] border-dashed border-[#E8A33D] bg-[#FFF8EC] text-[14px] leading-snug text-warnFg">
-          <b className="font-semibold">{missingDetailsLabel(step.copy)}</b>
-          Find the parts in [CAPS] and type over them before you use this post. We never make up results, quotes or numbers.
+    </div>
+  );
+}
+
+// The right-hand panel: tabs for the live checks and "why this post".
+function SidePanel({
+  tab,
+  onTab,
+  hasCopy,
+  check,
+  why,
+}: {
+  tab: "check" | "why";
+  onTab: (t: "check" | "why") => void;
+  hasCopy: boolean;
+  check: React.ReactNode;
+  why: React.ReactNode;
+}) {
+  const tabs: { id: "check" | "why"; label: string }[] = hasCopy
+    ? [
+        { id: "check", label: "Check" },
+        { id: "why", label: "Why this post" },
+      ]
+    : [{ id: "why", label: "Why this post" }];
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label="Post details" className="flex p-1 rounded-full bg-ivory border border-line">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => onTab(t.id)}
+            className={`flex-1 h-9 rounded-full text-[14px] ${tab === t.id ? "bg-slate text-white font-semibold" : "text-muted font-medium hover:text-slate"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">{tab === "check" && hasCopy ? check : why}</div>
+    </div>
+  );
+}
+
+const VERDICT_PILL: Record<CheckRow["verdict"], { text: string; cls: string }> = {
+  good: { text: "Looks good", cls: "bg-[#E8F5EC] text-[#166534]" },
+  look: { text: "Worth a look", cls: "bg-warnBg text-warnFg" },
+  fill: { text: "To fill", cls: "bg-[#FFF1DC] text-[#8A4B00] border border-dashed border-[#E8A33D]" },
+};
+
+// The copy chief's score from when the post was written, then the live
+// checks, re-run on every edit.
+function CheckPanel({
+  copy,
+  channel,
+  allow,
+  chief,
+}: {
+  copy: Record<string, string> | undefined;
+  channel: string;
+  allow: string;
+  chief?: CopyChief;
+}) {
+  const rows = checkPost(copy, channel, allow);
+  const hasScore = !!chief && chief.score >= 0;
+  const fresh = hasScore && chief!.copyKey === copyKey(copy);
+  const passed = hasScore && chief!.score >= CHIEF_PASS;
+  const score = hasScore ? Math.max(0, Math.min(10, Math.round(chief!.score))) : 0;
+  const ring = 2 * Math.PI * 32;
+  return (
+    <div className="flex flex-col gap-4">
+      {hasScore && (
+        <div className="flex items-center gap-4">
+          <div className="relative w-[76px] h-[76px] shrink-0">
+            <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={`Copy chief score ${score} out of 10`}>
+              <circle cx="38" cy="38" r="32" fill="none" stroke="#E3E6E1" strokeWidth="7" />
+              <circle
+                cx="38"
+                cy="38"
+                r="32"
+                fill="none"
+                stroke={!fresh ? "#B9BEB7" : passed ? "#15803D" : "#C27803"}
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray={`${(ring * score) / 10} ${ring}`}
+                transform="rotate(-90 38 38)"
+              />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center text-[24px] font-bold">{score}</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[16px] font-bold">
+              {!fresh ? "Checked when it was written" : passed ? "Passed the copy chief" : "The copy chief wants a look"}
+            </span>
+            <span className="text-[13px] leading-snug text-muted">
+              {!fresh
+                ? "You've changed it since. The checks below are live."
+                : chief!.rewritten
+                  ? "Checked before you saw it, and rewritten once to fix what it found."
+                  : "Checked before you saw it."}
+            </span>
+          </div>
         </div>
       )}
-      {children}
+      {fresh && !passed && chief!.problems.length > 0 && (
+        <ul className="flex flex-col gap-1.5 p-3.5 rounded-xl bg-warnBg/60 text-[13px] leading-snug text-warnFg">
+          {chief!.problems.slice(0, 4).map((p, i) => (
+            <li key={i}>{p}</li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-col gap-2">
+        {rows.map((r) => (
+          <div key={r.id} className="flex flex-col gap-1 px-3.5 py-3 rounded-2xl border border-line">
+            <div className="flex items-center gap-2.5">
+              <span className="flex-grow text-[14px] font-medium">{r.name}</span>
+              <span className={`shrink-0 px-2.5 py-1 rounded-full text-[12px] font-semibold ${VERDICT_PILL[r.verdict].cls}`}>
+                {VERDICT_PILL[r.verdict].text}
+              </span>
+            </div>
+            {r.note && <span className="text-[13px] leading-snug text-muted">{r.note}</span>}
+          </div>
+        ))}
+      </div>
+      <p className="text-[12px] leading-relaxed text-muted">
+        We never make up results, quotes or numbers. Anything we don&apos;t know shows as a blank for you to fill.
+      </p>
     </div>
   );
 }

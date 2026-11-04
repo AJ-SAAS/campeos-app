@@ -1,0 +1,157 @@
+import { lintCopy } from "../ai/lint";
+
+// The "Check" panel in the post editor. Two parts:
+//
+// 1. The copy chief's score, saved when the post was written (see
+//    generateStepCopyScored). It describes the post AS IT WAS WRITTEN, so
+//    it carries a key of that copy: once the post is edited, the editor
+//    says so instead of showing an old score as if it were current.
+// 2. Live checks: the same free rule checks the writer runs (lib/ai/lint),
+//    grouped into a few plain rows, re-run on every edit.
+
+export type Verdict = "good" | "look" | "fill";
+
+export interface CheckRow {
+  id: string;
+  name: string;
+  verdict: Verdict;
+  note?: string;
+}
+
+/** What the copy chief said about a post when it was written. */
+export interface CopyChief {
+  /** Out of 10, or -1 when the check didn't run. */
+  score: number;
+  problems: string[];
+  /** True when the first draft failed and this is the rewrite. */
+  rewritten: boolean;
+  /** copyKey() of the copy this was about. */
+  copyKey: string;
+}
+
+/** The score a post needs to pass (same as PASS_SCORE in lib/ai/quality.ts). */
+export const CHIEF_PASS = 7;
+
+const ALLOWED = /\[(LINK|FIRST NAME)\]|\[IMAGE:[^\]]*\]/g;
+
+/** A short fingerprint of a post's words, to tell if it changed. */
+export function copyKey(copy: Record<string, string> | undefined | null): string {
+  if (!copy) return "";
+  const text = Object.keys(copy)
+    .filter((k) => k !== "source")
+    .sort()
+    .map((k) => `${k}=${copy[k]}`)
+    .join("\u0001");
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36) + "-" + text.length.toString(36);
+}
+
+/** Every [BLANK] the user still has to fill, once each, with where it is. */
+export function blanksIn(copy: Record<string, string> | undefined | null): { token: string; fieldKey: string }[] {
+  if (!copy) return [];
+  const out: { token: string; fieldKey: string }[] = [];
+  for (const [k, v] of Object.entries(copy)) {
+    if (k === "source" || typeof v !== "string") continue;
+    for (const m of v.replace(ALLOWED, "").match(/\[[A-Z][^\]]*\]/g) ?? []) {
+      if (!out.some((b) => b.token === m)) out.push({ token: m, fieldKey: k });
+    }
+  }
+  return out;
+}
+
+const CHANNEL_NAME: Record<string, string> = {
+  email: "an email",
+  sms: "a text",
+  ad: "an ad",
+  social: "a social post",
+  store: "the App Store",
+  video: "a video",
+};
+
+/** The live checks for one post, in the order the panel shows them. */
+export function checkPost(
+  copy: Record<string, string> | undefined | null,
+  channel: string,
+  /** The offer's own words, so a banned word that IS the offer is allowed. */
+  allow = ""
+): CheckRow[] {
+  if (!copy) return [];
+  const problems = lintCopy(copy, { channel: channel as never }, allow);
+  const find = (re: RegExp) => problems.find((p) => re.test(p));
+  const rows: CheckRow[] = [];
+
+  const ai = find(/sound like AI/);
+  rows.push({
+    id: "voice",
+    name: "Sounds like a person",
+    verdict: ai ? "look" : "good",
+    note: ai ? ai.replace(/^Uses words that sound like AI or generic marketing: /, "Uses ").replace(/\. Say it.*$/, ". Say it the way you'd say it out loud.") : undefined,
+  });
+
+  const opener = find(/generic opener/);
+  rows.push({
+    id: "opening",
+    name: "Strong opening line",
+    verdict: opener ? "look" : "good",
+    note: opener ? "It opens with a line that could start any post. Open on a real moment or a fact." : undefined,
+  });
+
+  if (channel === "ad") {
+    const sold = find(/never says what you're selling/);
+    rows.push({
+      id: "sold",
+      name: "Says what you're selling",
+      verdict: sold ? "look" : "good",
+      note: sold ? "Name the offer, or who it's for, in the headline or first line." : undefined,
+    });
+  }
+
+  const body = copy.body ?? copy.primaryText ?? copy.caption ?? "";
+  const longPara = body.split(/\n/).some((line) => line.trim().length > 280);
+  const bangs = find(/exclamation marks/);
+  rows.push({
+    id: "skim",
+    name: "Easy to skim",
+    verdict: longPara || bangs ? "look" : "good",
+    note: longPara ? "One paragraph runs long. Break it into short lines." : bangs ? "Lots of exclamation marks. One is plenty." : undefined,
+  });
+
+  const length = find(/characters|too long|hashtags|Keywords must/);
+  rows.push({
+    id: "length",
+    name: `Right length for ${CHANNEL_NAME[channel] ?? "this channel"}`,
+    verdict: length ? "look" : "good",
+    note: length,
+  });
+
+  const dash = find(/dash used as punctuation/);
+  rows.push({
+    id: "dashes",
+    name: "No long dashes",
+    verdict: dash ? "look" : "good",
+    note: dash ? "Swap the dash for a period or a comma." : undefined,
+  });
+
+  const blanks = blanksIn(copy);
+  rows.push({
+    id: "blanks",
+    name: "Blanks to fill",
+    verdict: blanks.length ? "fill" : "good",
+    note: blanks.length ? blanks.map((b) => b.token.replace(/^\[|\]$/g, "")).join(", ") : undefined,
+  });
+
+  return rows;
+}
+
+/** True when anything besides blanks needs a look, live or from the copy chief. */
+export function needsALook(
+  copy: Record<string, string> | undefined | null,
+  channel: string,
+  allow: string,
+  chief?: CopyChief | null
+): boolean {
+  if (!copy) return false;
+  if (checkPost(copy, channel, allow).some((r) => r.verdict === "look")) return true;
+  return !!chief && chief.score >= 0 && chief.score < CHIEF_PASS && chief.copyKey === copyKey(copy);
+}
