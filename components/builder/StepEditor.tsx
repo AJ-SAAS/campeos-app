@@ -1626,9 +1626,15 @@ function CheckPanel({
               <li key={i} className="flex gap-2.5">
                 <span className="shrink-0 w-6 h-6 rounded-full bg-white text-warnFg text-[12px] font-bold flex items-center justify-center">{i + 1}</span>
                 <span className="flex flex-col gap-0.5 min-w-0">
-                  <b className="text-[14px] leading-snug font-semibold text-slate">{n.fix}</b>
+                  <span className="text-[14px] leading-snug text-slate">
+                    <Emphasis text={n.fix} />
+                  </span>
                   {n.quote && <span className="text-[13px] leading-snug text-muted italic">&ldquo;{n.quote}&rdquo;</span>}
-                  {n.why && <span className="text-[13px] leading-snug text-[#5C4A1A]">{n.why}</span>}
+                  {n.why && (
+                    <span className="text-[13px] leading-snug text-[#5C4A1A]">
+                      <Emphasis text={n.why} />
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -1723,3 +1729,22 @@ const POST_NOUN: Record<string, string> = {
   video: "script",
   store: "listing",
 };
+
+/**
+ * Normal text with only the important words in bold. The copy chief marks
+ * them with **double asterisks**. Older notes have no marks, so the words
+ * they quote from the post are the bold part instead.
+ */
+function Emphasis({ text }: { text: string }) {
+  const marked = /\*\*[^*]+\*\*/.test(text);
+  const parts = marked ? text.split(/(\*\*[^*]+\*\*)/g) : text.split(/(“[^”]+”|"[^"]+")/g);
+  return (
+    <>
+      {parts.map((p, i) => {
+        if (marked && /^\*\*[^*]+\*\*$/.test(p)) return <b key={i} className="font-semibold text-slate">{p.slice(2, -2)}</b>;
+        if (!marked && /^(“[^”]+”|"[^"]+")$/.test(p)) return <b key={i} className="font-semibold text-slate">{p}</b>;
+        return <span key={i}>{p.replace(/\*\*/g, "")}</span>;
+      })}
+    </>
+  );
+}

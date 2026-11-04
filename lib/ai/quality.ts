@@ -115,7 +115,9 @@ Return ONLY JSON:
   "notes": [ up to 4 notes, the most important first, empty if the score is 8 or above. Each:
     { "fix": "what to do, starting with a verb, in 4 to 12 plain words a 10-year-old would understand",
       "quote": "the weak words, copied exactly, under 10 words",
-      "why": "one short plain sentence on why it matters to the reader. No jargon, no dashes." } ] }`;
+      "why": "one short plain sentence on why it matters to the reader. No jargon, no dashes." } ]
+  In "fix" and "why", wrap the 1 to 3 most important words in **double asterisks**
+  so they stand out, e.g. "Say **what the tool does** in the subject line." }`;
 
   const res = await chat({
     model: UTILITY_MODEL,
