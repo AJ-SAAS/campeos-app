@@ -30,6 +30,15 @@ export interface CopyChief {
   copyKey: string;
   /** Why the key lines work, from the writer (newer posts only). */
   lines?: LineWhy[];
+  /** The copy chief's notes in plain words (newer posts only; older ones
+   * only have `problems`). */
+  notes?: ChiefNote[];
+}
+
+export interface ChiefNote {
+  fix: string;
+  quote?: string;
+  why?: string;
 }
 
 /** The line notes whose words are still in the post, as it reads now. */

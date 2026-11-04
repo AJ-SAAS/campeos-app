@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { generateStepCopyScored, generateStepVariation } from "@/lib/ai/generateStepCopy";
+import { generateStepCopyScored, generateStepVariation, improveStepCopy } from "@/lib/ai/generateStepCopy";
 import { canGenerate, claimFreeSteps, refundFreeSteps, canCreateCampaign, FREE_STEP_LIMIT, isAdminUid } from "@/lib/access";
 import { requireVerifiedUser } from "@/lib/serverAuth";
 import { briefSchema, buildBrief, focusFor, type CampaignBrief } from "@/lib/ai/brief";
@@ -9,7 +9,7 @@ import { templates } from "@/lib/templates";
 import type { StepContext } from "@/lib/ai/prompts";
 import { sharpenedOfferSchema } from "@/lib/sharpen/schema";
 import type { LineWhy } from "@/lib/frameworks/lineMoves";
-import { critiqueCopy } from "@/lib/ai/quality";
+import { critiqueCopy, type ChiefNote } from "@/lib/ai/quality";
 
 /**
  * Whether this account gets the newer way of writing: pain first, plus a
@@ -129,7 +129,20 @@ const checkRequestSchema = z.object({
   copy: z.record(z.string()),
 });
 
-const requestSchema = z.union([generateRequestSchema, variationRequestSchema, checkRequestSchema]);
+// "Make it stronger": a real rewrite of one post, aiming for 9/10.
+const improveRequestSchema = z.object({
+  mode: z.literal("improve"),
+  uid: z.string().optional(),
+  offer: offerSchema,
+  step: stepSchema,
+  templateStepId: z.string(),
+  templateId: z.string().optional(),
+  copy: z.record(z.string()),
+  source: sourceSchema.optional(),
+  brief: z.unknown().optional(),
+});
+
+const requestSchema = z.union([generateRequestSchema, variationRequestSchema, checkRequestSchema, improveRequestSchema]);
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -281,11 +294,11 @@ export async function POST(req: NextRequest) {
       //    prompt (offer, brief, rules) cached before the rest start, and
       //    bills it at a 90% discount for all of them.
       const writeOne = (i: number) =>
-        generateStepCopyScored(offer, { ...enriched[i], v2 }, source).then(({ copy, score, problems, rewritten, lines }) => {
+        generateStepCopyScored(offer, { ...enriched[i], v2 }, source).then(({ copy, score, problems, rewritten, lines, notes }) => {
           // The copy chief's verdict travels with the post, so the editor
           // can show it (see lib/builder/postCheck.ts), plus why its key
           // lines work when the v2 prompt wrote it.
-          const check = { score, problems, rewritten, ...(lines.length ? { lines } : {}) };
+          const check = { score, problems, rewritten, notes, ...(lines.length ? { lines } : {}) };
           emit({ type: "step", templateStepId: steps[i].templateStepId, copy, check });
           return { templateStepId: steps[i].templateStepId, copy, check };
         });
@@ -296,7 +309,7 @@ export async function POST(req: NextRequest) {
       const succeeded: {
         templateStepId: string;
         copy: Awaited<ReturnType<typeof generateStepCopyScored>>["copy"];
-        check: { score: number; problems: string[]; rewritten: boolean; lines?: LineWhy[] };
+        check: { score: number; problems: string[]; rewritten: boolean; notes: ChiefNote[]; lines?: LineWhy[] };
       }[] = [];
       const failed: { templateStepId: string; error: string }[] = [];
 
@@ -350,7 +363,24 @@ export async function POST(req: NextRequest) {
     if (parsed.data.mode === "check") {
       const { offer, step, copy } = parsed.data;
       const result = await critiqueCopy(copy, { ...step, v2 }, offer);
-      return NextResponse.json({ check: { score: result.score, problems: result.problems } });
+      return NextResponse.json({ check: { score: result.score, problems: result.problems, notes: result.notes } });
+    }
+
+    if (parsed.data.mode === "improve") {
+      const { offer, step, templateStepId, templateId, copy, source, brief: rawBrief } = parsed.data;
+      const template = templateId ? templates[templateId] : undefined;
+      const tStep =
+        template?.steps.find((t) => t.id === templateStepId) ??
+        Object.values(templates).flatMap((t) => t.steps).find((t) => t.id === templateStepId);
+      const play = getPlay(tStep?.playId) ?? guessPlay(step.channel, step.angle, step.title);
+      const brief = briefSchema.safeParse(rawBrief);
+      const result = await improveStepCopy(
+        offer,
+        { ...step, play, brief: brief.success ? brief.data : undefined, v2 },
+        { winningCopy: source?.winningCopy ?? [], callThemes: source?.callThemes ?? [] },
+        copy
+      );
+      return NextResponse.json({ result });
     }
 
     // mode === "variation"

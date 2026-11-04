@@ -21,10 +21,27 @@ export { lintCopy, blankCount };
 // generateStepCopy). One rewrite, not a loop: it keeps the cost and the
 // wait predictable.
 
+/** One thing to fix, in words a 10-year-old gets. */
+export interface ChiefNote {
+  /** What to do, starting with a verb: "Say what the tool does in the subject." */
+  fix: string;
+  /** The weak words, copied from the post. */
+  quote?: string;
+  /** One short reason. */
+  why?: string;
+}
+
+const noteSchema = z.object({ fix: z.string(), quote: z.string().optional(), why: z.string().optional() });
 const critiqueSchema = z.object({
   score: z.number(),
-  problems: z.array(z.string()).max(6),
+  notes: z.array(z.union([noteSchema, z.string()])).max(6).optional(),
+  problems: z.array(z.union([noteSchema, z.string()])).max(6).optional(),
 });
+
+/** A note as one line, for the rewrite prompt. */
+export function noteAsLine(n: ChiefNote): string {
+  return [n.fix, n.quote ? `("${n.quote}")` : "", n.why ?? ""].filter(Boolean).join(" ");
+}
 
 /** Everything the writer was told is true. A checker that only sees part
  * of this calls real details "invented" and the rewrite then replaces
@@ -61,7 +78,7 @@ export async function critiqueCopy(
   copy: Record<string, string>,
   step: StepContext,
   offer: OfferContext
-): Promise<{ score: number; problems: string[] }> {
+): Promise<{ score: number; problems: string[]; notes: ChiefNote[] }> {
   const shown = Object.entries(copy)
     .filter(([k]) => k !== "source")
     .map(([k, v]) => `${k}:\n${v}`)
@@ -93,7 +110,12 @@ Do NOT mark down for:
 - [PLACEHOLDERS] where real proof or the seller's story is missing. They are expected. Never suggest replacing a true fact with a placeholder.
 - [FIRST NAME], [LINK] or [IMAGE: ...] tags.
 
-Return ONLY JSON: { "score": <1-10>, "problems": ["specific, fixable notes about the writing, quoting the weak line, max 5. Empty if 8 or above"] }`;
+Return ONLY JSON:
+{ "score": <1-10>,
+  "notes": [ up to 4 notes, the most important first, empty if the score is 8 or above. Each:
+    { "fix": "what to do, starting with a verb, in 4 to 12 plain words a 10-year-old would understand",
+      "quote": "the weak words, copied exactly, under 10 words",
+      "why": "one short plain sentence on why it matters to the reader. No jargon, no dashes." } ] }`;
 
   const res = await chat({
     model: UTILITY_MODEL,
@@ -104,7 +126,17 @@ Return ONLY JSON: { "score": <1-10>, "problems": ["specific, fixable notes about
   const text = res.choices[0]?.message?.content ?? "";
   const parsed = critiqueSchema.safeParse(JSON.parse(text.trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim()));
   if (!parsed.success) throw new Error("critic returned an unexpected shape");
-  return parsed.data;
+  const raw = parsed.data.notes ?? parsed.data.problems ?? [];
+  const notes: ChiefNote[] = raw
+    .map((n) => (typeof n === "string" ? { fix: n } : n))
+    .map((n) => ({
+      fix: n.fix.replace(/\s*—\s*/g, ", ").trim(),
+      ...(n.quote ? { quote: n.quote.trim() } : {}),
+      ...(n.why ? { why: n.why.replace(/\s*—\s*/g, ", ").trim() } : {}),
+    }))
+    .filter((n) => n.fix)
+    .slice(0, 4);
+  return { score: parsed.data.score, notes, problems: notes.map(noteAsLine) };
 }
 
 /** Below this, a message is rewritten once before the user sees it, and

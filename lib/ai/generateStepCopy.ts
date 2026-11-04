@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { cleanLineWhys, type LineWhy } from "../frameworks/lineMoves";
 import { z } from "zod";
 import { chat, COPY_MODEL } from "./client";
-import { blankCount, critiqueCopy, lintCopy, PASS_SCORE } from "./quality";
+import { blankCount, critiqueCopy, lintCopy, noteAsLine, PASS_SCORE, type ChiefNote } from "./quality";
 import {
   buildStepCopyPrompt,
   buildVariationPrompt,
@@ -77,15 +77,17 @@ export async function generateStepCopyScored(
   rewritten: boolean;
   /** Why the key lines work (v2 only; empty otherwise). */
   lines: LineWhy[];
+  /** The copy chief's notes, in plain words. */
+  notes: ChiefNote[];
 }> {
   const prompt = buildStepCopyPrompt(offer, step, source);
   const schema = schemaForFields(step.fields);
   const cacheKey = campaignCacheKey(offer, step);
   let copy = await writeOnce(prompt, schema, step.title, cacheKey);
-  if (opts.check === false) return { copy: finishCopy(step, copy), score: -1, problems: [], rewritten: false, lines: whyOf.get(copy) ?? [] };
+  if (opts.check === false) return { copy: finishCopy(step, copy), score: -1, problems: [], rewritten: false, lines: whyOf.get(copy) ?? [], notes: [] };
 
   const allow = [offer.name, offer.audience, offer.whatTheyGet].join(" ");
-  let critic = { score: -1, problems: [] as string[] };
+  let critic = { score: -1, problems: [] as string[], notes: [] as ChiefNote[] };
   let rewritten = false;
   try {
     const lint = lintCopy(copy, step, allow);
@@ -115,7 +117,7 @@ specific to this reader. Never add new [PLACEHOLDERS]. Return the same JSON keys
       if (blankCount(rewrite) <= blankCount(copy)) {
         // Guard 2: score the rewrite too and keep the better one. A tie
         // goes to the rewrite: it fixed the notes (filler words, dashes).
-        let second = { score: -1, problems: [] as string[] };
+        let second = { score: -1, problems: [] as string[], notes: [] as ChiefNote[] };
         try {
           second = await critiqueCopy(rewrite, step, offer);
         } catch {
@@ -131,7 +133,83 @@ specific to this reader. Never add new [PLACEHOLDERS]. Return the same JSON keys
   } catch (err) {
     console.warn("[quality] pass skipped", err instanceof Error ? err.message : err);
   }
-  return { copy: finishCopy(step, copy), score: critic.score, problems: critic.problems, rewritten, lines: whyOf.get(copy) ?? [] };
+  return { copy: finishCopy(step, copy), score: critic.score, problems: critic.problems, rewritten, lines: whyOf.get(copy) ?? [], notes: critic.notes };
+}
+
+/** Aim for this in "Make it stronger". 9 = "excellent" to the copy chief. */
+const STRONG_SCORE = 9;
+
+/**
+ * "Make it stronger": a real rewrite of a post the copy chief scored low,
+ * not a one-line patch. Writes up to three new drafts with the strong
+ * model, each from the full brief plus the latest notes, has the copy
+ * chief score each one, and keeps the best. Stops early at 9/10. Never
+ * returns something that scored lower than what the owner already has,
+ * and never adds blanks for them to fill.
+ */
+export async function improveStepCopy(
+  offer: OfferContext,
+  step: StepContext,
+  source: SourceMaterial,
+  current: Record<string, string>
+): Promise<{
+  copy: Record<string, string>;
+  before: number;
+  score: number;
+  notes: ChiefNote[];
+  improved: boolean;
+  lines: LineWhy[];
+}> {
+  const base = buildStepCopyPrompt(offer, step, source);
+  const schema = schemaForFields(step.fields);
+  const cacheKey = campaignCacheKey(offer, step);
+  const { source: currentSource, ...currentFields } = current;
+  const start = await critiqueCopy(currentFields, step, offer);
+  let best = { copy: current, score: start.score, notes: start.notes, lines: [] as LineWhy[] };
+  let improved = false;
+
+  for (let round = 0; round < 3 && best.score < STRONG_SCORE; round++) {
+    const { source: _src, ...shown } = best.copy;
+    const notes = best.notes.length ? best.notes.map((n) => `- ${noteAsLine(n)}`).join("\n") : "- Make it more specific and more vivid for this reader.";
+    const prompt = `${base}
+
+THE CURRENT VERSION (scored ${best.score}/10 by a tough copy chief):
+${JSON.stringify(shown, null, 2)}
+
+THE COPY CHIEF SAID:
+${notes}
+
+Write a NEW, clearly stronger version, not a patch. If the subject line or the
+opening is weak, replace it outright. One clear idea. The reader should know
+what's on offer and who it's for early. Short, skimmable lines. Every line
+earns its place: cut anything vague. It has to score 9/10 with a tough copy
+chief. Keep every true fact from the offer and any [FIRST NAME] or [LINK] tags.
+Never add new [PLACEHOLDERS] and never invent results, quotes or numbers.
+Return the same JSON keys.`;
+    let draft: GeneratedStepCopy & { source: string };
+    try {
+      draft = await writeOnce(prompt, schema, step.title, cacheKey);
+    } catch {
+      continue;
+    }
+    if (blankCount(draft) > blankCount(best.copy)) continue;
+    let scored: Awaited<ReturnType<typeof critiqueCopy>>;
+    try {
+      scored = await critiqueCopy(draft, step, offer);
+    } catch {
+      continue;
+    }
+    if (scored.score > best.score) {
+      best = {
+        copy: { ...finishCopy(step, draft), source: currentSource ?? draft.source },
+        score: scored.score,
+        notes: scored.notes,
+        lines: whyOf.get(draft) ?? [],
+      };
+      improved = true;
+    }
+  }
+  return { copy: best.copy, before: start.score, score: best.score, notes: best.notes, improved, lines: best.lines };
 }
 
 // The "why" notes that come back next to a draft (v2 prompts only). Kept

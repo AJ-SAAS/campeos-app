@@ -1124,6 +1124,7 @@ function BuilderInner() {
       const chief: CopyChief = {
         score: data.check.score,
         problems: data.check.problems ?? [],
+        ...(Array.isArray(data.check.notes) ? { notes: data.check.notes } : {}),
         rewritten: false,
         copyKey: copyKey(copy),
         // The line notes still apply wherever their words are still there.
@@ -1136,6 +1137,97 @@ function BuilderInner() {
       setError(err instanceof Error ? err.message : "That check didn't work. Try again.");
     } finally {
       setRecheckingId(null);
+    }
+  }
+
+  // "Make it stronger": a real rewrite aiming for 9/10 with the copy
+  // chief, not a one-line patch. Undo puts the old version back.
+  async function improvePost() {
+    if (!selected || variationPending) return;
+    const stepId = selected.templateStepId;
+    const instruction = "Make it stronger";
+    if (!user) {
+      setVariationStatus({ stepId, instruction, state: "error", message: "Sign in first. Campaigns are saved to your account." });
+      return;
+    }
+    const before = { ...(copyByStep[stepId] ?? selected.copy ?? {}) };
+    setVariationPending(true);
+    setVariationStatus({ stepId, instruction, state: "working" });
+    try {
+      const allowed = await checkAndIncrementUsage(user.uid, 1);
+      if (!allowed) throw new Error("You've hit today's limit for changes. Try again tomorrow.");
+      const res = await authFetch("/api/generate-step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "improve",
+          offer: { ...offer, fromName: signOff },
+          step: {
+            channel: selected.channel,
+            title: selected.title,
+            purpose: selected.purpose,
+            angle: selected.angle,
+            goals: selected.goals,
+            persuasionElements: selected.persuasionElements,
+            phaseName: selected.phaseName,
+            phaseObjective: selected.phaseObjective,
+            scheduledAt: formatForPrompt(selected.scheduledAt),
+            eventAt: keyDatesFor(activeTemplate, eventDate),
+            fields: selected.fields,
+          },
+          templateStepId: stepId,
+          templateId: activeTemplate.id,
+          copy: before,
+          source: { winningCopy, callThemes },
+          brief: brief?.brief,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 402) setPlanOpen(true);
+        throw new Error(data.error ?? "That didn't work. Try again.");
+      }
+      const r = data.result as {
+        copy: Record<string, string>;
+        before: number;
+        score: number;
+        notes: { fix: string; quote?: string; why?: string }[];
+        improved: boolean;
+        lines: { line: string; move: string; why: string }[];
+      };
+      const prev = checksRef.current[stepId];
+      const chief: CopyChief = {
+        score: r.score,
+        problems: r.notes.map((n) => n.fix),
+        notes: r.notes,
+        rewritten: r.improved,
+        copyKey: copyKey(r.copy),
+        ...(r.lines.length ? { lines: r.lines } : prev?.lines ? { lines: prev.lines } : {}),
+      };
+      checksRef.current = { ...checksRef.current, [stepId]: chief };
+      setCheckByStep((all) => ({ ...all, [stepId]: chief }));
+      if (!r.improved) {
+        if (campaignId) saveStepCheck(campaignId, stepId, chief).catch(() => {});
+        throw new Error(
+          `none of the new drafts beat this version (${r.score}/10), so I kept it. Try one of the notes as an Ask instead.`
+        );
+      }
+      const changedKeys = Object.keys(r.copy).filter((k) => k !== "source" && (before[k] ?? "") !== (r.copy[k] ?? ""));
+      setCopyByStep((all) => ({ ...all, [stepId]: r.copy }));
+      variationUndo.current = { stepId, copy: before };
+      setVariationStatus({
+        stepId,
+        instruction,
+        state: "done",
+        changed: `the post. The copy chief score went from ${r.before} to ${r.score}`,
+        changedKeys,
+        nonce: Date.now(),
+      });
+      if (campaignId) await saveStepCopy(campaignId, stepId, r.copy, chief);
+    } catch (err) {
+      setVariationStatus({ stepId, instruction, state: "error", message: err instanceof Error ? err.message : "Something went wrong." });
+    } finally {
+      setVariationPending(false);
     }
   }
 
@@ -1692,6 +1784,7 @@ function BuilderInner() {
             fromName={signOff}
             checks={checkByStep}
             onRecheck={user ? recheckStep : undefined}
+            onImprove={improvePost}
             rechecking={!!selected && recheckingId === selected.templateStepId}
             sent={sentByStep}
             onToggleSent={(id) => toggleSent(id)}

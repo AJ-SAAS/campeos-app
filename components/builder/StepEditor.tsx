@@ -128,6 +128,8 @@ interface StepEditorProps {
   onToggleSent?: (templateStepId: string) => void;
   /** Moves this post to a new send time. */
   onChangeTime?: (when: Date) => void;
+  /** "Make it stronger": a full rewrite aiming for 9/10. */
+  onImprove?: () => void;
 }
 
 const LANE_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
@@ -190,6 +192,7 @@ export function StepEditor({
   sent = {},
   onToggleSent,
   onChangeTime,
+  onImprove,
 }: StepEditorProps) {
   // The phone's slide-up timeline, and the send-time picker.
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -443,7 +446,21 @@ export function StepEditor({
           )}
         </div>
         <div className="flex-grow min-w-0 flex flex-wrap sm:flex-nowrap items-start gap-2">
-          {field.kind === "short" ? (
+          {field.kind === "short" && asRow ? (
+            // Wraps instead of cutting off long subject lines; stays one line of text.
+            <AutoGrowTextarea
+              inputRef={(el) => {
+                fieldRefs.current[field.key] = el;
+              }}
+              value={value}
+              onChange={(v) => onFieldChange(field.key, v.replace(/\n+/g, " "))}
+              placeholder="Not written yet"
+              ariaLabel={label}
+              className={`w-full min-w-0 basis-full sm:basis-auto sm:flex-1 -mx-2 resize-none rounded-md border-none bg-transparent px-2 py-1 leading-snug text-slate placeholder:font-normal placeholder:text-faint ${
+                field.key === "headline" ? "text-[18px] font-semibold" : "text-[15px]"
+              }`}
+            />
+          ) : field.kind === "short" ? (
             <input
               ref={(el) => {
                 fieldRefs.current[field.key] = el;
@@ -607,6 +624,8 @@ export function StepEditor({
           fixDisabled={variationPending}
           onRecheck={onRecheck}
           rechecking={rechecking}
+          onImprove={onImprove}
+          improving={asking && ask?.instruction === "Make it stronger"}
         />
       }
       why={<WhyThisPost step={step} lines={liveLines(step.copy, checks[step.templateStepId])} onShow={findLine} />}
@@ -1152,7 +1171,11 @@ function AskStatus({ ask, onUndo, onDismiss }: { ask: VariationStatus; onUndo?: 
         </svg>
         <span className="min-w-0">
           <b className="font-semibold">Working on it:</b> &ldquo;{quote}&rdquo;
-          <span className="text-muted"> · rewriting this post, a few seconds</span>
+          <span className="text-muted">
+            {ask.instruction === "Make it stronger"
+              ? " · writing up to 3 new drafts and scoring each, about 30 seconds"
+              : " · rewriting this post, a few seconds"}
+          </span>
         </span>
       </div>
     );
@@ -1536,6 +1559,8 @@ function CheckPanel({
   fixDisabled = false,
   onRecheck,
   rechecking = false,
+  onImprove,
+  improving = false,
 }: {
   copy: Record<string, string> | undefined;
   channel: string;
@@ -1548,6 +1573,9 @@ function CheckPanel({
   /** Re-scores the post with the copy chief. */
   onRecheck?: () => void;
   rechecking?: boolean;
+  /** A full rewrite aiming for 9/10. */
+  onImprove?: () => void;
+  improving?: boolean;
 }) {
   const rows = checkPost(copy, channel, allow, others);
   const hasScore = !!chief && chief.score >= 0;
@@ -1590,21 +1618,39 @@ function CheckPanel({
           </div>
         </div>
       )}
-      {fresh && !passed && chief!.problems.length > 0 && (
-        <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-warnBg/60">
-          <ul className="flex flex-col gap-1.5 text-[13px] leading-snug text-warnFg">
-            {chief!.problems.slice(0, 4).map((p, i) => (
-              <li key={i}>{p}</li>
+      {fresh && !passed && (
+        <div className="flex flex-col gap-3 p-4 rounded-2xl bg-warnBg/60">
+          <span className="text-[13px] font-semibold tracking-wide text-warnFg">WHAT TO FIX</span>
+          <ol className="flex flex-col gap-3">
+            {(chief!.notes?.length ? chief!.notes : chief!.problems.map((p) => ({ fix: p }) as { fix: string; quote?: string; why?: string })).slice(0, 4).map((n, i) => (
+              <li key={i} className="flex gap-2.5">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-white text-warnFg text-[12px] font-bold flex items-center justify-center">{i + 1}</span>
+                <span className="flex flex-col gap-0.5 min-w-0">
+                  <b className="text-[14px] leading-snug font-semibold text-slate">{n.fix}</b>
+                  {n.quote && <span className="text-[13px] leading-snug text-muted italic">&ldquo;{n.quote}&rdquo;</span>}
+                  {n.why && <span className="text-[13px] leading-snug text-[#5C4A1A]">{n.why}</span>}
+                </span>
+              </li>
             ))}
-          </ul>
-          {onFix && (
-            <button
-              onClick={() => onFix(`Fix what the copy chief said, and keep everything else: ${chief!.problems.slice(0, 4).join(" ")}`)}
-              disabled={fixDisabled}
-              className="self-start h-8 px-3.5 rounded-full bg-slate text-white text-[12px] font-semibold disabled:opacity-50 disabled:cursor-wait"
-            >
-              Fix these
-            </button>
+          </ol>
+          {onImprove && (
+            <div className="flex flex-col gap-1.5 pt-1">
+              <button
+                onClick={onImprove}
+                disabled={fixDisabled}
+                className="self-start h-10 px-4 rounded-full bg-gradient-to-br from-clay to-pink text-white text-[14px] font-semibold inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-wait"
+              >
+                {improving && (
+                  <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+                  </svg>
+                )}
+                {improving ? "Rewriting..." : "Make it stronger"}
+              </button>
+              <span className="text-[12px] leading-snug text-muted">
+                Writes up to 3 new drafts, scores each one, and keeps the best. About 30 seconds. Undo puts yours back.
+              </span>
+            </div>
           )}
         </div>
       )}

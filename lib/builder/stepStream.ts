@@ -11,6 +11,8 @@ export interface StepCheck {
   rewritten: boolean;
   /** Why the key lines work, when the server sent any. */
   lines?: { line: string; move: string; why: string }[];
+  /** The copy chief's notes in plain words. */
+  notes?: { fix: string; quote?: string; why?: string }[];
 }
 
 export interface StreamDone {
@@ -44,6 +46,9 @@ export function handleLine(
             score: c.score,
             problems: Array.isArray(c.problems) ? c.problems.filter((p) => typeof p === "string") : [],
             rewritten: !!c.rewritten,
+            ...(Array.isArray(c.notes)
+              ? { notes: c.notes.filter((n): n is { fix: string; quote?: string; why?: string } => !!n && typeof n.fix === "string") }
+              : {}),
             ...(Array.isArray(c.lines)
               ? {
                   lines: c.lines.filter(
