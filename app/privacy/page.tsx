@@ -91,6 +91,7 @@ export default function PrivacyPage() {
               <li><strong>Stripe</strong> &mdash; processes payments and manages subscriptions.</li>
               <li><strong>Vercel</strong> &mdash; hosts the application.</li>
               <li><strong>Meta (Facebook and Instagram)</strong> &mdash; we run ads there. See the advertising section below.</li>
+              <li><strong>PostHog</strong> &mdash; product analytics, stored in the EU. See the analytics section below.</li>
             </ul>
             <p>
               We don&apos;t share your data with anyone else, except if required by law or
@@ -112,6 +113,20 @@ export default function PrivacyPage() {
               the bottom of our home page, or by clearing this site&apos;s cookies. We treat a browser&apos;s
               Global Privacy Control signal as an opt-out. You can also manage ad settings in your
               Meta account.
+            </p>
+          </Section>
+
+          <Section title="Analytics">
+            <p>
+              We use PostHog to understand how people find and use Campeos: which pages are visited, where
+              visitors come from, and which steps they take (for example signing up, writing a campaign or
+              subscribing). It never receives what you write in the app.
+            </p>
+            <p>
+              If you allow tracking (the same choice as for ads above), PostHog uses a first-party cookie,
+              and when you&apos;re signed in we link your visits to your account (your user ID, email and
+              name) so we can see how the product is used. If you don&apos;t allow it, PostHog runs without
+              cookies or anything stored on your device, and your visits are only counted anonymously.
             </p>
           </Section>
 

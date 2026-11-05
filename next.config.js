@@ -5,8 +5,23 @@
 const { withSentryConfig } = require("@sentry/nextjs/config");
 
 /** @type {import('next').NextConfig} */
+// PostHog region: "eu" (default, EU data storage) or "us". Must match the
+// region the PostHog project was created in.
+const POSTHOG_HOST = process.env.POSTHOG_REGION === "us" ? "us" : "eu";
+
 const nextConfig = {
   reactStrictMode: true,
+  // Analytics go through our own domain (/ingest) to PostHog, so ad
+  // blockers don't drop them. See lib/analytics.ts.
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: `https://${POSTHOG_HOST}-assets.i.posthog.com/static/:path*` },
+      { source: "/ingest/array/:path*", destination: `https://${POSTHOG_HOST}-assets.i.posthog.com/array/:path*` },
+      { source: "/ingest/:path*", destination: `https://${POSTHOG_HOST}.i.posthog.com/:path*` },
+    ];
+  },
+  // PostHog's API paths end in a slash; don't redirect them away.
+  skipTrailingSlashRedirect: true,
   // Next.js 14 needs this explicitly turned on for instrumentation.ts to
   // run; it's on by default starting in Next.js 15.
   experimental: {

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/firebase/AuthProvider";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { getBusinessProfile } from "@/lib/firebase/businessProfile";
 import { FREQUENCIES, PlanId, suggestedPlan } from "@/lib/onboarding/answers";
+import { track } from "@/lib/analytics";
 
 // The "Pick your plan" pop-up from the approved dashboard design. Opened
 // from the top banner, the dashboard's first-launch card and checklist,
@@ -76,11 +77,17 @@ export function PlanModal({ open, onClose }: { open: boolean; onClose: () => voi
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Count how often the plans are shown.
+  useEffect(() => {
+    if (open) track("plan_modal_opened");
+  }, [open]);
+
   if (!open) return null;
 
   async function choose(plan: PlanId) {
     setError(null);
     setPending(plan);
+    track("checkout_started", { plan, from: "plan_modal" });
     try {
       const res = await authFetch("/api/stripe/checkout", {
         method: "POST",

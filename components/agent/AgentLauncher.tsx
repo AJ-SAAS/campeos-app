@@ -7,6 +7,7 @@ import { EDITOR_OPEN_EVENT, OPEN_EOS_EVENT } from "./events";
 import type { OrbMood } from "@/lib/mascot/orb";
 import { AGENT_NAME } from "@/lib/brand";
 import { AUTO_OPEN_KEY, shouldAutoOpen } from "@/lib/agentPages";
+import { track } from "@/lib/analytics";
 
 interface AgentLauncherProps {
   /** Present when the agent should be able to edit the campaign
@@ -68,6 +69,7 @@ export function AgentLauncher({ campaign, openOnDesktop = false, userId }: Agent
   // "Ask Eos" buttons elsewhere (like the post editor) open the chat.
   useEffect(() => {
     function openFromButton() {
+      track("eos_opened", { from: "button" });
       setOpen(true);
       setHop((h) => h + 1);
     }
@@ -105,6 +107,7 @@ export function AgentLauncher({ campaign, openOnDesktop = false, userId }: Agent
           for itself would be cut off at the edge of a small canvas). */}
       <button
         onClick={() => {
+          if (!open) track("eos_opened", { from: "corner" });
           setOpen((o) => !o);
           setHop((h) => h + 1);
         }}

@@ -74,6 +74,7 @@ import { ProofItem } from "@/lib/insights/types";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { keptPromiseLines } from "@/lib/sharpen/logic";
 import { copyKey, type CopyChief } from "@/lib/builder/postCheck";
+import { track } from "@/lib/analytics";
 
 // The Campaign Builder — Builder.dc.html, wired to the real engine, the
 // real /api/generate-step route, and real Firestore persistence.
@@ -933,6 +934,12 @@ function BuilderInner() {
       // single post rewritten on its own, and not when some failed (the
       // error bar says what to retry instead).
       const onNow = scheduledSteps.filter(isOn);
+      track(onlyStepId ? "post_written" : "campaign_written", {
+        template: activeTemplate.id,
+        posts: Object.keys(next).length,
+        failed: data.failed.length,
+        new_campaign: !campaignId,
+      });
       if (!onlyStepId && !data.failed.length && onNow.length > 0 && onNow.every((s) => next[s.templateStepId])) {
         setReadyPosts(onNow.length);
       }
@@ -1067,6 +1074,7 @@ function BuilderInner() {
       setCopyByStep((prev) => ({ ...prev, [stepId]: updatedCopy }));
       variationUndo.current = { stepId, copy: before };
       setVariationStatus({ stepId, instruction, state: "done", changed, changedKeys, nonce: Date.now() });
+      track("eos_change", { channel: selected.channel, changed: changedKeys.length });
 
       if (campaignId) {
         await saveStepCopy(campaignId, stepId, updatedCopy);
@@ -1133,6 +1141,7 @@ function BuilderInner() {
       checksRef.current = { ...checksRef.current, [stepId]: chief };
       setCheckByStep((all) => ({ ...all, [stepId]: chief }));
       if (campaignId) saveStepCheck(campaignId, stepId, chief).catch(() => {});
+      track("check_again", { score: chief.score });
     } catch (err) {
       setError(err instanceof Error ? err.message : "That check didn't work. Try again.");
     } finally {
@@ -1207,6 +1216,7 @@ function BuilderInner() {
       };
       checksRef.current = { ...checksRef.current, [stepId]: chief };
       setCheckByStep((all) => ({ ...all, [stepId]: chief }));
+      track("make_it_stronger", { before: r.before, after: r.score, improved: r.improved });
       if (!r.improved) {
         if (campaignId) saveStepCheck(campaignId, stepId, chief).catch(() => {});
         const scored = (r.tries ?? []).filter((t): t is number => typeof t === "number");
@@ -1239,6 +1249,7 @@ function BuilderInner() {
   function toggleSent(stepId: string) {
     const next = !sentByStep[stepId];
     setSentByStep((all) => ({ ...all, [stepId]: next }));
+    if (next) track("post_marked_sent");
     if (campaignId) saveStepSent(campaignId, stepId, next).catch(() => setError("Couldn't save that. Try again."));
   }
 
@@ -1246,6 +1257,7 @@ function BuilderInner() {
   function changeStepTime(stepId: string, when: Date) {
     if (Number.isNaN(when.getTime())) return;
     setTimeOverrides((all) => ({ ...all, [stepId]: when }));
+    track("send_time_changed");
     if (campaignId) saveStepTime(campaignId, stepId, when).catch(() => setError("Couldn't save the new time. Try again."));
   }
 
@@ -1380,6 +1392,7 @@ function BuilderInner() {
         backHref="/campaigns"
         preselectOfferId={preselectOfferId ?? undefined}
         onDone={(picked, goLive, pickedOfferId) => {
+          track("campaign_setup_done", { template: activeTemplate.id });
           setOffer(picked);
           setOfferId(pickedOfferId ?? null);
           setEventDate(goLive);

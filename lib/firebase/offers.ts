@@ -12,6 +12,7 @@ import {
 import { db } from "./client";
 import { OfferContext } from "../ai/prompts";
 import type { SharpenedOffer } from "../sharpen/types";
+import { track } from "../analytics";
 
 // A signed-in user's saved offers — the reusable "what am I selling"
 // building block a campaign is built from. Before this existed, every
@@ -40,6 +41,7 @@ export async function createOffer(uid: string, offer: OfferContext): Promise<str
     ...withoutUndefined(offer),
     createdAt: serverTimestamp(),
   });
+  track("offer_created");
   return ref.id;
 }
 

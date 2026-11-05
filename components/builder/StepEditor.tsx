@@ -15,6 +15,7 @@ import { AGENT_NAME } from "@/lib/brand";
 import { EDITOR_OPEN_EVENT, OPEN_EOS_EVENT } from "@/components/agent/events";
 import { blanksIn, checkPost, cleanForPaste, copyKey, fixFor, liveLines, needsALook, postAsText, CHIEF_PASS, type CheckRow, type CopyChief, type OtherPost } from "@/lib/builder/postCheck";
 import type { LineWhy } from "@/lib/frameworks/lineMoves";
+import { track } from "@/lib/analytics";
 
 /** Where an "Ask Campeos" request for one post stands, so the editor can
  * say what it's doing, what it changed, and offer to undo it. */
@@ -202,6 +203,7 @@ export function StepEditor({
   async function copyText(what: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
+      track(what === "post" ? "post_copied" : "field_copied", { channel: step?.channel ?? "" });
       setCopiedWhat(what);
       setTimeout(() => setCopiedWhat((w) => (w === what ? null : w)), 1800);
     } catch {

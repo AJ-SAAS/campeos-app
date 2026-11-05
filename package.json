@@ -16,6 +16,7 @@
     "firebase-admin": "^14.5.0",
     "next": "^14.2.0",
     "openai": "^4.68.0",
+    "posthog-js": "^1.446.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "stripe": "^23.0.0",

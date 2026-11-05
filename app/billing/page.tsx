@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/firebase/AuthProvider";
 import { getSubscription, Subscription } from "@/lib/firebase/subscription";
 import { PlanKey, BillingInterval } from "@/lib/stripe/client";
 import { authFetch } from "@/lib/firebase/authFetch";
+import { track } from "@/lib/analytics";
 
 // Billing, laid out like MailCheap's: one big card. The left side picks
 // the plan (what changes between them, shown big), the right side shows
@@ -109,6 +110,7 @@ export default function BillingPage() {
     }
     setError(null);
     setPending(true);
+    track("checkout_started", { plan: selected, interval: billingInterval, from: "billing" });
     try {
       const res = await authFetch("/api/stripe/checkout", {
         method: "POST",

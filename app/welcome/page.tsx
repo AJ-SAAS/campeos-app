@@ -9,6 +9,7 @@ import { useRequireAccess } from "@/lib/firebase/useRequireAccess";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { getSubscription, isActive } from "@/lib/firebase/subscription";
 import { canTrack, trackPurchase } from "@/lib/meta/browser";
+import { track } from "@/lib/analytics";
 
 // Where Stripe sends people after they pay. It does three things:
 //  1. asks the server to confirm the payment is real and theirs,
@@ -51,6 +52,8 @@ function Welcome() {
           return;
         }
         setPhase("confirmed");
+        // The paid step of the funnel (counted cookieless if they didn't allow tracking).
+        if (data.countable) track("subscribed", { value: data.value, currency: data.currency });
         if (data.countable && canTrack()) {
           const key = `campeos:purchase-fired:${data.eventId}`;
           let already = false;

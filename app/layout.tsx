@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/firebase/AuthProvider";
 import { GlobalAgent } from "@/components/agent/GlobalAgent";
 import { MetaPixel } from "@/components/MetaPixel";
 import { ConsentBanner } from "@/components/ConsentBanner";
+import { Analytics } from "@/components/Analytics";
 
 // SITE_URL backs metadataBase (so relative OG/icon paths below resolve
 // to absolute URLs in the actual <meta> tags — required for link
@@ -77,6 +78,7 @@ export default function RootLayout({
           {children}
           <GlobalAgent />
           <MetaPixel />
+          <Analytics />
           <ConsentBanner />
         </AuthProvider>
       </body>

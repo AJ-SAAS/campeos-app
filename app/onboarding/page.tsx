@@ -41,6 +41,7 @@ import { CurrencyPicker } from "@/components/CurrencyPicker";
 import "@/components/onboarding/onboarding.css";
 import { firstName } from "@/lib/signOff";
 import { authFetch } from "@/lib/firebase/authFetch";
+import { track } from "@/lib/analytics";
 
 // New-user onboarding: five plain-English questions on the left, and on
 // the right the user's first email filling itself in as they answer
@@ -399,6 +400,7 @@ export default function OnboardingPage() {
       setSetupDone(true);
       burstConfetti(setupOrb.current);
       await sleep(1500);
+      track("onboarding_completed");
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
