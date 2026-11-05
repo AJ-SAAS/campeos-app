@@ -89,6 +89,11 @@ export default function BillingPage() {
   const [portalPending, setPortalPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Back from Stripe without paying (Stripe's cancel link lands here).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("checkout") === "canceled") track("checkout_canceled");
+  }, []);
+
   useEffect(() => {
     if (!user) {
       setSub(null);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PlanModal, usePlanSuggestion } from "@/components/PlanModal";
+import { track } from "@/lib/analytics";
 
 // The thin black banner across the top of signed-in pages for accounts
 // with no plan yet. Not a block, just a reminder, and it opens the plan
@@ -28,7 +29,10 @@ export function SubscribeBanner() {
           <span className="opacity-70">&nbsp;&nbsp;·&nbsp;&nbsp;{fit}</span>
         </span>
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            track("subscribe_banner_clicked", { page: window.location.pathname, suggested: plan });
+            setOpen(true);
+          }}
           className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white text-black text-xs font-bold hover:bg-[#F2F2F2]"
         >
           See plans
