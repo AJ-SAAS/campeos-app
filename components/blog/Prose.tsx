@@ -1,0 +1,73 @@
+// Shared typographic building blocks for blog post bodies (app/blog/content/*).
+// No markdown pipeline in this app — posts are written as plain JSX using
+// these components, so every post shares one consistent look without
+// repeating Tailwind class strings in ten different files. Matches the
+// app's existing serif-headline / DM Sans-body pairing (see
+// tailwind.config.ts's fontFamily comment).
+
+export function H2({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="font-serif text-[24px] sm:text-[28px] leading-tight font-medium tracking-tight text-slate mt-12 mb-4">
+      {children}
+    </h2>
+  );
+}
+
+export function H3({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="font-display text-[17px] sm:text-[18px] font-bold tracking-tight text-slate mt-8 mb-3">
+      {children}
+    </h3>
+  );
+}
+
+export function P({ children }: { children: React.ReactNode }) {
+  return <p className="text-[17px] leading-[1.7] text-slate/90 mb-5">{children}</p>;
+}
+
+export function Lead({ children }: { children: React.ReactNode }) {
+  return <p className="text-[19px] sm:text-[21px] leading-[1.6] text-slate mb-8">{children}</p>;
+}
+
+export function UL({ children }: { children: React.ReactNode }) {
+  return <ul className="list-disc pl-5 space-y-2.5 text-[17px] leading-[1.7] text-slate/90 mb-5">{children}</ul>;
+}
+
+export function OL({ children }: { children: React.ReactNode }) {
+  return <ol className="list-decimal pl-5 space-y-2.5 text-[17px] leading-[1.7] text-slate/90 mb-5">{children}</ol>;
+}
+
+// A single step/email in a sequence — the recurring shape across most of
+// these posts (step N, a short label, then the detail).
+export function Step({ n, label, children }: { n: number; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-4 py-4 border-t border-line first:border-t-0 first:pt-0">
+      <div className="shrink-0 w-8 h-8 rounded-full bg-agentWash text-clay font-mono text-sm font-bold flex items-center justify-center mt-0.5">
+        {n}
+      </div>
+      <div className="min-w-0 flex-grow">
+        <div className="font-display font-bold text-[15px] text-slate mb-1">{label}</div>
+        <div className="text-[16px] leading-[1.65] text-slate/85">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// A worked example — subject line, send time, etc. — set apart from the
+// surrounding prose so it reads as "copy this" rather than more advice.
+export function Example({ label, children }: { label?: string; children: React.ReactNode }) {
+  return (
+    <div className="my-6 rounded-xl border border-line bg-ivory px-5 py-4">
+      {label && <div className="font-mono text-[11px] uppercase tracking-wider text-faint mb-2">{label}</div>}
+      <div className="text-[16px] leading-[1.6] text-slate whitespace-pre-line">{children}</div>
+    </div>
+  );
+}
+
+export function Callout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="my-6 rounded-xl border border-clay/20 bg-agentWash px-5 py-4 text-[16px] leading-[1.6] text-slate">
+      {children}
+    </div>
+  );
+}
