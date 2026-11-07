@@ -59,6 +59,37 @@ export const metadata: Metadata = {
   },
 };
 
+// Tells Google what kind of thing campeos.com actually is (a company,
+// publishing a specific product), independent of any one page's own
+// <title>/<meta description>. This is the input that eventually earns
+// sitelinks and a richer result for a "campeos" search — it doesn't do
+// anything on its own, it's a trust signal that compounds with real
+// traffic, backlinks and content over time.
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Campeos",
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon.png`,
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Campeos",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: TAGLINE,
+      url: SITE_URL,
+      offers: {
+        "@type": "Offer",
+        priceCurrency: "USD",
+      },
+    },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -71,6 +102,11 @@ export default function RootLayout({
         <link
           href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400..700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap"
           rel="stylesheet"
+        />
+        {/* eslint-disable-next-line react/no-danger -- static, server-authored JSON, no user input */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
       </head>
       <body className="font-body">
