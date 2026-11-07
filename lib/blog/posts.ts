@@ -9,6 +9,11 @@
 // `pillar: true` marks the one flagship post every feeder post links
 // back to — see PILLAR_SLUG below, used by feeder posts' "part of a
 // series" link so there's exactly one place that string is defined.
+//
+// Each post here maps to one real Campeos campaign template (see
+// lib/templates/*.ts) — the `description` fields double as each
+// page's meta description, lifted out of the "SEO setup" block each
+// post was drafted with rather than shown on the live page.
 
 export interface BlogPost {
   slug: string;
@@ -22,89 +27,89 @@ export interface BlogPost {
   readMinutes: number;
 }
 
-export const PILLAR_SLUG = "launch-email-sequence";
+export const PILLAR_SLUG = "product-launch-email-sequence";
 
 export const BLOG_POSTS: BlogPost[] = [
   {
-    slug: "launch-email-sequence",
-    title: "The 9-Email Launch Sequence for Any Product Launch",
+    slug: "product-launch-email-sequence",
+    title: "Product Launch Email Sequence: 9 Emails + Templates",
     description:
-      "A full 9-email sequence for a product launch, in order, with what each email's job is and when to send it. Copy the structure, swap in your offer.",
+      "Copy the 9 emails that fill a launch, with a day-by-day send plan and plug-in templates for courses, webinars, programs and digital products.",
     publishedAt: "2026-11-07",
     pillar: true,
-    readMinutes: 11,
+    readMinutes: 8,
   },
   {
     slug: "flash-sale-email-sequence",
-    title: "The 7-Email Flash Sale Sequence (With a Black Friday Example)",
+    title: "Flash Sale Email Sequence: 6 Emails for 48 Hours",
     description:
-      "Seven emails, exact send times, built around one deadline. The flash-sale version of a launch sequence, with a Black Friday example you can copy.",
+      "A simple 6-email flash sale sequence with send times and copy-and-paste templates. Warm up, open the sale, then close it with a real deadline.",
+    publishedAt: "2026-11-07",
+    readMinutes: 6,
+  },
+  {
+    slug: "webinar-email-sequence",
+    title: "Webinar Email Sequence: Invite, Reminder, Replay",
+    description:
+      "Every email a webinar needs: invites, confirmation, reminders, replay and sales follow-up. Send times and templates you can copy today.",
     publishedAt: "2026-11-07",
     readMinutes: 8,
   },
   {
-    slug: "webinar-reminder-emails",
-    title: "The 6 Webinar Reminder Emails That Actually Fill the Room",
+    slug: "launch-email-subject-lines",
+    title: "Launch Email Subject Lines: 42 Examples to Copy",
     description:
-      "Six reminder emails, from the day you open registration to the minute the webinar starts, and what changes in each one as the date gets closer.",
+      "42 launch email subject lines for every stage: teaser, open cart, proof, objections and last chance. Plus simple rules for writing your own.",
     publishedAt: "2026-11-07",
-    readMinutes: 9,
+    readMinutes: 5,
   },
   {
-    slug: "subject-line-formula",
-    title: "The 3-Line Formula Behind Every Subject Line Worth Opening",
+    slug: "cart-close-email-sequence",
+    title: "Cart Close Email Sequence: 5 Emails + Timing",
     description:
-      "Most subject-line advice is a list of tricks. Here's the actual structure underneath the ones that work, in three parts, with real before/afters.",
-    publishedAt: "2026-11-07",
-    readMinutes: 6,
-  },
-  {
-    slug: "last-chance-email-timing",
-    title: "Why 'Last Chance' Emails Work Better in the Final 4 Hours",
-    description:
-      "The deadline email is the highest-converting email in most sequences, and most people send it at the wrong time. Here's the timing that actually works.",
+      "What to send in the last 72 hours of a cart. Five cart close emails with exact timing, subject lines and templates you can copy.",
     publishedAt: "2026-11-07",
     readMinutes: 6,
   },
   {
-    slug: "sales-call-to-campaign-copy",
-    title: "How to Turn One Sales Call Into a Week of Marketing Copy",
+    slug: "book-a-call-email-sequence",
+    title: "Book a Call Email Sequence: Templates That Fill Calendars",
     description:
-      "A sales call is full of the exact words your buyers use to describe their problem. Here's how to pull that out and turn it into real campaign copy.",
-    publishedAt: "2026-11-07",
-    readMinutes: 7,
-  },
-  {
-    slug: "email-text-ad-differences",
-    title: "Email vs. Text vs. Ad: Same Offer, Three Different Jobs",
-    description:
-      "The same launch, written three different ways on purpose. What changes between an email, a text message, and an ad for the exact same offer.",
-    publishedAt: "2026-11-07",
-    readMinutes: 7,
-  },
-  {
-    slug: "14-day-launch-calendar",
-    title: "A Simple 14-Day Send Calendar for Your Next Launch",
-    description:
-      "A day-by-day send calendar for a two-week launch: what goes out, on which channel, and why the gaps between sends are there on purpose.",
-    publishedAt: "2026-11-07",
-    readMinutes: 6,
-  },
-  {
-    slug: "email-openers-that-work",
-    title: "5 Email Openers That Actually Stop the Scroll",
-    description:
-      "The first line decides if the rest gets read. Five openers that work, with real examples, and the one opener that quietly kills more emails than any other.",
-    publishedAt: "2026-11-07",
-    readMinutes: 6,
-  },
-  {
-    slug: "ai-copywriting-tools-what-they-get-wrong",
-    title: "What AI Copywriting Tools Get Wrong About Marketing Copy",
-    description:
-      "AI can write a sentence. It can't decide what the campaign needs to say on day 6 versus day 1. Where these tools actually help, and where they fall apart.",
+      "Get more booked calls and more people who show up. Invite, confirmation, reminder and no-show templates for coaches, agencies and high-ticket sellers.",
     publishedAt: "2026-11-07",
     readMinutes: 8,
+  },
+  {
+    slug: "low-ticket-offer-email-sequence",
+    title: "Low Ticket Offer Email Sequence: 6 Emails + Templates",
+    description:
+      "Sell an ebook, template pack or mini-course with 6 emails. Includes copy-and-paste templates for the pitch, reminder, last chance and buyer upsell.",
+    publishedAt: "2026-11-07",
+    readMinutes: 7,
+  },
+  {
+    slug: "black-friday-email-sequence",
+    title: "Black Friday Email Sequence: 10 Emails + Subject Lines",
+    description:
+      "A 10-email Black Friday and Cyber Monday plan with send dates, subject lines and copy-and-paste templates. Built for online offers and digital products.",
+    publishedAt: "2026-11-07",
+    readMinutes: 8,
+  },
+  {
+    slug: "win-back-email-sequence",
+    title: "Win-Back Email Sequence: 5 Emails to Re-Engage",
+    description:
+      "Bring cold customers and quiet subscribers back with a 5-email win-back sequence. Subject lines, templates and a simple clean-up step at the end.",
+    publishedAt: "2026-11-07",
+    readMinutes: 7,
+  },
+  {
+    slug: "why-ai-email-copy-sounds-generic",
+    title: "Why AI Email Copy Sounds Generic (and How to Fix It)",
+    description:
+      "AI email copy often sounds flat and robotic. Here is why, and 7 simple fixes that make your launch and sales emails sound like a real person.",
+    publishedAt: "2026-11-07",
+    readMinutes: 6,
   },
 ];
 

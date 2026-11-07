@@ -3,16 +3,16 @@ import { notFound } from "next/navigation";
 import { BLOG_POSTS, getPost } from "@/lib/blog/posts";
 import { BlogPostLayout } from "@/components/blog/BlogPostLayout";
 
-import LaunchEmailSequence from "@/app/blog/content/launch-email-sequence";
+import ProductLaunchEmailSequence from "@/app/blog/content/product-launch-email-sequence";
 import FlashSaleEmailSequence from "@/app/blog/content/flash-sale-email-sequence";
-import WebinarReminderEmails from "@/app/blog/content/webinar-reminder-emails";
-import SubjectLineFormula from "@/app/blog/content/subject-line-formula";
-import LastChanceEmailTiming from "@/app/blog/content/last-chance-email-timing";
-import SalesCallToCampaignCopy from "@/app/blog/content/sales-call-to-campaign-copy";
-import EmailTextAdDifferences from "@/app/blog/content/email-text-ad-differences";
-import FourteenDayLaunchCalendar from "@/app/blog/content/14-day-launch-calendar";
-import EmailOpenersThatWork from "@/app/blog/content/email-openers-that-work";
-import AiCopywritingToolsWhatTheyGetWrong from "@/app/blog/content/ai-copywriting-tools-what-they-get-wrong";
+import WebinarEmailSequence from "@/app/blog/content/webinar-email-sequence";
+import LaunchEmailSubjectLines from "@/app/blog/content/launch-email-subject-lines";
+import CartCloseEmailSequence from "@/app/blog/content/cart-close-email-sequence";
+import BookACallEmailSequence from "@/app/blog/content/book-a-call-email-sequence";
+import LowTicketOfferEmailSequence from "@/app/blog/content/low-ticket-offer-email-sequence";
+import BlackFridayEmailSequence from "@/app/blog/content/black-friday-email-sequence";
+import WinBackEmailSequence from "@/app/blog/content/win-back-email-sequence";
+import WhyAiEmailCopySoundsGeneric from "@/app/blog/content/why-ai-email-copy-sounds-generic";
 
 // Every post's body is its own server component (plain JSX, no markdown
 // pipeline — see components/blog/Prose.tsx), looked up here by slug.
@@ -20,16 +20,16 @@ import AiCopywritingToolsWhatTheyGetWrong from "@/app/blog/content/ai-copywritin
 // this static map (not a runtime import()) is the deliberate choice,
 // even though it means a new post needs a line added here too.
 const CONTENT: Record<string, React.ComponentType> = {
-  "launch-email-sequence": LaunchEmailSequence,
+  "product-launch-email-sequence": ProductLaunchEmailSequence,
   "flash-sale-email-sequence": FlashSaleEmailSequence,
-  "webinar-reminder-emails": WebinarReminderEmails,
-  "subject-line-formula": SubjectLineFormula,
-  "last-chance-email-timing": LastChanceEmailTiming,
-  "sales-call-to-campaign-copy": SalesCallToCampaignCopy,
-  "email-text-ad-differences": EmailTextAdDifferences,
-  "14-day-launch-calendar": FourteenDayLaunchCalendar,
-  "email-openers-that-work": EmailOpenersThatWork,
-  "ai-copywriting-tools-what-they-get-wrong": AiCopywritingToolsWhatTheyGetWrong,
+  "webinar-email-sequence": WebinarEmailSequence,
+  "launch-email-subject-lines": LaunchEmailSubjectLines,
+  "cart-close-email-sequence": CartCloseEmailSequence,
+  "book-a-call-email-sequence": BookACallEmailSequence,
+  "low-ticket-offer-email-sequence": LowTicketOfferEmailSequence,
+  "black-friday-email-sequence": BlackFridayEmailSequence,
+  "win-back-email-sequence": WinBackEmailSequence,
+  "why-ai-email-copy-sounds-generic": WhyAiEmailCopySoundsGeneric,
 };
 
 export function generateStaticParams() {
