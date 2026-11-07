@@ -159,7 +159,7 @@ export default function OffersPage() {
               ) : (
                 <div
                   key={offer.id}
-                  className="flex items-start gap-3 pl-4 pr-2.5 py-3.5 border border-line rounded-xl"
+                  className="flex items-start gap-3 flex-wrap pl-4 pr-2.5 py-3.5 border border-line rounded-xl"
                 >
                   <div className="flex-grow min-w-0 flex flex-col gap-1">
                     <div className="flex items-center gap-2 min-w-0">
@@ -180,11 +180,19 @@ export default function OffersPage() {
                       <div className="text-[13px] text-muted leading-snug">{offer.whatTheyGet}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <Link
                       href={`/offers/sharpen?id=${offer.id}`}
-                      className="text-xs text-clay font-bold"
+                      className={
+                        offer.sharpened
+                          ? "inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] bg-agentWash text-clay text-xs font-bold whitespace-nowrap"
+                          : "inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] bg-gradient-to-r from-clay to-pink text-white text-xs font-bold whitespace-nowrap shadow-[0_2px_10px_-2px_rgba(155,31,214,.45)]"
+                      }
                     >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z" />
+                        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" opacity=".7" />
+                      </svg>
                       {offer.sharpened ? "Improve again" : "Make it a no-brainer"}
                     </Link>
                     <OfferMenu

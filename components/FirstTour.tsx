@@ -86,6 +86,20 @@ export function FirstTour({ enabled }: { enabled: boolean }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // The spotlight is measured once per step (viewport coordinates) and
+  // doesn't track scroll position, so letting the page scroll underneath
+  // it would desync the highlight from the real element. Simplest fix:
+  // the page just doesn't scroll while the tour has the floor. Dismiss
+  // (Skip, Got it, Escape, or the backdrop) always restores it.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   if (!open) return null;
   const s = STEPS[step];
   const last = step === STEPS.length - 1;
