@@ -10,6 +10,7 @@ import React from 'react';
 import './landing.css';
 import { AgentMock, CheckList, JourneyTabs, OfferMock, SalesDates, TimelineMock, WinnerLoopList, WinnersLibrary } from './AppMocks';
 import { BLOG_POSTS } from '@/lib/blog/posts';
+import HeroVideo from '@/components/HeroVideo';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -196,24 +197,10 @@ export default class LandingPage extends React.Component {
 </div>
 </section>
 
-{/* HERO PICTURE: the pain, not the product */}
+{/* HERO VIDEO: the 2-minute video sales letter, on the dusk backdrop like Distribb's hero demo */}
 <section className="cps-wrap" style={{ marginTop: '48px' }}>
-<div className="cps-dusk cps-tilt" style={{ position: 'relative', borderRadius: '24px', padding: 'clamp(64px,7vw,88px) 6% clamp(72px,7vw,80px)', overflow: 'hidden', animationDelay: '.3s' }}>
-<div style={{ position: 'absolute', left: '0', right: '0', top: '24px', textAlign: 'center', fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: 'clamp(22px,2.4vw,30px)', letterSpacing: '-.02em', color: '#2A1170' }}>Still blank. <span style={{ color: 'rgba(42,17,112,.4)' }}>At 11:48 PM.</span></div>
-<div style={{ background: '#FFFFFF', borderRadius: '14px', boxShadow: '0 30px 80px rgba(42,17,112,.35)', overflow: 'hidden', textAlign: 'left', marginTop: '16px' }}>
-<div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 14px', borderBottom: '1px solid #EEECF2', fontSize: '12px', color: '#8A8494' }}><span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#E5E0EA' }}></span><span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#E5E0EA' }}></span><span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#E5E0EA' }}></span><span style={{ marginLeft: '12px', padding: '3px 12px', background: '#F5F3F8', borderRadius: '6px' }}>docs.google.com</span></div>
-<div style={{ padding: 'clamp(24px,4vw,40px) 9% clamp(28px,4vw,44px)' }}>
-<div style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '600', fontSize: 'clamp(18px,2vw,24px)', minHeight: '1.3em' }}>{v.w0 && (<span className="cps-word">Webinar Launch</span>)}{v.w1 && (<span className="cps-word">Black Friday</span>)}{v.w2 && (<span className="cps-word">Flash Sale</span>)}{v.w3 && (<span className="cps-word">Cart Close</span>)}{v.w4 && (<span className="cps-word">Product Launch</span>)}{v.w5 && (<span className="cps-word">Win-Back</span>)} emails (DRAFT v4)</div>
-<div style={{ marginTop: '18px', fontSize: '15px', lineHeight: '2', color: '#6B6577' }}>
-<div>Email 1: subject line??</div>
-<div>Email 2:</div>
-<div>Ads x4: <span className="cps-ltype" style={{ display: 'inline-block', verticalAlign: 'bottom', maxWidth: '100%' }}>ask ChatGPT again, then rewrite it all</span></div>
-<div>Posts:<span className="cps-blink" aria-hidden="true"></span></div>
-</div>
-<div style={{ marginTop: '20px', display: 'flex', flexWrap: 'wrap', gap: '10px', fontSize: '13px' }}><span style={{ padding: '6px 10px', borderRadius: '8px', background: '#FDF0F8', color: '#9D174D' }}>9 emails to go</span><span style={{ padding: '6px 10px', borderRadius: '8px', background: '#FDF0F8', color: '#9D174D' }}>4 ads to go</span><span style={{ padding: '6px 10px', borderRadius: '8px', background: '#FDF0F8', color: '#9D174D' }}>6 posts to go</span></div>
-</div>
-</div>
-<a href="#video" style={{ position: 'absolute', left: '24px', bottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', background: '#FFFFFF', color: '#17131F', padding: '8px 16px 8px 8px', borderRadius: '999px', fontSize: '14px', textDecoration: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.15)' }}><span className="cps-ring" style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'linear-gradient(135deg,#3B1FD1,#E0109F)', display: 'grid', placeItems: 'center' }}><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="#fff" /></svg></span>Watch the whole build <span style={{ color: '#8A8494' }}>4:00</span></a>
+<div className="cps-dusk cps-tilt" style={{ borderRadius: '24px', padding: 'clamp(16px,4vw,48px) clamp(12px,5vw,56px)', animationDelay: '.3s' }}>
+<HeroVideo glow={false} />
 </div>
 </section>
 
