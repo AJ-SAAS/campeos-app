@@ -72,10 +72,11 @@ export default function HeroVideo({ length = '2 min', glow = true }: Props) {
           position: 'relative',
           zIndex: 1,
           aspectRatio: '16 / 9',
-          borderRadius: '14px',
+          borderRadius: 'clamp(16px, 2.4vw, 28px)',
           overflow: 'hidden',
           background: '#110A22',
-          boxShadow: '0 30px 80px rgba(42,17,112,.35)',
+          border: '1px solid #ECE8F2',
+          boxShadow: '0 24px 70px rgba(23,19,31,.12), 0 4px 14px rgba(23,19,31,.06)',
         }}
       >
         <video
@@ -98,8 +99,8 @@ export default function HeroVideo({ length = '2 min', glow = true }: Props) {
             onClick={playWithSound}
             style={{
               position: 'absolute',
-              left: '16px',
-              bottom: '16px',
+              left: 'clamp(12px, 2vw, 24px)',
+              bottom: 'clamp(12px, 2vw, 24px)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',

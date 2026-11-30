@@ -197,9 +197,9 @@ export default class LandingPage extends React.Component {
 </div>
 </section>
 
-{/* HERO VIDEO: the 2-minute video sales letter, on the dusk backdrop like Distribb's hero demo */}
-<section className="cps-wrap" style={{ marginTop: '48px' }}>
-<div className="cps-dusk cps-tilt" style={{ borderRadius: '24px', padding: 'clamp(16px,4vw,48px) clamp(12px,5vw,56px)', animationDelay: '.3s' }}>
+{/* HERO VIDEO: full nav width, no frame, big corners, like Distribb's hero video */}
+<section style={{ maxWidth: '1168px', margin: '40px auto 0', padding: '0 24px' }}>
+<div className="cps-tilt" style={{ animationDelay: '.3s' }}>
 <HeroVideo glow={false} />
 </div>
 </section>
