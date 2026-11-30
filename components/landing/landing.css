@@ -1,7 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Archivo:wght@900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
 
 /* Campeos landing page. All classes are prefixed cps- so nothing clashes with the app. */
-.cps-root{background:#FFFFFF;min-height:100vh}
+.cps-root{background:#FAF9FC;min-height:100vh}
 .cps-root,.cps-root *{box-sizing:border-box}
 .cps-root a{color:#6D28D9}.cps-root a:hover{color:#4C1D95}
 @keyframes cps-fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -92,7 +92,7 @@
   .cps-navcta{min-height:40px !important;padding:0 14px !important;font-size:14px !important;white-space:nowrap}
   /* Headline: big enough to read, allowed to wrap, fixed height so the
      rotating word doesn't make the page jump */
-  .cps-h1{font-size:40px !important;line-height:1.08 !important;min-height:3.3em}
+  .cps-h1{font-size:40px !important;line-height:1.08 !important}
   .cps-h1 > span{white-space:normal !important}
   /* Feature cards: just show them. A staggered fade on a 6,000px-tall
      stack of cards meant blank space until you'd scrolled deep into it. */
@@ -221,3 +221,36 @@
 @keyframes cps-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2.5px) rotate(-5deg)}}
 @keyframes cps-shine{0%,55%{left:-70%}85%,100%{left:130%}}
 @media (prefers-reduced-motion:reduce){.cps-pic,.cps-pic::after{animation:none}.cps-pill{transition:none}}
+
+/* ---- Distribb-style system (Nov 2026 redesign) ----
+   Type: Inter Tight headlines (500, tight tracking), Inter body.
+   Headlines are two lines: a plain statement, then a payoff in the brand
+   gradient (.cps-g) or soft grey (.cps-soft). Every product picture sits
+   on the same backdrop: .cps-dusk (light) or .cps-night (dark). */
+.cps-g{background:linear-gradient(90deg,#3B1FD1 0%,#9B1FD6 50%,#E0109F 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;padding-bottom:.08em}
+.cps-soft{color:#9A94A3}
+.cps-h1{font-family:'Inter Tight',Inter,sans-serif;font-weight:500;font-size:clamp(40px,4.6vw,62px);line-height:1.06;letter-spacing:-.035em;margin:0}
+.cps-h2{font-family:'Inter Tight',Inter,sans-serif;font-weight:500;font-size:clamp(34px,4vw,52px);line-height:1.08;letter-spacing:-.03em;margin:0}
+.cps-h2s{font-family:'Inter Tight',Inter,sans-serif;font-weight:500;font-size:clamp(30px,3vw,40px);line-height:1.1;letter-spacing:-.03em;margin:0}
+.cps-sub{font-size:17px;line-height:1.55;color:#5B5566;max-width:540px;margin:18px auto 0}
+.cps-body{font-size:16px;line-height:1.6;color:#5B5566;max-width:440px;margin:18px 0 0}
+.cps-wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.cps-sec{padding-top:140px}
+.cps-split{display:flex;flex-wrap:wrap;align-items:center;gap:56px}
+.cps-split > .cps-copy{flex:1 1 340px;min-width:0}
+.cps-split > .cps-vis{flex:1.35 1 440px;min-width:0}
+.cps-frame{border-radius:24px;padding:clamp(20px,4vw,48px) clamp(14px,5vw,56px)}
+.cps-dusk{background:radial-gradient(70% 45% at 50% 100%,rgba(255,214,240,.95) 0%,rgba(224,16,159,.45) 32%,rgba(224,16,159,0) 70%),repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 7px,rgba(255,255,255,.07) 7px 9px),linear-gradient(180deg,#EFE8FF 0%,#D9C2FF 28%,#A86BF0 55%,#6B2FD8 78%,#2A1170 100%)}
+.cps-night{background:radial-gradient(55% 42% at 50% 100%,rgba(255,200,235,.85) 0%,rgba(224,16,159,.5) 30%,rgba(224,16,159,0) 70%),repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 8px,rgba(255,255,255,.04) 8px 10px),linear-gradient(180deg,#110A22 0%,#22104A 45%,#4A1466 75%,#8E1460 100%)}
+.cps-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:10px;font:500 15px Inter,sans-serif;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.cps-btn:hover{transform:translateY(-1px)}
+.cps-root a.cps-dark{background:#17131F;color:#FFFFFF}
+.cps-root a.cps-light{background:#FFFFFF;color:#17131F;border:1px solid #DDD7E6}
+.cps-root a.cps-grad{background:linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F);color:#FFFFFF}
+.cps-chk{display:inline-grid;place-items:center;width:18px;height:18px;flex-shrink:0;border-radius:50%;background:#FBE4F4;color:#C0128A}
+.cps-card2{background:#FFFFFF;border:1px solid #ECE8F2;border-radius:20px;overflow:hidden}
+.cps-pv{border-radius:16px;padding:28px 22px;display:flex;align-items:center;justify-content:center}
+@keyframes cps-blink{50%{opacity:0}}
+.cps-blink{display:inline-block;width:2px;height:1.05em;background:#17131F;vertical-align:-2px;margin-left:2px;animation:cps-blink 1s step-end infinite}
+@media (max-width:760px){.cps-sec{padding-top:96px}.cps-split{gap:32px}.cps-h1{min-height:0}}
+@media (max-width:760px){.cps-h1 .cps-swipe{display:none}}

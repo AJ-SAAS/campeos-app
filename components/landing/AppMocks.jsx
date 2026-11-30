@@ -1228,7 +1228,9 @@ function ScreenImprove() {
 
 const SCREENS = { tell: ScreenTell, write: ScreenWrite, schedule: ScreenSchedule, improve: ScreenImprove };
 
-export function JourneyTabs() {
+// framed: the Distribb-style layout. The screen sits on the dusk backdrop
+// and the step tabs go under it, like a product tour.
+export function JourneyTabs({ framed = false } = {}) {
   const ref = useRef(null);
   const seen = useInView(ref);
   const [tab, setTab] = useState(0);
@@ -1243,36 +1245,57 @@ export function JourneyTabs() {
 
   const cur = JOURNEY[tab];
   const Screen = SCREENS[cur.id];
+  const tabs = (
+    <div style={{ display: 'flex', justifyContent: 'center' }}>
+      <div role="tablist" aria-label="How Campeos works" className="cps-jpill">
+        {JOURNEY.map((j, i) => {
+          const on = i === tab;
+          return (
+            <button
+              key={j.id}
+              role="tab"
+              aria-selected={on}
+              onClick={() => { setTab(i); setPaused(true); }}
+              className={on ? 'cps-jt cps-jt-on' : 'cps-jt'}
+            >
+              <JourneyIcon id={j.id} active={on} size={19} />
+              <span>{j.label}</span>
+              {on && !paused && seen && <span className="cps-jprog" key={`p${tab}`} aria-hidden="true" style={{ animationDuration: `${j.ms || 5000}ms` }} />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+  const caption = (
+    <p key={`c${cur.id}`} className="cps-fu" style={{ maxWidth: '640px', margin: framed ? '18px auto 0' : '28px auto 0', textAlign: 'center', fontSize: framed ? '17px' : '18px', lineHeight: 1.55, color: '#8A8494' }}>
+      <b style={{ color: INK, fontWeight: 500 }}>{cur.lead}</b> {cur.text}
+    </p>
+  );
+  if (framed) {
+    return (
+      <div ref={ref}>
+        <div className="cps-dusk cps-frame cps-reveal cps-in">
+          <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+            <div key={cur.id} className="cps-fu">
+              <Screen />
+            </div>
+          </div>
+        </div>
+        <div style={{ marginTop: '24px' }}>{tabs}</div>
+        {caption}
+      </div>
+    );
+  }
   return (
     <div ref={ref} style={{ marginTop: '30px' }}>
-      <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <div role="tablist" aria-label="How Campeos works" className="cps-jpill">
-          {JOURNEY.map((j, i) => {
-            const on = i === tab;
-            return (
-              <button
-                key={j.id}
-                role="tab"
-                aria-selected={on}
-                onClick={() => { setTab(i); setPaused(true); }}
-                className={on ? 'cps-jt cps-jt-on' : 'cps-jt'}
-              >
-                <JourneyIcon id={j.id} active={on} size={19} />
-                <span>{j.label}</span>
-                {on && !paused && seen && <span className="cps-jprog" key={`p${tab}`} aria-hidden="true" style={{ animationDuration: `${j.ms || 5000}ms` }} />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {tabs}
       <div className="cps-tilt" style={{ maxWidth: '1080px', margin: '24px auto 0', animationDelay: '.35s' }}>
         <div key={cur.id} className="cps-fu">
           <Screen />
         </div>
       </div>
-      <p key={`c${cur.id}`} className="cps-fu" style={{ maxWidth: '640px', margin: '28px auto 0', textAlign: 'center', fontSize: '18px', lineHeight: 1.55, color: '#8A8494' }}>
-        <b style={{ color: INK, fontWeight: 500 }}>{cur.lead}</b> {cur.text}
-      </p>
+      {caption}
     </div>
   );
 }
