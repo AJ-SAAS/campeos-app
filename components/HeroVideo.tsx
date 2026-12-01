@@ -26,12 +26,16 @@ const POSTER = '/videos/campeos-vsl-poster.jpg';
 export default function HeroVideo({ length = '2 min', glow = true }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [withSound, setWithSound] = useState(false);
+  // Keep the video hidden until it has a real frame to show, so a refresh
+  // never flashes a black box. The poster image sits underneath until then.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return;
+    if (v.readyState >= 2) setReady(true);
+    if (reduce) { setReady(true); return; }
     v.muted = true;
     // Autoplay can be blocked (Low Power Mode, data saver). The poster stays up then.
     v.play().catch(() => {});
@@ -74,11 +78,18 @@ export default function HeroVideo({ length = '2 min', glow = true }: Props) {
           aspectRatio: '16 / 9',
           borderRadius: 'clamp(16px, 2.4vw, 28px)',
           overflow: 'hidden',
-          background: '#110A22',
+          background: '#F3EFF9',
           border: '1px solid #ECE8F2',
           boxShadow: '0 24px 70px rgba(23,19,31,.12), 0 4px 14px rgba(23,19,31,.06)',
         }}
       >
+        <img
+          src={POSTER}
+          alt=""
+          aria-hidden="true"
+          {...{ fetchpriority: 'high' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+        />
         <video
           ref={ref}
           poster={POSTER}
@@ -87,7 +98,9 @@ export default function HeroVideo({ length = '2 min', glow = true }: Props) {
           playsInline
           preload="metadata"
           aria-label="Campeos in 2 minutes"
-          style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+          onLoadedData={() => setReady(true)}
+          onPlaying={() => setReady(true)}
+          style={{ position: 'absolute', inset: 0, display: 'block', width: '100%', height: '100%', objectFit: 'cover', opacity: ready ? 1 : 0, transition: 'opacity .35s ease' }}
         >
           <source src={SRC_SD} type="video/mp4" media="(max-width: 760px)" />
           <source src={SRC_HD} type="video/mp4" />

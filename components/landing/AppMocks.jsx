@@ -1273,17 +1273,16 @@ export function JourneyTabs({ framed = false } = {}) {
     </p>
   );
   if (framed) {
+    // Tabs and caption sit above the picture, so people read the step first.
     return (
       <div ref={ref}>
-        <div className="cps-dusk cps-frame cps-reveal cps-in">
-          <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-            <div key={cur.id} className="cps-fu">
-              <Screen />
-            </div>
+        {tabs}
+        {caption}
+        <div className="cps-dusk cps-frame" style={{ marginTop: '28px' }}>
+          <div key={cur.id} className="cps-fu">
+            <Screen />
           </div>
         </div>
-        <div style={{ marginTop: '24px' }}>{tabs}</div>
-        {caption}
       </div>
     );
   }

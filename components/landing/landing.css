@@ -239,7 +239,8 @@
 .cps-split{display:flex;flex-wrap:wrap;align-items:center;gap:56px}
 .cps-split > .cps-copy{flex:1 1 340px;min-width:0}
 .cps-split > .cps-vis{flex:1.35 1 440px;min-width:0}
-.cps-frame{border-radius:24px;padding:clamp(20px,4vw,48px) clamp(14px,5vw,56px)}
+.cps-frame{border-radius:22px;padding:clamp(8px,1.2vw,14px)}
+.cps-vis > *{width:100% !important;max-width:none !important}
 .cps-dusk{background:radial-gradient(70% 45% at 50% 100%,rgba(255,214,240,.95) 0%,rgba(224,16,159,.45) 32%,rgba(224,16,159,0) 70%),repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 7px,rgba(255,255,255,.07) 7px 9px),linear-gradient(180deg,#EFE8FF 0%,#D9C2FF 28%,#A86BF0 55%,#6B2FD8 78%,#2A1170 100%)}
 .cps-night{background:radial-gradient(55% 42% at 50% 100%,rgba(255,200,235,.85) 0%,rgba(224,16,159,.5) 30%,rgba(224,16,159,0) 70%),repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 8px,rgba(255,255,255,.04) 8px 10px),linear-gradient(180deg,#110A22 0%,#22104A 45%,#4A1466 75%,#8E1460 100%)}
 .cps-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:10px;font:500 15px Inter,sans-serif;text-decoration:none;transition:transform .2s,box-shadow .2s}
@@ -254,3 +255,17 @@
 .cps-blink{display:inline-block;width:2px;height:1.05em;background:#17131F;vertical-align:-2px;margin-left:2px;animation:cps-blink 1s step-end infinite}
 @media (max-width:760px){.cps-sec{padding-top:96px}.cps-split{gap:32px}.cps-h1{min-height:0}}
 @media (max-width:760px){.cps-h1 .cps-swipe{display:none}}
+
+/* Feature cards (Distribb "It keeps working" style): a soft stage on top with
+   the product shot cropped at the card edge, words underneath. */
+.cps-feat{background:#FFFFFF;border:1px solid #ECE8F2;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.cps-stage{position:relative;overflow:hidden;border-bottom:1px solid #EFEAF5;background:radial-gradient(#E4DDEE 1px,transparent 1.2px) 0 0/18px 18px,radial-gradient(90% 80% at 0% 0%,#EADFFF 0%,rgba(234,223,255,0) 60%),radial-gradient(80% 80% at 100% 100%,#FBE0F1 0%,rgba(251,224,241,0) 60%),#F7F4FB}
+.cps-stage.cps-crop{height:340px}
+.cps-stage.cps-crop > .cps-shot{position:absolute;left:50%;top:36px;transform:translateX(-50%);width:min(88%,600px)}
+.cps-stage.cps-crop > .cps-shot > *{width:100% !important;max-width:none !important}
+.cps-stage.cps-ink{background:radial-gradient(55% 60% at 50% 110%,rgba(224,16,159,.55) 0%,rgba(224,16,159,0) 70%),radial-gradient(60% 60% at 0% 0%,rgba(91,47,216,.55) 0%,rgba(91,47,216,0) 70%),#140B2A;border-bottom-color:#140B2A}
+.cps-ftxt{padding:24px 28px 28px}
+.cps-ftxt h3{margin:0;font-family:'Inter Tight',Inter,sans-serif;font-weight:500;font-size:20px;letter-spacing:-.01em;color:#17131F}
+.cps-ftxt p{margin:8px 0 0;font-size:15px;line-height:1.55;color:#5B5566}
+.cps-feat .cps-tag{display:inline-block;margin-bottom:10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9B1FD6}
+@media (max-width:760px){.cps-stage.cps-crop{height:280px}.cps-stage.cps-crop > .cps-shot{top:24px;width:92%}}
