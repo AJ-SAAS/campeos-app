@@ -12,6 +12,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useRef, useState } from 'react';
+import { Mascot } from '@/components/mascot/Mascot';
+import { AGENT_NAME } from '@/lib/brand';
 import { salesCalendar, upcomingSalesDates } from '@/lib/salesCalendar';
 
 const INK = '#17131F';
@@ -231,8 +233,8 @@ export function HeroApp({ now }) {
           {/* agent */}
           <div className="cps-hx-agent" style={{ width: '280px', flexShrink: 0, borderLeft: `1px solid ${LINE}`, flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '14px 16px', borderBottom: '1px solid #F0F0F0' }}>
-              <span style={{ width: '26px', height: '26px', borderRadius: '8px', background: GRAD_ICON, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spark size={12} /></span>
-              <span style={{ flex: 1, fontSize: '14px', fontWeight: 600 }}>Agent</span>
+              <Mascot size={72} fit={1.05} centered bubble={false} glow={false} restless={false} label={AGENT_NAME} style={{ margin: '-17px' }} />
+              <span style={{ flex: 1, fontSize: '14px', fontWeight: 600 }}>{AGENT_NAME}</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11px', fontWeight: 600, color: '#15803D' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22C55E' }} />Online</span>
             </div>
             <div style={{ flex: 1, background: '#FAFAFA', padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -476,8 +478,8 @@ export function AgentMock({ v }) {
       </div>
       <Window style={{ flex: '1 1 380px', minWidth: 0, maxWidth: '460px', marginLeft: 'auto', borderRadius: '22px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '16px 18px', borderBottom: '1px solid #F0F0F0' }}>
-          <span style={{ width: '30px', height: '30px', borderRadius: '9px', background: GRAD_ICON, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spark /></span>
-          <span style={{ flex: 1, fontSize: '16px', fontWeight: 600 }}>Agent</span>
+          <Mascot size={88} fit={1.05} centered bubble={false} glow={false} restless={false} label={AGENT_NAME} style={{ margin: '-20px' }} />
+          <span style={{ flex: 1, fontSize: '16px', fontWeight: 600 }}>{AGENT_NAME}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: '#15803D' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22C55E' }} />Online</span>
         </div>
         <div style={{ height: '268px', background: '#FAFAFA', padding: '18px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: '10px', overflow: 'hidden' }}>
