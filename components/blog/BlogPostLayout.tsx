@@ -71,7 +71,7 @@ export function BlogPostLayout({ post, children }: { post: BlogPost; children: R
         {!isPillar && (
           <div className="mt-8 pt-8 border-t border-line">
             <Link href={`/blog/${pillar.slug}`} className="text-sm font-bold text-clay">
-              ← Back to the full sequence: {pillar.title}
+              ← Back to the guide: {pillar.title}
             </Link>
           </div>
         )}

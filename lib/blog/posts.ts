@@ -31,36 +31,54 @@ export interface BlogPost {
   readMinutes: number;
 }
 
-export const PILLAR_SLUG = "product-launch-email-sequence";
+export const PILLAR_SLUG = "launch-playbook";
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "launch-playbook",
+    title: "The Launch Playbook: How to Get Dangerously Good at Launches",
+    shortTitle: "Launch Playbook",
+    description:
+      "The 7-part system behind launches that sell: an offer brief, your buyers' own words, a winners file, a day-by-day timeline and a simple way to test it. Templates included.",
+    publishedAt: "2026-12-12",
+    pillar: true,
+    readMinutes: 15,
+  },
+  {
+    slug: "valentines-day-email-campaign",
+    title: "Valentine's Day Email Campaign: A 7-Day Sale for Coaches and Creators",
+    shortTitle: "Valentine's Day",
+    description:
+      "How to run a Valentine's Day sale when you don't sell flowers or chocolate. Pick an angle, give a reason to buy that isn't a discount, and copy the 7-day plan.",
+    publishedAt: "2026-12-12",
+    readMinutes: 14,
+  },
+  {
     slug: "product-launch-email-sequence",
-    title: "Product Launch Email Sequence: 9 Emails + Templates",
+    title: "Product Launch Email Sequence: The Full 14-Day Plan",
     shortTitle: "Product Launch",
     description:
-      "Copy the 9 emails that fill a launch, with a day-by-day send plan and plug-in templates for courses, webinars, programs and digital products.",
-    publishedAt: "2026-11-07",
-    pillar: true,
-    readMinutes: 8,
+      "Every email, text and post for a product launch, day by day: a 5-day warm-up, open cart, the messy middle and a close with a real deadline. Templates included.",
+    publishedAt: "2026-12-12",
+    readMinutes: 13,
   },
   {
     slug: "flash-sale-email-sequence",
-    title: "Flash Sale Email Sequence: 6 Emails for 48 Hours",
+    title: "Flash Sale Email Sequence: How to Run a 48-Hour Sale",
     shortTitle: "Flash Sale",
     description:
-      "A simple 6-email flash sale sequence with send times and copy-and-paste templates. Warm up, open the sale, then close it with a real deadline.",
-    publishedAt: "2026-11-07",
-    readMinutes: 6,
+      "Run a 48-hour flash sale without training your list to wait for discounts. A real reason, a heads-up email, the full 48-hour timeline and templates to copy.",
+    publishedAt: "2026-12-12",
+    readMinutes: 12,
   },
   {
     slug: "webinar-email-sequence",
-    title: "Webinar Email Sequence: Invite, Reminder, Replay",
+    title: "Webinar Email Sequence: How to Run a Launch That Fills Seats and Sells",
     shortTitle: "Webinar",
     description:
-      "Every email a webinar needs: invites, confirmation, reminders, replay and sales follow-up. Send times and templates you can copy today.",
-    publishedAt: "2026-11-07",
-    readMinutes: 8,
+      "The full webinar launch week: invites that get sign-ups, reminders that get people to show up, a pitch that feels like help, and a replay and close. Templates included.",
+    publishedAt: "2026-12-12",
+    readMinutes: 13,
   },
   {
     slug: "launch-email-subject-lines",
@@ -73,12 +91,12 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "cart-close-email-sequence",
-    title: "Cart Close Email Sequence: 5 Emails + Timing",
+    title: "Cart Close Email Sequence: The Last 72 Hours of Any Launch",
     shortTitle: "Cart Close",
     description:
-      "What to send in the last 72 hours of a cart. Five cart close emails with exact timing, subject lines and templates you can copy.",
-    publishedAt: "2026-11-07",
-    readMinutes: 6,
+      "What to send in the last 72 hours of a launch: a real reason for the deadline, one email for each kind of fence-sitter, and the exact last-day emails to copy.",
+    publishedAt: "2026-12-12",
+    readMinutes: 12,
   },
   {
     slug: "book-a-call-email-sequence",
