@@ -5,6 +5,7 @@ import { GlobalAgent } from "@/components/agent/GlobalAgent";
 import { MetaPixel } from "@/components/MetaPixel";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { Analytics } from "@/components/Analytics";
+import { PastDueBanner } from "@/components/PastDueBanner";
 
 // SITE_URL backs metadataBase (so relative OG/icon paths below resolve
 // to absolute URLs in the actual <meta> tags — required for link
@@ -111,6 +112,7 @@ export default function RootLayout({
       </head>
       <body className="font-body">
         <AuthProvider>
+          <PastDueBanner />
           {children}
           <GlobalAgent />
           <MetaPixel />
