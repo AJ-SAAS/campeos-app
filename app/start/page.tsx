@@ -23,7 +23,6 @@ import { hasPlanAccess, canStartTrial } from "@/lib/firebase/subscription";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { readAttribution } from "@/lib/meta/browser";
 import { track } from "@/lib/analytics";
-import { LoadingScreen } from "@/components/LoadingScreen";
 import HeroVideo from "@/components/HeroVideo";
 import { PAYWALL_PLANS, MAX_YEARLY_SAVING, PaywallInterval, PaywallPlan, money, trialEndLabel } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/trial";
@@ -35,7 +34,7 @@ const GRAD = "linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F)";
 
 export default function StartPage() {
   return (
-    <Suspense fallback={<LoadingScreen steps={["Getting your plans ready"]} />}>
+    <Suspense fallback={<div className="min-h-screen bg-paper" />}>
       <Start />
     </Suspense>
   );
@@ -113,8 +112,6 @@ function Start() {
     return () => clearTimeout(t);
   }, [checked, plan, interval]);
 
-  if (!checked) return <LoadingScreen steps={["Getting your plans ready"]} />;
-
   const props: LayoutProps = {
     plan,
     interval,
@@ -123,6 +120,10 @@ function Start() {
     trial: trialAllowed,
     onSignOut: () => signOut().then(() => router.replace("/")),
   };
+
+  // While the plan check runs, show the paywall straight away (card form
+  // still loading) instead of a loading screen.
+  if (!checked) return <Layout {...props} mode={{ kind: "loading", error: null }} />;
 
   // No publishable key set: same page, but the button opens Stripe's own
   // checkout page instead of the card form here.

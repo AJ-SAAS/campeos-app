@@ -9,8 +9,6 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 
 // Signing in: there are no offers or campaigns to talk about yet.
 const SIGNIN_STEPS = ["Signing you in"];
-// A brand-new account, on its way to the paywall.
-const SIGNUP_STEPS = ["Activating your account", "Creating your workspace", "Getting your plans ready"];
 import "@/components/onboarding/onboarding.css";
 
 // The one sign-in / create-account page (approved "Sign in to Campeos"
@@ -85,6 +83,13 @@ function AuthInner() {
     // async closure below, TS doesn't carry the `!user` check across it
     let cancelled = false;
 
+    // A new sign-up goes straight to the paywall, no loading screen. /start
+    // checks the plan itself and moves anyone who already has one along.
+    if (mode === "signup") {
+      router.replace("/start");
+      return;
+    }
+
     async function routeOnceSettled() {
       const attempts = 3;
       for (let i = 0; i < attempts; i++) {
@@ -112,6 +117,7 @@ function AuthInner() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user, needsVerification, router]);
 
   // The link in the email (/auth#e=<email>&c=<code>) does the same as typing
@@ -263,7 +269,10 @@ function AuthInner() {
     setTimeout(() => document.getElementById("email")?.focus(), 0);
   }
 
-  if (authLoading || (user && !needsVerification)) return <LoadingScreen steps={mode === "signup" ? SIGNUP_STEPS : SIGNIN_STEPS} />;
+  // Sign-ups see no loading screen (no Eos spin): a plain page for the
+  // moment it takes to move them to the paywall.
+  if (mode === "signup" && (authLoading || (user && !needsVerification))) return <div className="min-h-screen bg-paper" />;
+  if (authLoading || (user && !needsVerification)) return <LoadingScreen steps={SIGNIN_STEPS} />;
   if (user && needsVerification) return <LoadingScreen steps={SIGNIN_STEPS} />;
 
   return (
