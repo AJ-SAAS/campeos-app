@@ -29,10 +29,16 @@ export async function POST(req: Request) {
     const owner = session.client_reference_id ?? session.metadata?.uid;
     if (owner !== caller.uid) return NextResponse.json({ paid: false }, { status: 403 });
 
-    const paid = session.mode === "subscription" && session.payment_status === "paid";
+    // A free trial charges nothing at checkout ("no_payment_required"), but
+    // the checkout is still real and finished. It's confirmed here, and
+    // never counted as a sale (countable stays false at $0).
+    const isSub = session.mode === "subscription" && session.status === "complete";
+    const paid = isSub && session.payment_status === "paid";
+    const trial = isSub && session.payment_status === "no_payment_required";
     const amount = session.amount_total ?? 0;
     return NextResponse.json({
-      paid,
+      paid: paid || trial,
+      trial,
       eventId: session.id,
       value: amountToValue(amount),
       currency: (session.currency ?? "usd").toUpperCase(),

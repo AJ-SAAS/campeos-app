@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getStripeClient, PLANS, isPlanKey, isBillingInterval, type BillingInterval } from "@/lib/stripe/client";
+import { getStripeClient, PLANS, TRIAL_DAYS, isPlanKey, isBillingInterval, type BillingInterval } from "@/lib/stripe/client";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getVerifiedUser, SIGN_IN_AGAIN } from "@/lib/serverAuth";
 import { saveCheckoutAttribution } from "@/lib/meta/purchases";
@@ -7,7 +7,10 @@ import { cleanMetaCookie, clientIpFrom } from "@/lib/meta/payload";
 
 /**
  * Starts a Stripe Checkout session for one of the two plans, monthly or
- * yearly. No free trial (billing decision: paid only, no free tier/trial).
+ * yearly. First-time subscribers get a TRIAL_DAYS free trial: the card is
+ * taken now and the first charge happens when the trial ends. Anyone who
+ * has had a subscription before pays from day one, so the trial can't be
+ * restarted by canceling and coming back.
  *
  * Body: { plan: "starter" | "pro", interval?: "monthly" | "yearly" }.
  * interval defaults to "monthly". The uid and email come from the
@@ -54,6 +57,8 @@ export async function POST(req: Request) {
     const subRef = db.collection("subscriptions").doc(uid);
     const subSnap = await subRef.get();
     const existingCustomerId = subSnap.exists ? (subSnap.data()?.stripeCustomerId as string | undefined) : undefined;
+    const hadPlanBefore = subSnap.exists && Boolean(subSnap.data()?.stripeSubscriptionId);
+    const withTrial = !hadPlanBefore;
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -63,8 +68,17 @@ export async function POST(req: Request) {
       phone_number_collection: { enabled: true },
       client_reference_id: uid,
       line_items: [{ price: priceId, quantity: 1 }],
+      // Always take a card, trial or not, so the trial turns into a paid
+      // plan on its own when it ends.
+      payment_method_collection: "always",
       subscription_data: {
         metadata: { uid, plan, interval },
+        ...(withTrial
+          ? {
+              trial_period_days: TRIAL_DAYS,
+              trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } },
+            }
+          : {}),
       },
       metadata: { uid, plan, interval },
       success_url: `${req.headers.get("origin")}/welcome?session_id={CHECKOUT_SESSION_ID}`,

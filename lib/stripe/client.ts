@@ -29,7 +29,8 @@ export function isBillingInterval(value: string): value is BillingInterval {
 /**
  * The two plans, mapped to env-configured Stripe Price ids so the actual
  * ids (test or live) never get hardcoded here. Keep in sync with the
- * pricing decision on record: two tiers, no free tier, no trial. Each
+ * pricing decision on record: two tiers, no free tier, a 7-day free
+ * trial on both (card taken up front, see TRIAL_DAYS below). Each
  * plan has a separate yearly price (not the same price billed less often
  * — Stripe prices are tied to one billing interval each), set from its
  * own env var so the existing monthly ids never need to change.
@@ -54,6 +55,13 @@ export const PLANS = {
 } as const;
 
 export type PlanKey = keyof typeof PLANS;
+
+/**
+ * Free trial on every plan and interval. The card is taken at checkout and
+ * the first charge happens when the trial ends. Only a first-time
+ * subscriber gets it (see app/api/stripe/checkout/route.ts).
+ */
+export { TRIAL_DAYS } from "@/lib/trial";
 
 export function isPlanKey(value: string): value is PlanKey {
   return value === "starter" || value === "pro";

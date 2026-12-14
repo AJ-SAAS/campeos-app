@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { getStripeClient, PlanKey, BillingInterval } from "@/lib/stripe/client";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { markCustomerInMailerLite } from "@/lib/mailerlite";
-import { reportPurchase } from "@/lib/meta/purchases";
+import { reportPurchase, reportTrialConversion } from "@/lib/meta/purchases";
 
 // Stripe needs the raw request body to verify the signature — Next.js
 // would otherwise parse it as JSON first, which breaks verification.
@@ -67,8 +67,9 @@ export async function POST(req: Request) {
 
   try {
     switch (event.type) {
-      // First successful payment — the session carries the uid we set
-      // as client_reference_id / metadata in the checkout route.
+      // Checkout finished: either the first payment, or the start of a
+      // free trial (nothing charged yet). The session carries the uid we
+      // set as client_reference_id / metadata in the checkout route.
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const uid = session.client_reference_id ?? session.metadata?.uid;
@@ -82,18 +83,24 @@ export async function POST(req: Request) {
         // lets the purchase go through, just without a period start yet
         // (the next customer.subscription.updated event fills it in).
         let periodStart: string | null = null;
+        let subStatus: Stripe.Subscription.Status | null = null;
         if (subId) {
           try {
-            periodStart = periodStartOf(await stripe.subscriptions.retrieve(subId));
+            const created = await stripe.subscriptions.retrieve(subId);
+            periodStart = periodStartOf(created);
+            subStatus = created.status;
           } catch (err) {
             console.warn("Couldn't read the new subscription's period start", err);
           }
         }
+        // "trialing" for a free trial, "active" once paid. If Stripe
+        // couldn't be asked, go by what the session says was charged.
+        const status = subStatus ?? (session.payment_status === "paid" ? "active" : "trialing");
 
         await upsertSubscription(uid, {
           plan: plan ?? null,
           interval: interval ?? null,
-          status: "active",
+          status,
           stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
           stripeSubscriptionId: subId ?? null,
           periodStart,
@@ -105,7 +112,9 @@ export async function POST(req: Request) {
         await markCustomerInMailerLite(session.customer_details?.email ?? session.customer_email);
 
         // Tell Meta about the sale (the server copy of the one Purchase).
-        // Safe to repeat and never throws, so it can't block access.
+        // A free trial charged nothing, so this sends nothing for it: the
+        // Purchase goes when the trial's first payment lands (invoice.paid
+        // below). Safe to repeat and never throws, so it can't block access.
         await reportPurchase(session);
         break;
       }
@@ -127,6 +136,16 @@ export async function POST(req: Request) {
           stripeSubscriptionId: subscription.id,
           periodStart: periodStartOf(subscription),
         });
+        break;
+      }
+
+      // The first charge after a free trial is the real sale, so that is
+      // when Meta hears about the Purchase. Renewals of a subscription
+      // that already reported one are skipped inside reportTrialConversion.
+      // Needs invoice.paid turned on for this endpoint in Stripe.
+      case "invoice.paid": {
+        const invoice = event.data.object as Stripe.Invoice;
+        await reportTrialConversion(stripe, invoice);
         break;
       }
 

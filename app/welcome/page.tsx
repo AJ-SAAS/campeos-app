@@ -28,6 +28,7 @@ function Welcome() {
   const { user } = useAuth();
   const { ready } = useRequireAccess();
   const [phase, setPhase] = useState<Phase>("checking");
+  const [trial, setTrial] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [slow, setSlow] = useState(false);
   const started = useRef(false);
@@ -51,6 +52,7 @@ function Welcome() {
           setPhase("unconfirmed");
           return;
         }
+        setTrial(Boolean(data.trial));
         setPhase("confirmed");
         // The paid step of the funnel (counted cookieless if they didn't allow tracking).
         if (data.countable) track("subscribed", { value: data.value, currency: data.currency });
@@ -143,9 +145,11 @@ function Welcome() {
             <h1 className="font-serif text-[40px] leading-tight font-medium tracking-tight">You&apos;re in. Welcome to Campeos.</h1>
             <p className="text-[16px] text-muted max-w-[44ch]">
               {phase === "checking"
-                ? "Confirming your payment..."
+                ? "Confirming your sign up..."
                 : unlocked
-                ? "Your account is unlocked. Taking you to your dashboard."
+                ? trial
+                  ? "Your 7-day free trial has started. Taking you to your dashboard."
+                  : "Your account is unlocked. Taking you to your dashboard."
                 : slow
                 ? "Your payment is confirmed. Your account is still switching on."
                 : "Payment confirmed. Unlocking your account..."}

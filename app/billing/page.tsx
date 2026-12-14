@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { Sidebar } from "@/components/Sidebar";
 import { usePlanSuggestion } from "@/components/PlanModal";
 import { useAuth } from "@/lib/firebase/AuthProvider";
-import { getSubscription, Subscription } from "@/lib/firebase/subscription";
+import { getSubscription, Subscription, isActive, canStartTrial } from "@/lib/firebase/subscription";
+import { TRIAL_DAYS } from "@/lib/trial";
 import { PlanKey, BillingInterval } from "@/lib/stripe/client";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { track } from "@/lib/analytics";
@@ -102,7 +103,8 @@ export default function BillingPage() {
     getSubscription(user.uid).then(setSub).catch(() => {});
   }, [user]);
 
-  const activePlan = sub?.status === "active" ? sub.plan : null;
+  const activePlan = sub && isActive(sub) ? sub.plan : null;
+  const trialOffer = canStartTrial(sub);
   const selected: PlanKey = picked ?? activePlan ?? fit;
   const plan = PLANS[selected];
   const currentInterval: BillingInterval = sub?.interval ?? "monthly";
@@ -297,7 +299,7 @@ export default function BillingPage() {
                   disabled={!user || pending}
                   className="h-14 rounded-xl bg-slate text-white text-[16px] font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  {pending ? "Opening checkout..." : "Subscribe"}
+                  {pending ? "Opening checkout..." : trialOffer ? `Start ${TRIAL_DAYS}-day free trial` : "Subscribe"}
                   {!pending && (
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M5 12h14M13 6l6 6-6 6" />
@@ -306,7 +308,7 @@ export default function BillingPage() {
                 </button>
               )}
               <p className="text-center text-[13px] text-muted">
-                The first 100 members keep this price for life. Cancel anytime.
+                {trialOffer ? `Free for ${TRIAL_DAYS} days, then billed ${billingInterval}. ` : ""}The first 100 members keep this price for life. Cancel anytime.
               </p>
             </div>
           </div>

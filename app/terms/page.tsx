@@ -88,7 +88,11 @@ export default function TermsPage() {
 
           <Section title="5. Subscriptions and billing">
             <p>
-              Paid plans are billed monthly through Stripe, our payment processor.
+              Paid plans are billed monthly or yearly through Stripe, our payment processor.
+              New subscribers get a 7-day free trial. We take your card when the trial
+              starts and charge it when the trial ends, unless you cancel before then.
+              You can cancel during the trial from your billing settings and you won&apos;t
+              be charged.
               Campeos does not store your card details &mdash; Stripe handles that
               directly. Subscriptions renew automatically each billing period until
               you cancel. You can cancel anytime from your billing settings; your

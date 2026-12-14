@@ -25,7 +25,9 @@ export async function canGenerate(uid: string): Promise<boolean> {
   const db = getAdminDb();
   const snap = await db.collection("subscriptions").doc(uid).get();
   if (!snap.exists) return false;
-  return snap.data()?.status === "active";
+  const status = snap.data()?.status;
+  // A free trial gets the full plan.
+  return status === "active" || status === "trialing";
 }
 
 /**

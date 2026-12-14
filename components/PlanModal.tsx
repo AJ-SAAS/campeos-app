@@ -7,6 +7,9 @@ import { authFetch } from "@/lib/firebase/authFetch";
 import { getBusinessProfile } from "@/lib/firebase/businessProfile";
 import { FREQUENCIES, PlanId, suggestedPlan } from "@/lib/onboarding/answers";
 import { track } from "@/lib/analytics";
+import { useSubscription } from "@/lib/firebase/useSubscription";
+import { canStartTrial } from "@/lib/firebase/subscription";
+import { TRIAL_DAYS } from "@/lib/trial";
 
 // The "Pick your plan" pop-up from the approved dashboard design. Opened
 // from the top banner, the dashboard's first-launch card and checklist,
@@ -68,6 +71,8 @@ export function usePlanSuggestion(): { plan: PlanId; reason: string | null } {
 export function PlanModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { plan: fit, reason } = usePlanSuggestion();
   const [pending, setPending] = useState<PlanId | null>(null);
+  const { sub, loading: subLoading } = useSubscription();
+  const trialOffer = !subLoading && canStartTrial(sub);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -176,7 +181,7 @@ export function PlanModal({ open, onClose }: { open: boolean; onClose: () => voi
                   }`}
                   style={isFit ? { background: "linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F)" } : undefined}
                 >
-                  {pending === id ? "Opening checkout..." : `Choose ${info.name}`}
+                  {pending === id ? "Opening checkout..." : trialOffer ? "Start free trial" : `Choose ${info.name}`}
                 </button>
               </div>
             );
@@ -185,7 +190,7 @@ export function PlanModal({ open, onClose }: { open: boolean; onClose: () => voi
 
         {error && <div className="mt-4 px-4 py-3 rounded-xl bg-warnBg text-warnFg text-sm">{error}</div>}
         <p className="mt-5 text-center text-[13px] text-muted">
-          Founding members keep this price for life. Cancel anytime.
+          {trialOffer ? `Free for ${TRIAL_DAYS} days. ` : ""}Founding members keep this price for life. Cancel anytime.
         </p>
       </div>
     </div>

@@ -11,7 +11,7 @@ export interface Subscription {
   uid: string;
   plan: "starter" | "pro" | null;
   interval: "monthly" | "yearly" | null;
-  status: "active" | "past_due" | "canceled" | "incomplete" | null;
+  status: "active" | "trialing" | "past_due" | "canceled" | "incomplete" | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
   /** Start of the current Stripe billing period (ISO string) — when a
@@ -39,6 +39,16 @@ export async function getSubscription(uid: string): Promise<Subscription> {
   return { uid, ...EMPTY, ...(snap.data() as Partial<Subscription>) };
 }
 
+/** Has a plan right now: paid, or in the free trial (which gets the full plan). */
 export function isActive(sub: Subscription): boolean {
-  return sub.status === "active";
+  return sub.status === "active" || sub.status === "trialing";
+}
+
+export function isTrialing(sub: Subscription): boolean {
+  return sub.status === "trialing";
+}
+
+/** Only a first-time subscriber gets the free trial (same rule as the checkout route). */
+export function canStartTrial(sub: Subscription | null): boolean {
+  return !sub?.stripeSubscriptionId;
 }
