@@ -26,7 +26,8 @@ function Welcome() {
   const params = useSearchParams();
   const sessionId = params.get("session_id");
   const { user } = useAuth();
-  const { ready } = useRequireAccess();
+  // Right after checkout the webhook may not have switched the plan on yet.
+  const { ready } = useRequireAccess({ allowNoPlan: true, allowNotOnboarded: true });
   const [phase, setPhase] = useState<Phase>("checking");
   const [trial, setTrial] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -148,7 +149,7 @@ function Welcome() {
                 ? "Confirming your sign up..."
                 : unlocked
                 ? trial
-                  ? "Your 7-day free trial has started. Taking you to your dashboard."
+                  ? "Your 7-day free trial has started. Next, let's set up your first launch."
                   : "Your account is unlocked. Taking you to your dashboard."
                 : slow
                 ? "Your payment is confirmed. Your account is still switching on."

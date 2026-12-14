@@ -18,6 +18,9 @@ async function upsertSubscription(
     stripeCustomerId: string;
     stripeSubscriptionId: string | null;
     periodStart: string | null;
+    trialEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    periodEnd: string | null;
   }>
 ) {
   const db = getAdminDb();
@@ -39,6 +42,19 @@ function periodStartOf(subscription: Stripe.Subscription): string | null {
   const legacyStart = (subscription as unknown as { current_period_start?: number }).current_period_start;
   const raw = typeof itemStart === "number" ? itemStart : legacyStart;
   return typeof raw === "number" ? new Date(raw * 1000).toISOString() : null;
+}
+
+// Trial end, "canceled but still paid up" and the period end, so the app can
+// show "Trial ends Dec 21" or "Your plan ends Jan 14".
+function datesOf(subscription: Stripe.Subscription) {
+  const iso = (s: number | null | undefined) => (typeof s === "number" ? new Date(s * 1000).toISOString() : null);
+  const itemEnd = subscription.items?.data?.[0]?.current_period_end;
+  const legacyEnd = (subscription as unknown as { current_period_end?: number }).current_period_end;
+  return {
+    trialEnd: iso(subscription.trial_end),
+    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end || subscription.cancel_at),
+    periodEnd: iso(typeof itemEnd === "number" ? itemEnd : legacyEnd),
+  };
 }
 
 export async function POST(req: Request) {
@@ -84,11 +100,13 @@ export async function POST(req: Request) {
         // (the next customer.subscription.updated event fills it in).
         let periodStart: string | null = null;
         let subStatus: Stripe.Subscription.Status | null = null;
+        let dates: ReturnType<typeof datesOf> | Record<string, never> = {};
         if (subId) {
           try {
             const created = await stripe.subscriptions.retrieve(subId);
             periodStart = periodStartOf(created);
             subStatus = created.status;
+            dates = datesOf(created);
           } catch (err) {
             console.warn("Couldn't read the new subscription's period start", err);
           }
@@ -104,6 +122,7 @@ export async function POST(req: Request) {
           stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
           stripeSubscriptionId: subId ?? null,
           periodStart,
+          ...dates,
         });
 
         // Tag them Customer in MailerLite and take them out of the
@@ -135,6 +154,7 @@ export async function POST(req: Request) {
           stripeCustomerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
           stripeSubscriptionId: subscription.id,
           periodStart: periodStartOf(subscription),
+          ...datesOf(subscription),
         });
         break;
       }

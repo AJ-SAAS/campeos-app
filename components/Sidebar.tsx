@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { useSubscription } from "@/lib/firebase/useSubscription";
+import type { Subscription } from "@/lib/firebase/subscription";
 import { GetStartedWidget } from "@/components/GetStartedWidget";
 import { getBusinessProfile, saveBusinessProfile } from "@/lib/firebase/businessProfile";
 import { listOffers, Offer } from "@/lib/firebase/offers";
@@ -128,9 +129,13 @@ export function Sidebar({
               <span className={`flex-grow min-w-0 ${narrow ? "hidden" : ""}`}>
                 <span className="block text-sm font-semibold truncate">{user.displayName ?? user.email}</span>
                 {!subLoading && (
-                  <span className={`flex items-center gap-1.5 text-[13px] ${subActive ? "text-muted" : "text-clay font-semibold"}`}>
-                    {subActive && <span className="w-1.5 h-1.5 rounded-full bg-lime" />}
-                    {subActive ? `${sub?.plan === "pro" ? "Pro" : "Starter"} plan` : "Free preview"}
+                  <span
+                    className={`flex items-center gap-1.5 text-[13px] ${
+                      sub?.status === "past_due" ? "text-dangerFg font-semibold" : subActive ? "text-muted" : "text-clay font-semibold"
+                    }`}
+                  >
+                    {subActive && sub?.status !== "past_due" && <span className="w-1.5 h-1.5 rounded-full bg-lime" />}
+                    {planLabel(sub, subActive)}
                   </span>
                 )}
               </span>
@@ -551,4 +556,20 @@ function GearIcon() {
       <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
     </svg>
   );
+}
+
+/** Under the name in the sidebar: the plan, the trial end, or a failed payment. */
+function planLabel(sub: Subscription | null, active: boolean): string {
+  if (!sub || !active) return "No plan";
+  if (sub.status === "past_due") return "Payment failed. Update your card";
+  const name = sub.plan === "pro" ? "Pro" : "Starter";
+  if (sub.status === "trialing" && sub.trialEnd) {
+    const d = new Date(sub.trialEnd);
+    if (!Number.isNaN(d.getTime())) return `${name} trial, ends ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  }
+  if (sub.cancelAtPeriodEnd && sub.periodEnd) {
+    const d = new Date(sub.periodEnd);
+    if (!Number.isNaN(d.getTime())) return `${name} plan, ends ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  }
+  return `${name} plan`;
 }

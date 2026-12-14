@@ -12,7 +12,13 @@ import { cleanMetaCookie, clientIpFrom } from "@/lib/meta/payload";
  * has had a subscription before pays from day one, so the trial can't be
  * restarted by canceling and coming back.
  *
- * Body: { plan: "starter" | "pro", interval?: "monthly" | "yearly" }.
+ * Body: { plan: "starter" | "pro", interval?: "monthly" | "yearly",
+ *         ui?: "hosted" | "embedded" }.
+ * "hosted" (default) sends them to Stripe's own page and returns { url }.
+ * "embedded" is the paywall at /start: the card form sits on our page
+ * (Stripe Elements with Checkout Sessions) and this returns
+ * { clientSecret, trial }. Both are the same Checkout Session underneath,
+ * so the webhook, /welcome and the Meta Purchase work the same way.
  * interval defaults to "monthly". The uid and email come from the
  * verified ID token (lib/serverAuth.ts), never the body, so nobody can
  * start a checkout as someone else.
@@ -20,9 +26,10 @@ import { cleanMetaCookie, clientIpFrom } from "@/lib/meta/payload";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { plan, interval: rawInterval, attribution } = body as {
+    const { plan, interval: rawInterval, attribution, ui } = body as {
       plan?: string;
       interval?: string;
+      ui?: string;
       attribution?: { fbp?: unknown; fbc?: unknown; consent?: unknown; sourceUrl?: unknown };
     };
 
@@ -60,12 +67,22 @@ export async function POST(req: Request) {
     const hadPlanBefore = subSnap.exists && Boolean(subSnap.data()?.stripeSubscriptionId);
     const withTrial = !hadPlanBefore;
 
+    const embedded = ui === "embedded";
+    const origin = req.headers.get("origin");
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: existingCustomerId,
       customer_email: existingCustomerId ? undefined : email,
-      // Phone is asked on the Stripe page. It goes to Meta hashed, only with the Purchase.
-      phone_number_collection: { enabled: true },
+      // Phone is asked on the Stripe page. It goes to Meta hashed, only with
+      // the Purchase. The paywall's own form doesn't ask for it.
+      ...(embedded
+        ? { ui_mode: "elements" as const, return_url: `${origin}/welcome?session_id={CHECKOUT_SESSION_ID}` }
+        : {
+            phone_number_collection: { enabled: true },
+            success_url: `${origin}/welcome?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${origin}/billing?checkout=canceled`,
+          }),
+      allow_promotion_codes: true,
       client_reference_id: uid,
       line_items: [{ price: priceId, quantity: 1 }],
       // Always take a card, trial or not, so the trial turns into a paid
@@ -81,8 +98,6 @@ export async function POST(req: Request) {
           : {}),
       },
       metadata: { uid, plan, interval },
-      success_url: `${req.headers.get("origin")}/welcome?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${req.headers.get("origin")}/billing?checkout=canceled`,
     });
 
     // Save what the Stripe webhook can't see later (the buyer's click
@@ -100,6 +115,13 @@ export async function POST(req: Request) {
       });
     } catch (err) {
       console.error("Couldn't save checkout attribution:", err);
+    }
+
+    if (embedded) {
+      if (!session.client_secret) {
+        return NextResponse.json({ error: "Stripe didn't return a client secret." }, { status: 500 });
+      }
+      return NextResponse.json({ clientSecret: session.client_secret, trial: withTrial });
     }
 
     if (!session.url) {

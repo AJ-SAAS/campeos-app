@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { getBusinessProfile, hasOnboarded, saveBusinessProfile } from "@/lib/firebase/businessProfile";
+import { hasPlanAccess } from "@/lib/firebase/subscription";
 import { createOffer } from "@/lib/firebase/offers";
 import { addInsight } from "@/lib/firebase/insights";
 import { parseScannedTestimonial, testimonialInsight } from "@/lib/insights/ui";
@@ -149,9 +150,11 @@ export default function OnboardingPage() {
       router.replace("/auth");
       return;
     }
-    getBusinessProfile(user.uid)
-      .then((profile) => {
-        if (hasOnboarded(profile)) router.replace("/dashboard");
+    // Onboarding comes after the paywall: no plan yet -> /start first.
+    Promise.all([getBusinessProfile(user.uid), hasPlanAccess(user.uid).catch(() => ({ ok: true }))])
+      .then(([profile, access]) => {
+        if (!access.ok) router.replace("/start");
+        else if (hasOnboarded(profile)) router.replace("/dashboard");
         else setCheckingProfile(false);
       })
       .catch(() => setCheckingProfile(false));

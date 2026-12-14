@@ -22,7 +22,9 @@ import { firstName } from "@/lib/signOff";
 
 export default function SettingsPage() {
   const { user, signOut } = useAuth();
-  const { ready } = useRequireAccess();
+  // Settings stay open without a plan, so anyone can still cancel, update
+  // their card or delete their account.
+  const { ready } = useRequireAccess({ allowNoPlan: true });
   const { sub, loading: subLoading, active } = useSubscription();
   const { plan: fit } = usePlanSuggestion();
   const router = useRouter();

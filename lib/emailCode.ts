@@ -67,7 +67,25 @@ export function ipFrom(req: Request): string {
 
 export class MailNotConfigured extends Error {}
 
-export async function sendCodeEmail(to: string, code: string): Promise<void> {
+/**
+ * Where the "Activate my account" button in the email points. Never taken
+ * straight from the request: anyone can send a made-up Origin header, and a
+ * link to their own site would hand them the code. Only campeos.com (or
+ * localhost while building) is allowed.
+ */
+export function activationBase(origin: string | null): string {
+  if (origin && /^https:\/\/(www\.)?campeos\.com$/.test(origin)) return origin;
+  if (origin && /^http:\/\/localhost(:\d+)?$/.test(origin) && process.env.NODE_ENV !== "production") return origin;
+  return "https://campeos.com";
+}
+
+export function activationLink(base: string, email: string, code: string, signup = false): string {
+  // In the #part, so the code never lands in a server or analytics log.
+  return `${base}/auth#e=${encodeURIComponent(normalizeEmail(email))}&c=${code}${signup ? "&n=1" : ""}`;
+}
+
+export async function sendCodeEmail(to: string, code: string, link?: string, purpose: "signup" | "signin" = "signin"): Promise<void> {
+  const signup = purpose === "signup";
   const key = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_EMAIL_FROM;
   if (!key || !from) throw new MailNotConfigured("RESEND_API_KEY or AUTH_EMAIL_FROM is not set");
@@ -79,9 +97,20 @@ export async function sendCodeEmail(to: string, code: string): Promise<void> {
     body: JSON.stringify({
       from,
       to,
-      subject: `${code} is your Campeos code`,
-      text: `Your Campeos code is ${spaced}.\n\nIt works for 10 minutes. If you didn't ask for it, you can ignore this email.`,
-      html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:420px;margin:0 auto;padding:32px 24px;color:#17131F">
+      subject: link ? (signup ? "Activate your Campeos account" : "Your Campeos sign-in link") : `${code} is your Campeos code`,
+      text: link
+        ? `${signup ? "Activate your Campeos account" : "Sign in to Campeos"}:\n${link}\n\nOr type this code: ${spaced}\n\nIt works for 10 minutes. If you didn't ask for it, you can ignore this email.`
+        : `Your Campeos code is ${spaced}.\n\nIt works for 10 minutes. If you didn't ask for it, you can ignore this email.`,
+      html: link
+        ? `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:440px;margin:0 auto;padding:32px 24px;color:#17131F">
+  <p style="font-size:24px;font-weight:700;margin:0 0 12px">${signup ? "Activate your account" : "Sign in to Campeos"}</p>
+  <p style="font-size:16px;line-height:1.5;margin:0 0 22px">${signup ? "Click the button to activate your Campeos account and start your free trial." : "Click the button to sign in."}</p>
+  <a href="${link}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F);background-color:#9B1FD6;color:#FFFFFF;font-size:16px;font-weight:700;text-decoration:none">${signup ? "Activate my account" : "Sign in to Campeos"}</a>
+  <p style="font-size:14px;line-height:1.5;color:#6B6577;margin:24px 0 6px">Or type this code on the page:</p>
+  <p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:0 0 20px">${spaced}</p>
+  <p style="font-size:14px;line-height:1.5;color:#6B6577;margin:0">It works for 10 minutes. If you didn't ask for it, you can ignore this email.</p>
+</div>`
+        : `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:420px;margin:0 auto;padding:32px 24px;color:#17131F">
   <p style="font-size:16px;margin:0 0 16px">Your Campeos code is:</p>
   <p style="font-size:36px;font-weight:700;letter-spacing:6px;margin:0 0 20px">${spaced}</p>
   <p style="font-size:14px;line-height:1.5;color:#6B6577;margin:0">It works for 10 minutes. If you didn't ask for it, you can ignore this email.</p>

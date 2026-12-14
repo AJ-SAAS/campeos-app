@@ -4,16 +4,20 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { getBusinessProfile, hasOnboarded } from "@/lib/firebase/businessProfile";
+import { hasPlanAccess } from "@/lib/firebase/subscription";
 import { LoadingScreen } from "@/components/LoadingScreen";
 
 // Signing in: there are no offers or campaigns to talk about yet.
 const SIGNIN_STEPS = ["Signing you in"];
+// A brand-new account, on its way to the paywall.
+const SIGNUP_STEPS = ["Activating your account", "Creating your workspace", "Getting your plans ready"];
 import "@/components/onboarding/onboarding.css";
 
 // The one sign-in / create-account page (approved "Sign in to Campeos"
 // design: form on the left, an example email on the right). Soft gate:
-// create an account, answer five onboarding questions, land in the first
-// campaign. Payment happens later, from the dashboard, never here.
+// Modeled on Postiz: create an account, confirm the email (click the link,
+// or type the code), then straight to the paywall at /start (7 days free,
+// card up front), then onboarding, then the dashboard.
 //
 // Arrives here from the sales page:
 //   /auth               "Sign in"
@@ -85,9 +89,11 @@ function AuthInner() {
       const attempts = 3;
       for (let i = 0; i < attempts; i++) {
         try {
-          const profile = await getBusinessProfile(uid);
+          const [profile, access] = await Promise.all([getBusinessProfile(uid), hasPlanAccess(uid)]);
           if (cancelled) return;
-          router.replace(hasOnboarded(profile) ? "/dashboard" : "/onboarding");
+          // No plan yet (a new account, or a trial that ended): the paywall.
+          if (!access.ok) router.replace("/start");
+          else router.replace(hasOnboarded(profile) ? "/dashboard" : "/onboarding");
           return;
         } catch {
           if (i === attempts - 1) {
@@ -107,6 +113,38 @@ function AuthInner() {
       cancelled = true;
     };
   }, [authLoading, user, needsVerification, router]);
+
+  // The link in the email (/auth#e=<email>&c=<code>) does the same as typing
+  // the code: it fills both in and signs them in. It's in the #part so the
+  // code never reaches a server log. One use, 10 minutes, like the code.
+  const linkTried = useRef(false);
+  useEffect(() => {
+    if (linkTried.current || authLoading || user) return;
+    linkTried.current = true;
+    let e = "";
+    let c = "";
+    let isNew = false;
+    try {
+      const h = new URLSearchParams(window.location.hash.slice(1));
+      e = h.get("e") ?? "";
+      isNew = h.get("n") === "1";
+      c = (h.get("c") ?? "").replace(/\D/g, "");
+    } catch {
+      return;
+    }
+    if (!e || c.length !== 6) return;
+    try {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch {
+      /* ignore */
+    }
+    setMode(isNew ? "signup" : "signin");
+    setEmail(e);
+    setStep("code");
+    setCode(c);
+    submitCodeFor(e, c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user]);
 
   useEffect(() => {
     if (usePassword) passwordRef.current?.focus();
@@ -162,7 +200,7 @@ function AuthInner() {
     setInfo(null);
     setPending(resend ? "resend" : "email");
     try {
-      const wait = await sendEmailCode(addr);
+      const wait = await sendEmailCode(addr, mode === "signup" ? "signup" : "signin");
       setCooldown(wait);
       setCode("");
       setStep("code");
@@ -175,11 +213,15 @@ function AuthInner() {
   }
 
   async function submitCode(value: string) {
+    return submitCodeFor(email.trim(), value);
+  }
+
+  async function submitCodeFor(addr: string, value: string) {
     if (pending) return;
     setError(null);
     setPending("code");
     try {
-      await verifyEmailCode(email.trim(), value);
+      await verifyEmailCode(addr, value);
       // The effect above routes once `user` updates.
     } catch (err) {
       setError(err instanceof Error ? friendlyAuthError(err.message) : "Something went wrong.");
@@ -221,7 +263,7 @@ function AuthInner() {
     setTimeout(() => document.getElementById("email")?.focus(), 0);
   }
 
-  if (authLoading || (user && !needsVerification)) return <LoadingScreen steps={SIGNIN_STEPS} />;
+  if (authLoading || (user && !needsVerification)) return <LoadingScreen steps={mode === "signup" ? SIGNUP_STEPS : SIGNIN_STEPS} />;
   if (user && needsVerification) return <LoadingScreen steps={SIGNIN_STEPS} />;
 
   return (
@@ -232,11 +274,15 @@ function AuthInner() {
         <div className="cob-center" style={{ padding: "48px 0" }}>
           <div style={{ width: "100%", maxWidth: 420 }}>
             <h1 className="cob-h1" style={{ fontSize: 52, lineHeight: 1.02 }}>
-              {mode === "signup" ? "Start your first launch" : "Welcome back"}
+              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "Create your account" : "Welcome back"}
             </h1>
             <p className="cob-sub" style={{ marginTop: 14 }}>
-              {mode === "signup"
-                ? "Tell us about your offer and we'll write your first launch."
+              {step === "code"
+                ? mode === "signup"
+                  ? "Thanks for signing up! Check your email and click the link to activate your account."
+                  : "Click the link in the email we just sent, or type the code."
+                : mode === "signup"
+                ? "Start your 7-day free trial. You pay $0 today."
                 : "Pick up right where your launch left off."}
             </p>
 
@@ -328,7 +374,7 @@ function AuthInner() {
                   style={{ marginTop: 14, width: "100%", minHeight: 54, fontSize: 17 }}
                 >
                   {pending === "email" && <Spinner light />}
-                  {usePassword ? "Sign in" : "Email me a code"}
+                  {usePassword ? "Sign in" : mode === "signup" ? "Create account" : "Email me a sign-in link"}
                   {pending !== "email" && <Arrow />}
                 </button>
 
@@ -348,7 +394,7 @@ function AuthInner() {
                 }}
               >
                 <p className="cob-rise" style={{ fontSize: 16, color: "#6B6577", margin: "0 0 10px", lineHeight: 1.5 }}>
-                  Enter the code sent to <b style={{ color: "#17131F", wordBreak: "break-all" }}>{email.trim()}</b>
+                  We sent it to <b style={{ color: "#17131F", wordBreak: "break-all" }}>{email.trim()}</b>. Or type the 6-digit code from the email:
                 </p>
                 <label htmlFor="code" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
                   6-digit code
@@ -395,7 +441,7 @@ function AuthInner() {
                     disabled={cooldown > 0 || pending !== null}
                     style={{ ...linkBtn, fontWeight: 500, textDecoration: "none", color: "#6B6577", opacity: cooldown > 0 ? 0.6 : 1, cursor: cooldown > 0 ? "default" : "pointer" }}
                   >
-                    {cooldown > 0 ? `Send a new code (${cooldown}s)` : "Send a new code"}
+                    {cooldown > 0 ? `Resend the email (${cooldown}s)` : "Didn't get it? Resend the email"}
                   </button>
                 </div>
                 <p style={{ fontSize: 13, color: "#6B6577", margin: "14px 0 0", lineHeight: 1.5 }}>Can&apos;t see it? Check spam or promotions.</p>

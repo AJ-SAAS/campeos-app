@@ -14,6 +14,8 @@ import {
   isValidEmail,
   normalizeEmail,
   sendCodeEmail,
+  activationBase,
+  activationLink,
 } from "@/lib/emailCode";
 import { createHash } from "node:crypto";
 
@@ -25,9 +27,11 @@ const HOUR = 60 * 60 * 1000;
 
 export async function POST(req: Request) {
   let email = "";
+  let purpose: "signup" | "signin" = "signin";
   try {
-    const body = (await req.json()) as { email?: string };
+    const body = (await req.json()) as { email?: string; purpose?: string };
     email = normalizeEmail(body.email ?? "");
+    if (body.purpose === "signup") purpose = "signup";
   } catch {
     return NextResponse.json({ error: "Enter your email address." }, { status: 400 });
   }
@@ -87,7 +91,9 @@ export async function POST(req: Request) {
     }
 
     try {
-      await sendCodeEmail(email, code);
+      // Every email has both: a button (click to activate, like Postiz) and
+      // the code to type, for when the link opens in a different browser.
+      await sendCodeEmail(email, code, activationLink(activationBase(req.headers.get("origin")), email, code, purpose === "signup"), purpose);
     } catch (err) {
       // Don't leave a code nobody received, and let them ask again right away.
       await ref.delete().catch(() => {});

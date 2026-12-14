@@ -2,16 +2,10 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import type { PlanKey } from "@/lib/stripe/client";
 
-// Hardcoded rather than env-configured — there's exactly one admin account
-// right now (Ajay's own), and this gets checked on every generation
-// request. Add more uids here if more admin accounts are needed later.
-const ADMIN_UIDS = new Set<string>([
-  "9kTcEuk008giUNnkk0Gji58RUhy1", // gridking111@gmail.com
-]);
-
-export function isAdminUid(uid: string): boolean {
-  return ADMIN_UIDS.has(uid);
-}
+// The admin list lives in lib/adminUids.ts so the browser-side paywall
+// gate can use the same list.
+import { isAdminUid } from "@/lib/adminUids";
+export { isAdminUid };
 
 /**
  * Whether this account can spend AI generation credits without limit: an
@@ -26,8 +20,11 @@ export async function canGenerate(uid: string): Promise<boolean> {
   const snap = await db.collection("subscriptions").doc(uid).get();
   if (!snap.exists) return false;
   const status = snap.data()?.status;
-  // A free trial gets the full plan.
-  return status === "active" || status === "trialing";
+  // A free trial gets the full plan. So does a failed payment while Stripe
+  // retries the card (past_due): a paying customer isn't locked out over one
+  // declined charge. When the retries run out Stripe cancels the plan and
+  // the webhook switches it off.
+  return status === "active" || status === "trialing" || status === "past_due";
 }
 
 /**
