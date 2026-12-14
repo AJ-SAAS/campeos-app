@@ -64,7 +64,7 @@ export function BlogPostLayout({ post, children }: { post: BlogPost; children: R
             href="/auth?signup"
             className="inline-flex items-center justify-center h-11 px-5 rounded-[10px] bg-white text-clay text-[15px] font-bold"
           >
-            Try Campeos free
+            Start a 7-day trial for $0
           </Link>
         </div>
 

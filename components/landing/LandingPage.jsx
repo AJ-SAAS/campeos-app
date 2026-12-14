@@ -180,7 +180,7 @@ export default class LandingPage extends React.Component {
 <a className="cps-hide-sm" href="#faq" style={{ color: '#4A4652', textDecoration: 'none' }}>FAQ</a>
 </nav>
 <a href="/auth" style={{ color: '#17131F', textDecoration: 'none', fontSize: '14px' }}>Sign in</a>
-<a className="cps-navcta cps-btn cps-dark" href="/auth?signup" style={{ minHeight: '40px', padding: '0 18px', fontSize: '14px' }}>Get started</a>
+<a className="cps-navcta cps-btn cps-dark" href="/auth?signup" style={{ minHeight: '40px', padding: '0 18px', fontSize: '14px' }}>Start free trial</a>
 </div>
 </header>
 
@@ -189,11 +189,11 @@ export default class LandingPage extends React.Component {
 <h1 className="cps-h1 cps-fu">Your whole launch, written<br /><span className="cps-g" style={{ position: 'relative', display: 'inline-block' }}>in one evening. Not one week.<svg className="cps-swipe" aria-hidden="true" viewBox="0 0 300 20" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', bottom: '-.12em', width: '44%', height: '.22em', overflow: 'visible' }}><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3B1FD1" /><stop offset=".5" stopColor="#9B1FD6" /><stop offset="1" stopColor="#FF00B8" /></linearGradient></defs><path d="M4 15 C 70 6, 160 3, 296 8" fill="none" stroke="url(#lgS)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength="1" /></svg></span></h1>
 <p className="cps-sub cps-fu" style={{ animationDelay: '.1s', maxWidth: '580px' }}>Campeos writes every email, text, ad and post for your launch. It learns from your buyers and your past winners, so it sounds like you.</p>
 <div className="cps-fu" style={{ animationDelay: '.18s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginTop: '30px' }}>
-<a href="/auth?signup" className="cps-btn cps-dark">Get started<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+<a href="/auth?signup" className="cps-btn cps-dark">Start a 7-day trial for $0<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
 <a href="#video" className="cps-btn cps-light"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="#E0109F" /></svg>See how it works</a>
 </div>
 <div className="cps-fu" style={{ animationDelay: '.26s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '22px', marginTop: '16px', fontSize: '14px', color: '#6B6577' }}>
-<span><span style={{ color: '#C0128A' }}>✓</span> See your first 3 posts free</span><span><span style={{ color: '#C0128A' }}>✓</span> Cancel anytime</span><span><span style={{ color: '#C0128A' }}>✓</span> We never take a cut of your sales</span>
+<span><span style={{ color: '#C0128A' }}>✓</span> 7 days free</span><span><span style={{ color: '#C0128A' }}>✓</span> Cancel anytime</span><span><span style={{ color: '#C0128A' }}>✓</span> We never take a cut of your sales</span>
 </div>
 </section>
 
@@ -419,8 +419,8 @@ export default class LandingPage extends React.Component {
 <div style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '22px' }}>Starter</div>
 <div style={{ marginTop: '18px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '64px', lineHeight: '1', letterSpacing: '-.035em' }}>{v.bm ? '$39' : '$33'}</span> <span style={{ fontSize: '15px', color: '#8A8494' }}>/month</span></div>
 <div style={{ marginTop: '8px', fontSize: '14px', color: '#8A8494' }}>{v.bm ? 'For your first launches. Less than a coffee a day.' : 'Billed yearly. Save $72 a year.'}</div>
-<a href="/auth?plan=starter" className="cps-btn cps-dark" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start with Starter</a>
-<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>See your first 3 posts free. Cancel anytime.</div>
+<a href="/auth?plan=starter" className="cps-btn cps-dark" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
+<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>{v.bm ? '7 days free, then $39/mo.' : '7 days free, then $396/yr.'} Cancel anytime.</div>
 <ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid #F0ECF4', display: 'grid', gap: '14px', fontSize: '15px', color: '#3D3747' }}>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>3 full campaigns</b> a month</span></li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Email, SMS, ads and social posts in each one</span></li>
@@ -435,8 +435,8 @@ export default class LandingPage extends React.Component {
 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '22px' }}>Pro</span><span style={{ fontSize: '12px', color: '#9D174D', background: '#FDF0F8', padding: '3px 9px', borderRadius: '6px' }}>Best value</span></div>
 <div style={{ marginTop: '18px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '64px', lineHeight: '1', letterSpacing: '-.035em' }}>{v.bm ? '$99' : '$83'}</span> <span style={{ fontSize: '15px', color: '#8A8494' }}>/month</span></div>
 <div style={{ marginTop: '8px', fontSize: '14px', color: '#8A8494' }}>{v.bm ? 'For people who launch all year. Less than lunch a day.' : 'Billed yearly. Save $192 a year.'}</div>
-<a href="/auth?plan=pro" className="cps-btn cps-grad" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Get Pro</a>
-<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>See your first 3 posts free. Cancel anytime.</div>
+<a href="/auth?plan=pro" className="cps-btn cps-grad" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
+<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>{v.bm ? '7 days free, then $99/mo.' : '7 days free, then $996/yr.'} Cancel anytime.</div>
 <ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid #F0ECF4', display: 'grid', gap: '14px', fontSize: '15px', color: '#3D3747' }}>
 <li style={{ fontSize: '14px', fontWeight: '600', color: '#17131F' }}>Everything in Starter, plus:</li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Unlimited campaigns</b> and offers</span></li>
@@ -480,7 +480,7 @@ export default class LandingPage extends React.Component {
 </div>
 <div style={{ borderBottom: '1px solid #E8E4F0' }}>
 <button onClick={v.f3} style={{ width: '100%', minHeight: '64px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '18px 0', background: 'none', border: '0', font: 'inherit', fontSize: '18px', fontWeight: '700', color: '#17131F', textAlign: 'left', cursor: 'pointer' }}>Is there a free trial?{v.o3 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></>)}{v.c3 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></>)}</button>
-{v.o3 && (<><div className="cps-fu" style={{ padding: '0 0 22px', color: '#5B5566', fontSize: '17px', lineHeight: '1.65', maxWidth: '720px' }}>Not a trial, but a free preview: sign up and see your first 3 posts written, no card needed. Plans start at $39 a month, and you can cancel anytime.</div></>)}
+{v.o3 && (<><div className="cps-fu" style={{ padding: '0 0 22px', color: '#5B5566', fontSize: '17px', lineHeight: '1.65', maxWidth: '720px' }}>Yes. Every plan starts with 7 days free. You add a card to start, and you pay nothing today. Cancel before day 7 and you won&apos;t be charged. After that, plans start at $39 a month, and you can still cancel anytime.</div></>)}
 </div>
 <div style={{ borderBottom: '1px solid #E8E4F0' }}>
 <button onClick={v.f4} style={{ width: '100%', minHeight: '64px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '18px 0', background: 'none', border: '0', font: 'inherit', fontSize: '18px', fontWeight: '700', color: '#17131F', textAlign: 'left', cursor: 'pointer' }}>Can I get a refund?{v.o4 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></>)}{v.c4 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></>)}</button>
@@ -500,7 +500,7 @@ export default class LandingPage extends React.Component {
 <div style={{ flex: '1 1 400px', minWidth: '0' }}>
 <h2 className="cps-h2">Your next launch, written.<br /><span style={{ color: '#F9A8D4' }}>Starting tonight.</span></h2>
 <p style={{ fontSize: '17px', lineHeight: '1.55', color: 'rgba(255,255,255,.8)', margin: '18px 0 0', maxWidth: '440px' }}>Every launch you run gets saved, with your winners marked. So the next one starts ahead. From $39 a month.</p>
-<div style={{ display: 'flex', gap: '12px', marginTop: '28px', flexWrap: 'wrap' }}><a href="/auth?signup" className="cps-btn cps-light" style={{ border: '0' }}>Get started</a><a href="#pricing" className="cps-btn" style={{ color: '#FFFFFF', border: '1px solid rgba(255,255,255,.3)' }}>See pricing</a></div>
+<div style={{ display: 'flex', gap: '12px', marginTop: '28px', flexWrap: 'wrap' }}><a href="/auth?signup" className="cps-btn cps-light" style={{ border: '0' }}>Start a 7-day trial for $0</a><a href="#pricing" className="cps-btn" style={{ color: '#FFFFFF', border: '1px solid rgba(255,255,255,.3)' }}>See pricing</a></div>
 <div style={{ marginTop: '16px', display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '13px', color: 'rgba(255,255,255,.75)' }}><span>✓ First 3 posts free</span><span>✓ Cancel anytime</span></div>
 </div>
 <div data-reveal="c" className={`${v.inC}`} style={{ flex: '1 1 340px', minWidth: '0', position: 'relative', height: '420px' }}>
