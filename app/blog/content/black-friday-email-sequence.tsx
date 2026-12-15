@@ -1,245 +1,150 @@
-import { Callout, Email, FAQItem, H2, KeepGoing, Lead, OL, P, Table, TemplateCTA, UL } from "@/components/blog/Prose";
+import { Callout, Email, Example, H2, KeepGoing, Lead, P, Table, UL } from "@/components/blog/Prose";
+import BlackFridayParts from "@/components/blog/sketches/BlackFridayParts";
+import BlackFridayScene from "@/components/blog/sketches/BlackFridayScene";
 
 export default function BlackFridayEmailSequence() {
   return (
     <>
-      <Lead>
-        A Black Friday email sequence starts about two weeks early with a waitlist, gives your list early access,
-        opens the sale on Black Friday, and ends with a hard deadline on Cyber Monday. Ten emails is a good number:
-        three to warm up, one for early access, three for Black Friday and the weekend, and three on Cyber Monday.
-        All ten are written out below.
-      </Lead>
+<Lead>{"The go-to guide for running a Black Friday sale that stands out in the loudest inbox week of the year. Probably your biggest sales week if you sell a course, coaching, a membership or any digital product, and the one most people plan the latest."}</Lead>
+<Callout><strong>{"The short version:"}</strong>{" A Black Friday email sequence runs from about mid-November through Cyber Monday. In 2027, Black Friday is Friday, November 26 and Cyber Monday is Monday, November 29, so start writing by November 5. Warm up your list first, lead with a bonus or bundle instead of the biggest discount, open early on Friday, use the weekend for stories and proof, and end with a real deadline on Cyber Monday night."}</Callout>
+<P>{"If you stick around to the end of this article, you'll probably run a better Black Friday sale than 99% of online businesses."}</P>
+<P>{"Most businesses run Black Friday the same way. They decide on a discount the week before, send \"BLACK FRIDAY: 50% OFF!!!\" on Friday morning, and get lost among dozens of other sale emails that same day."}</P>
+<P>{"The small businesses that do well on Black Friday are using the same email tools. What they have is a plan that starts weeks early: a list that's been warmed up, an offer that isn't just a bigger discount, messages that sound like a person, and a weekend schedule that answers every doubt."}</P>
+<P>{"What I find strange is how little this gets explained for small businesses. You hear \"plan your Black Friday early,\" and then nobody shows you what to send, or when, if you're not a big store!!"}</P>
+<P>{"So I wrote the guide I'd want if I were planning Black Friday for a small online business. It has seven parts, and each one comes with templates and prompts you can copy."}</P>
+<BlackFridayParts />
+<P>{"These five parts add up to your biggest week of the year. The first five parts of this guide cover them, and the last two cover testing and saving it for next year."}</P>
+<H2>{"First, pick your Black Friday offer type"}</H2>
+<P>{"There are 4 kinds of Black Friday offers (this guide works with any of them)."}</P>
+<P>{"The first is a "}<strong>{"bonus."}</strong>{" Same price, but buyers get something extra this week only. Your price stays safe."}</P>
+<P>{"The second is a "}<strong>{"bundle."}</strong>{" Two or three of your products together, for less than buying them separately. It feels like a big deal without cutting your main price."}</P>
+<P>{"The third is a "}<strong>{"discount."}</strong>{" A lower price for the week. It works, but every store is doing it, so you'll compete on numbers."}</P>
+<P>{"The fourth is a "}<strong>{"price lock."}</strong>{" The price goes up in January, and Black Friday is the last chance at the current one. Only use it if the price really goes up."}</P>
+<P>{"I wouldn't spend long on this. For most small businesses, a bundle or a bonus beats a discount. You stand out, and your list doesn't learn to wait for November."}</P>
+<BlackFridayScene />
+<H2>{"1. Brief the sale like a new hire"}</H2>
+<Example label="Copy this">
+{`Offer: [what's on sale, and the normal price]
+Offer type: [bonus / bundle / discount / price lock]
+What's special: [exactly what they get this week only]
+Who it's for: [one person, and why this is a good time for them]
+Dates: [early access, open, close, with time zone]
+Proof: [two or three real results]
+Avoid: [ALL CAPS, fake "biggest sale ever," anything that flopped]
 
-      <H2>The key dates for 2026</H2>
-      <UL>
-        <li>
-          <strong>Black Friday:</strong> Friday, November 27, 2026
-        </li>
-        <li>
-          <strong>Cyber Monday:</strong> Monday, November 30, 2026
-        </li>
-      </UL>
-      <P>If you are reading this close to those dates, skip the early emails and start at Email 4.</P>
+Before you write anything, ask me up to five questions about anything unclear.`}
+</Example>
+<P>{"Here's one filled in, for a made-up business:"}</P>
+<Example label="Copy this">
+{`Offer: The Writing Room. A membership for first-time novelists. $29 a month.
+Offer type: Bundle.
+What's special: A year of The Writing Room plus the Plot Planner course ($199 on its own) for $249. Only until Cyber Monday.
+Who it's for: People who've started a novel three times and finished zero.
+Dates: Early access Thursday 6 PM, open Friday 6 AM, closes Monday midnight Eastern.
+Proof: Maya finished her first draft in 9 months in the Room.
+Avoid: "Unleash your story." Promises about getting published.`}
+</Example>
+<H2>{"2. Warm up the list in early November"}</H2>
+<P>{"A list that hasn't heard from you since summer won't open your Black Friday emails. Start warming it up two weeks out, with useful emails and no selling."}</P>
+<UL>
+  <li><strong>{"Mid-November:"}</strong>{" two useful emails. Your best tips, a story, a free resource."}</li>
+  <li><strong>{"About a week before:"}</strong>{" a "}<a href="/blog/hand-raiser-email" className="text-clay font-bold underline">{"hand-raiser"}</a>{". \"I'm doing something special for Black Friday. Want early access? Reply yes.\""}</li>
+  <li><strong>{"A few days before:"}</strong>{" a heads-up. \"Something's coming Friday. Watch your inbox at 6 AM.\""}</li>
+</UL>
+<P>{"The people who reply yes to the hand-raiser are your most likely buyers. Give them early access on Thursday evening."}</P>
+<H2>{"3. Open early, and say why"}</H2>
+<P>{"Friday morning, every inbox fills up. Opening early, at 6 AM or the evening before for your early-access list, helps your email get seen before the rush."}</P>
+<P>{"Your opening email should do what most Black Friday emails don't: explain why this sale exists."}</P>
+<Email subject={"It's open (and why I'm doing a bundle this year)"}>
+{`Hey [name],
 
-      <H2>Meet the example</H2>
-      <P>
-        Omar sells <strong>Budget Bootcamp</strong>, a self-paced course on personal budgeting. It is normally $147.
-        His Black Friday deal is $67, and it ends Cyber Monday at 11:59pm ET. Omar, the course and the links are
-        made up. Swap in your own.
-      </P>
+The Black Friday bundle is open.
 
-      <H2>The plan at a glance</H2>
-      <Table
-        headers={["#", "Date", "Email", "Job"]}
-        rows={[
-          [1, "Fri, Nov 13", "Waitlist invite", "Build the early list"],
-          [2, "Wed, Nov 18", "Why I'm doing a sale", "Give the reason"],
-          [3, "Mon, Nov 23", "Early access is coming", "Tell the list to watch"],
-          [4, "Wed, Nov 25", "Early access opens", "Reward the waitlist"],
-          [5, "Fri, Nov 27, morning", "Black Friday is live", "Open to everyone"],
-          [6, "Fri, Nov 27, evening", "Still on", "Catch the people who missed it"],
-          [7, "Sat, Nov 28", "Weekend reminder", "Share answers"],
-          [8, "Mon, Nov 30, morning", "Cyber Monday", "Last day"],
-          [9, "Mon, Nov 30, afternoon", "Hours left", "Real countdown"],
-          [10, "Mon, Nov 30, evening", "Final call", "Last nudge"],
-        ]}
-      />
-      <P>Change the dates to fit your own sale.</P>
+A year of The Writing Room plus the Plot Planner course. Normally $547. This week it's $249.
 
-      <H2>Email 1: Waitlist invite</H2>
-      <Email subject="Want first dibs on my Black Friday deal?">
-        {`Hi,
+Why a bundle instead of a discount? Because most people who quit their novel quit at the plot, and the Planner fixes that. I wanted you to have both.
 
-I'm running a Black Friday sale on Budget Bootcamp.
+It ends Monday at midnight Eastern.
 
-The people on my early list get it first, before I announce it to anyone else.
+[Get the bundle]
 
-Want in? Click here: https://example.com/bf-waitlist
+Maya's first draft took 9 months in the Room. Yours could start this weekend.
 
-That's it. I'll email you before it goes live.
+Dana`}
+</Email>
+<H2>{"4. Use the weekend for stories and doubts"}</H2>
+<P>{"Saturday and Sunday are when people who didn't buy on Friday are deciding. Don't send \"Still on sale!!\" three times. Answer the reasons they haven't bought."}</P>
+<P>{"To find the reasons, run this on your replies, DMs and past sales calls:"}</P>
+<Example label="Copy this">
+{`Read these replies, DMs and sales call notes from my audience.
+List every reason people give for not buying, or waiting, in their exact words.
+Group them, and rank by how often they come up.
+For the top 3, write one honest sentence that answers each.`}
+</Example>
+<P>{"Then give each doubt its own email. \"I don't have time to write\" gets a short email about writing 20 minutes a day. \"I've started before and quit\" gets Maya's story."}</P>
+<H2>{"5. Lay out the week"}</H2>
+<P>{"Here's the full schedule for 2027:"}</P>
+<Table
+  headers={["When", "Channel", "Its one job"]}
+  rows={[["Tue, Nov 16", "Email", "A useful tip or story. No selling."], ["Thu, Nov 18", "Email", "Another useful email, plus your best free resource."], ["Mon, Nov 22", "Email", "Hand-raiser: \"Want early access? Reply yes.\""], ["Wed, Nov 24", "Email", "Heads-up: \"Something's coming Friday at 6 AM.\""], ["Thu, Nov 25", "Email (yes list only)", "Early access opens at 6 PM."], ["Fri, Nov 26", "Email, posts and SMS", "6 AM: it's open. The offer, why it exists, the deadline."], ["Fri, Nov 26", "Email", "Afternoon: one customer story."], ["Sat, Nov 27", "Email", "Answer doubt #1."], ["Sun, Nov 28", "Email", "Answer doubt #2, with a second story."], ["Mon, Nov 29", "Email", "Cyber Monday morning: \"Last day.\" Recap everything."], ["Mon, Nov 29", "Email and SMS", "Evening: \"Ends at midnight.\""], ["Tue, Nov 30", "Email", "It's closed. Thank you. Nothing else."]]}
+/>
+<P>{"Take buyers off the list as they buy. Nobody who bought on Friday should get \"Last day\" on Monday."}</P>
+<H2>{"6. Test it and keep what sold"}</H2>
+<P>{"Black Friday comes once a year, so what you learn has to be written down, or it's gone by next November."}</P>
+<P>{"Grade every email before it goes out:"}</P>
+<Example label="Copy this">
+{`Grade this email. Answer each question PASS or FAIL, with one sentence why:
+1. Does it sound like a person, not a store?
+2. Is the reason for the sale clear?
+3. Is the deadline real and stated plainly, with the time zone?
+4. Is there one clear ask?
+5. Does it avoid ALL CAPS and "biggest sale ever"?
 
-Omar`}
-      </Email>
+Be strict. If you're unsure, it's a FAIL.`}
+</Example>
+<P>{"After the sale, look at each email on its own: opens, clicks and sales. Then save the winners:"}</P>
+<Example label="Copy this">
+{`Here are the results from my Black Friday sale, email by email.
+Add the top 3 subject lines, the best story and the best doubt email to my winners file, with the date.
+Add the weakest email to my flops page, with your best guess at why.
+Suggest one change for next year.`}
+</Example>
+<H2>{"7. Plan next year now"}</H2>
+<P>{"The best time to plan next Black Friday is the week after this one, while it's fresh."}</P>
+<UL>
+  <li><strong>{"Black Friday 2028 is Friday, November 24,"}</strong>{" so start writing by November 3, 2028."}</li>
+  <li><strong>{"Run a flash sale or two in the summer"}</strong>{" as a practice run. See the "}<a href="/blog/flash-sale-email-sequence" className="text-clay font-bold underline">{"flash sale guide"}</a>{"."}</li>
+  <li><strong>{"Check the "}<a href="/blog/promo-calendar-2027" className="text-clay font-bold underline">{"promo calendar"}</a></strong>{" for the other big dates around it, like Small Business Saturday and Giving Tuesday."}</li>
+</UL>
+<P>{"Two rules: AI drafts, you send. And don't extend the deadline. \"Extended by popular demand\" teaches your list that next year's deadline won't be real either."}</P>
+<H2>{"The shortcut: have AI plan your Black Friday with you"}</H2>
+<P>{"Paste this into ChatGPT, Claude or whichever tool you use."}</P>
+<Example label="Copy this">
+{`I want to plan my Black Friday sale. Go one step at a time and wait for my answer each time.
 
-      <H2>Email 2: Why I'm doing a sale</H2>
-      <Email subject="Why I only do one sale a year">
-        {`I don't discount often. Here's why I do this one.
-
-This is the week most people think about money. Holiday spending. Year-end bills. New year plans.
-
-I made Budget Bootcamp to help with exactly that. So once a year, I make it easier to say yes.
-
-The deal: $67 instead of $147. It runs Black Friday through Cyber Monday.
-
-Omar`}
-      </Email>
-      <P>Be honest about the reason. A made-up reason is easy to spot.</P>
-
-      <H2>Email 3: Early access is coming</H2>
-      <Email subject="Early access opens Wednesday">
-        {`On Wednesday at 9am ET, early access opens for the waitlist.
-
-You'll get the $67 price two days before everyone else.
-
-Watch your inbox. I'll send the link.
-
-Omar`}
-      </Email>
-
-      <H2>Email 4: Early access opens</H2>
-      <Email subject="You're early. Here's your link">
-        {`You signed up early, so you get this first.
-
-Budget Bootcamp is $67 right now. It opens to everyone on Friday.
-
-https://example.com/budget-bootcamp
-
-Omar`}
-      </Email>
-
-      <H2>Email 5: Black Friday is live</H2>
-      <Email subject="Black Friday: Budget Bootcamp is $67">
-        {`It's live.
-
-Budget Bootcamp is $67 until Monday at 11:59pm ET.
-
-What you get:
-- 8 short video lessons
-- A simple budget spreadsheet
-- A 30-day plan to track your first month
-
-https://example.com/budget-bootcamp
-
-Omar`}
-      </Email>
-
-      <H2>Email 6: Still on</H2>
-      <Email subject="Did you see this?">
-        {`Quick note in case the morning was busy.
-
-Budget Bootcamp is $67 until Monday night.
-
-A reader named Luis told me: "I found $240 a month I didn't know I was losing. I'd never looked."
-
-https://example.com/budget-bootcamp
-
-Omar`}
-      </Email>
-      <P>Luis is made up for the example. Use a real reader in yours.</P>
-
-      <H2>Email 7: Weekend reminder</H2>
-      <Email subject="3 questions about Budget Bootcamp">
-        {`Here are the three questions I got most:
-
-Is it for beginners? Yes. If you've never made a budget, start here.
-
-How long does it take? About 2 hours for the lessons. Then 10 minutes a week.
-
-What if I don't like it? Email me in 14 days and I'll refund you.
-
-The sale ends Monday at 11:59pm ET. https://example.com/budget-bootcamp
-
-Omar`}
-      </Email>
-
-      <H2>Email 8: Cyber Monday</H2>
-      <Email subject="Cyber Monday: last day">
-        {`Last day.
-
-The $67 price ends tonight at 11:59pm ET.
-
-After that it's back to $147.
-
-https://example.com/budget-bootcamp
-
-Omar`}
-      </Email>
-
-      <H2>Email 9: Hours left</H2>
-      <Email subject="6 hours left">
-        {`Six hours.
-
-If you've been waiting for the right time to get your money in order, it's now.
-
-https://example.com/budget-bootcamp
-
-Omar`}
-      </Email>
-
-      <H2>Email 10: Final call</H2>
-      <Email subject="Ends in 1 hour">
-        {`One hour left.
-
-At 11:59pm ET, the price changes.
-
-https://example.com/budget-bootcamp
-
-Thanks for reading.
-
-Omar`}
-      </Email>
-
-      <H2>Black Friday tips for small sellers</H2>
-      <OL>
-        <li>
-          <strong>Start with a waitlist.</strong> It gives you your warmest buyers first and a number to plan with.
-        </li>
-        <li>
-          <strong>Pick one offer.</strong> Do not discount your whole store.
-        </li>
-        <li>
-          <strong>Keep the deal simple.</strong> Say it in one line.
-        </li>
-        <li>
-          <strong>Be honest about the price.</strong> Show what the usual price is. Never raise it just to cut it.
-        </li>
-        <li>
-          <strong>Plan your sends ahead.</strong> Inboxes are crowded that week. Short, clear emails stand out.
-        </li>
-        <li>
-          <strong>Send to non-openers.</strong> Try a new subject line on the last three emails.
-        </li>
-      </OL>
-
-      <H2>What about the Holiday Sale?</H2>
-      <P>
-        Cyber Monday ends. The holidays do not. A holiday sale can run a few days in December with the same
-        structure: a warm-up, an open, and a last chance. Campeos has separate templates for Black Friday, Cyber
-        Monday, a Holiday Sale and an Xmas Holidays Campaign.
-      </P>
-
-      <H2>Frequently asked questions</H2>
-      <FAQItem q="When should I start Black Friday emails?">
-        About two weeks before. If you are late, start with the early-access email and go from there.
-      </FAQItem>
-      <FAQItem q="How many emails should I send?">Ten is a solid plan. A smaller offer can do six.</FAQItem>
-      <FAQItem q="Should I send on Thanksgiving?">
-        It depends on your list. Some sellers skip it. Look at your own past sends.
-      </FAQItem>
-      <FAQItem q="Should I keep the sale open past Cyber Monday?">
-        Only if you say so up front. Extending a deadline without a reason hurts trust.
-      </FAQItem>
-      <FAQItem q="Does this work for coaches and course creators?">
-        Yes. Replace the price with your offer and add a bonus or a seat limit if it is real.
-      </FAQItem>
-
-      <TemplateCTA href="/builder?template=cyber-monday">
-        Campeos has a Black Friday campaign with a waitlist, early access and a hard countdown, plus a Cyber Monday
-        campaign for the final push, and a Holiday Sale campaign for December.
-      </TemplateCTA>
-
-      <KeepGoing
-        links={[
-          { href: "/blog/flash-sale-email-sequence", label: "Flash sale email sequence" },
-          { href: "/blog/cart-close-email-sequence", label: "Cart close email sequence" },
-          { href: "/blog/launch-email-subject-lines", label: "Launch email subject lines" },
-        ]}
-      />
-
-      <Callout>
-        Example names, offers and links in this post (Omar, Luis, Budget Bootcamp, example.com) are made up to
-        illustrate the structure. Swap in your own before you publish, and update the dates each year.
-      </Callout>
+1. Ask about my offer and my last Black Friday. Help me pick: bonus, bundle, discount or price lock.
+2. Interview me to write the sale brief. One question at a time.
+3. Ask for replies or DMs. Find my buyers' top 3 doubts in their words.
+4. Lay out every email, text and post from mid-November to Cyber Monday. Wait for my OK.
+5. Write every message. Grade each one and fix anything that fails.
+6. Give me a 1-page results tracker for after the sale.`}
+</Example>
+<P>{"And if you'd rather skip the setup, "}<strong>{"Campeos"}</strong>{" has Black Friday and Cyber Monday campaigns built in. It writes every email, text, post and ad on one day-by-day timeline. You can see your first 3 posts free at "}<a href="/auth?signup" className="text-clay font-bold underline">{"campeos.com"}</a>{"."}</P>
+<H2>{"Before you go"}</H2>
+<P>{"Two weeks of emails for one sale is a lot to think about in November (I know). That's exactly why this guide starts in early November, not on Thanksgiving night."}</P>
+<P>{"Every part of this guide comes back to one idea: in the loudest week of the year, sound like a person with a reason, not a store with a discount."}</P>
+<P>{"It also gets easier every year. Your stories, your doubt emails and your winners carry straight into next November."}</P>
+<P>{"I started by saying most businesses send \"50% OFF!!!\" on Friday morning and get lost in the noise. Now you have a plan that starts weeks before anyone else's."}</P>
+<P>{"If you only do one thing from this guide, "}<strong>{"put November 5 in your calendar"}</strong>{" as the day you start writing."}</P>
+<P>{"I'm rooting for you."}</P>
+<div className="mt-10 pt-6 border-t border-line text-[15px] leading-[1.6] text-muted">
+  <strong className="text-slate">{"Ajay Sharma"}</strong>
+  <br />
+  {"Founder of "}<a href="/" className="text-clay font-bold underline">{"Campeos"}</a>{". I run a done-for-you launch business, and every campaign in this guide comes from launches I've run for real clients."}
+  <br />
+  {"More from me: "}<a href="https://ajaysharma.co" className="text-clay font-bold underline">{"ajaysharma.co"}</a>
+</div>
+<KeepGoing links={[{"href": "/blog/promo-calendar-2027", "label": "2027 promo calendar"}, {"href": "/blog/flash-sale-email-sequence", "label": "48-hour flash sale"}, {"href": "/blog/cart-close-email-sequence", "label": "Cart close: the last 72 hours"}]} />
     </>
   );
 }

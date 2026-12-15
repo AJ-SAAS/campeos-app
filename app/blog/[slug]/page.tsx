@@ -16,6 +16,16 @@ import WhyAiEmailCopySoundsGeneric from "@/app/blog/content/why-ai-email-copy-so
 import LaunchPlaybook from "@/app/blog/content/launch-playbook";
 import ValentinesDayEmailCampaign from "@/app/blog/content/valentines-day-email-campaign";
 import PromoCalendar2027 from "@/app/blog/content/promo-calendar-2027";
+import ReEngagementEmailCampaign from "@/app/blog/content/re-engagement-email-campaign";
+import MothersDayEmailCampaign from "@/app/blog/content/mothers-day-email-campaign";
+import HandRaiserEmail from "@/app/blog/content/hand-raiser-email";
+import HowToPreSellAnOffer from "@/app/blog/content/how-to-pre-sell-an-offer";
+import WelcomeEmailSequence from "@/app/blog/content/welcome-email-sequence";
+import LeadMagnetEmailSequence from "@/app/blog/content/lead-magnet-email-sequence";
+import LaunchSoftwareForCourseCreators from "@/app/blog/content/launch-software-for-course-creators";
+import LaunchSoftwareForCoaches from "@/app/blog/content/launch-software-for-coaches";
+import CampeosVsChatgpt from "@/app/blog/content/campeos-vs-chatgpt";
+import BestAiToolsForLaunchCampaigns from "@/app/blog/content/best-ai-tools-for-launch-campaigns";
 
 // Every post's body is its own server component (plain JSX, no markdown
 // pipeline — see components/blog/Prose.tsx), looked up here by slug.
@@ -36,6 +46,16 @@ const CONTENT: Record<string, React.ComponentType> = {
   "launch-playbook": LaunchPlaybook,
   "valentines-day-email-campaign": ValentinesDayEmailCampaign,
   "promo-calendar-2027": PromoCalendar2027,
+  "re-engagement-email-campaign": ReEngagementEmailCampaign,
+  "mothers-day-email-campaign": MothersDayEmailCampaign,
+  "hand-raiser-email": HandRaiserEmail,
+  "how-to-pre-sell-an-offer": HowToPreSellAnOffer,
+  "welcome-email-sequence": WelcomeEmailSequence,
+  "lead-magnet-email-sequence": LeadMagnetEmailSequence,
+  "launch-software-for-course-creators": LaunchSoftwareForCourseCreators,
+  "launch-software-for-coaches": LaunchSoftwareForCoaches,
+  "campeos-vs-chatgpt": CampeosVsChatgpt,
+  "best-ai-tools-for-launch-campaigns": BestAiToolsForLaunchCampaigns,
 };
 
 export function generateStaticParams() {
