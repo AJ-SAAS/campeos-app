@@ -1,3 +1,4 @@
+import YouTubeEmbed from "@/components/YouTubeEmbed";
 import { Example, H2, KeepGoing, Lead, P, Table, UL } from "@/components/blog/Prose";
 import LaunchSetupSketch from "@/components/blog/sketches/LaunchSetupSketch";
 import WinnerLoopSketch from "@/components/blog/sketches/WinnerLoopSketch";
@@ -14,6 +15,9 @@ export default function LaunchPlaybook() {
 <P>{"So I wrote the guide I wish I'd had when I started running launches for clients. It has seven parts, and each one comes with templates and prompts you can copy."}</P>
 <LaunchSetupSketch />
 <P>{"Everyone has the same tools. What makes the difference is these five parts. They're the first five parts of this guide, and the last two parts are about testing it and running it all year."}</P>
+<H2>{"Watch it first (optional)"}</H2>
+<P>{"Prefer to see it before you read it? Here's a full walkthrough of a launch being built in Campeos. Then come back for the seven parts."}</P>
+<div className="my-8"><YouTubeEmbed id="ZNXcT7JQtwk" title="Campeos walkthrough" /></div>
 <H2>{"1. Brief your offer like a new hire"}</H2>
 <P>{"Bad launch copy is almost always a bad brief. When someone types \"write me a Black Friday email\" and gets something bland, they blame the AI (or themselves). But the writer only had one line to work with."}</P>
 <P>{"Think about how you'd hand your launch to a great copywriter on day one. You'd tell them what you sell, who it's for, what hurts, what changes and why they should buy now. Write it down the same way every time."}</P>
