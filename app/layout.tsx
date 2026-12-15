@@ -14,16 +14,21 @@ import { PastDueBanner } from "@/components/PastDueBanner";
 // works correctly even if the env var isn't set somewhere (a preview
 // deploy, local dev); set NEXT_PUBLIC_SITE_URL in Vercel to override.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://campeos.com";
-const TAGLINE = "Plan and write your whole campaign, not just one post.";
+// Says plainly what Campeos is, so Google and AI search tools can label it.
+const TAGLINE =
+  "AI launch campaign software for coaches and course creators. Campeos writes every email, text, ad and post for your launch, on one day-by-day timeline.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Campeos — AI campaign builder for marketers",
+    default: "Campeos: AI launch campaign software for coaches and course creators",
     template: "%s · Campeos",
   },
   description: TAGLINE,
   keywords: [
+    "AI launch campaign software",
+    "launch email sequence generator",
+    "webinar launch emails",
     "AI campaign builder",
     "marketing campaign generator",
     "webinar promotion emails",
@@ -41,20 +46,20 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Campeos",
-    title: "Campeos — AI campaign builder for marketers",
+    title: "Campeos: AI launch campaign software for coaches and course creators",
     description: TAGLINE,
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Campeos — plan and write your whole campaign, not just one post.",
+        alt: "Campeos: AI launch campaign software for coaches and course creators",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Campeos — AI campaign builder for marketers",
+    title: "Campeos: AI launch campaign software for coaches and course creators",
     description: TAGLINE,
     images: ["/og-image.png"],
   },
@@ -75,6 +80,8 @@ const STRUCTURED_DATA = {
       name: "Campeos",
       url: SITE_URL,
       logo: `${SITE_URL}/icon.png`,
+      founder: { "@type": "Person", name: "Ajay Sharma", url: "https://ajaysharma.co" },
+      sameAs: ["https://www.youtube.com/@TryCampeos"],
     },
     {
       "@type": "SoftwareApplication",
@@ -84,8 +91,11 @@ const STRUCTURED_DATA = {
       description: TAGLINE,
       url: SITE_URL,
       offers: {
-        "@type": "Offer",
+        "@type": "AggregateOffer",
         priceCurrency: "USD",
+        lowPrice: "39",
+        highPrice: "99",
+        offerCount: "2",
       },
     },
   ],

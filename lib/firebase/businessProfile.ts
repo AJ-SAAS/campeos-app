@@ -37,6 +37,10 @@ export interface OnboardingAnswers {
   launchDateGuess?: boolean;
   /** Currency symbol picked next to the price. */
   currency?: string;
+  /** Optional answer to "How did you hear about Campeos?" (an id from
+   * HEARD_FROM in app/onboarding/page.tsx). Shows which channels bring
+   * in real signups, including AI search like ChatGPT. */
+  heardFrom?: string;
 }
 
 export interface BusinessProfile extends OfferContext, OnboardingAnswers {

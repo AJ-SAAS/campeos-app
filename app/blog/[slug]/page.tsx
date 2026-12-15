@@ -15,6 +15,7 @@ import WinBackEmailSequence from "@/app/blog/content/win-back-email-sequence";
 import WhyAiEmailCopySoundsGeneric from "@/app/blog/content/why-ai-email-copy-sounds-generic";
 import LaunchPlaybook from "@/app/blog/content/launch-playbook";
 import ValentinesDayEmailCampaign from "@/app/blog/content/valentines-day-email-campaign";
+import PromoCalendar2027 from "@/app/blog/content/promo-calendar-2027";
 
 // Every post's body is its own server component (plain JSX, no markdown
 // pipeline — see components/blog/Prose.tsx), looked up here by slug.
@@ -34,6 +35,7 @@ const CONTENT: Record<string, React.ComponentType> = {
   "why-ai-email-copy-sounds-generic": WhyAiEmailCopySoundsGeneric,
   "launch-playbook": LaunchPlaybook,
   "valentines-day-email-campaign": ValentinesDayEmailCampaign,
+  "promo-calendar-2027": PromoCalendar2027,
 };
 
 export function generateStaticParams() {

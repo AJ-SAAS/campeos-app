@@ -66,6 +66,20 @@ import { track } from "@/lib/analytics";
 
 const STEP_COUNT = 6;
 
+// "How did you hear about Campeos?" on the last step. Optional, one tap,
+// never blocks finishing. Saved on the business profile and sent with
+// the onboarding_completed event, so we can see which channels (Google,
+// ChatGPT, YouTube...) bring in people who actually sign up.
+const HEARD_FROM = [
+  { id: "google", label: "Google" },
+  { id: "ai", label: "ChatGPT or another AI" },
+  { id: "youtube", label: "YouTube" },
+  { id: "instagram", label: "Instagram" },
+  { id: "facebook", label: "Facebook" },
+  { id: "friend", label: "A friend" },
+  { id: "other", label: "Somewhere else" },
+] as const;
+
 // What the mascot says at each step. Short and plain, like a friend sitting
 // next to you. Step 1 changes while it reads a sales page (see below).
 const GREETER: { mood: OrbMood; say: string }[] = [
@@ -109,6 +123,7 @@ export default function OnboardingPage() {
   const signOffTouched = useRef(false);
   const [channels, setChannels] = useState<PlatformId[]>(DEFAULT_PLATFORMS);
   const [frequency, setFrequency] = useState<FrequencyId | null>(null);
+  const [heardFrom, setHeardFrom] = useState<string | null>(null);
   // Price is typed as a number with the currency picked beside it.
   const [currency, setCurrency] = useState("$");
   // One-time, monthly or yearly. They have to pick when there's a price.
@@ -371,6 +386,7 @@ export default function OnboardingPage() {
           currency,
           salesPage: page.trim().slice(0, 2000) || undefined,
           onboardedAt: new Date().toISOString(),
+          heardFrom: heardFrom ?? undefined,
         })
       );
       // Best-effort extras: a failure here shouldn't stop them launching.
@@ -403,7 +419,7 @@ export default function OnboardingPage() {
       setSetupDone(true);
       burstConfetti(setupOrb.current);
       await sleep(1500);
-      track("onboarding_completed");
+      track("onboarding_completed", { heard_from: heardFrom ?? undefined });
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
@@ -899,6 +915,25 @@ export default function OnboardingPage() {
                       <div style={{ fontSize: 13, color: "#6B6577", marginTop: 2 }}>{f.sub}</div>
                     </button>
                   ))}
+                </div>
+                <div style={{ marginTop: 28 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600 }}>
+                    One last thing: how did you hear about Campeos? <span style={{ fontWeight: 400, color: "#6B6577" }}>(optional)</span>
+                  </div>
+                  <div role="radiogroup" aria-label="How did you hear about Campeos?" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                    {HEARD_FROM.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={heardFrom === o.id}
+                        className={`cob-chipbtn ${heardFrom === o.id ? "on" : ""}`}
+                        onClick={() => setHeardFrom(heardFrom === o.id ? null : o.id)}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {error && (
                   <div role="alert" style={{ marginTop: 16, padding: "12px 14px", borderRadius: 12, background: "#FFF7ED", border: "1px solid #FED7AA", color: "#7C2D12", fontSize: 15 }}>

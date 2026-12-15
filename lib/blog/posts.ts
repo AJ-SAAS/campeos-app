@@ -45,6 +45,15 @@ export const BLOG_POSTS: BlogPost[] = [
     readMinutes: 15,
   },
   {
+    slug: "promo-calendar-2027",
+    title: "2027 Promo Calendar: Every Sale Date and When to Start Writing",
+    shortTitle: "2027 Promo Calendar",
+    description:
+      "Every big sale date of 2027, from Valentine's Day to Black Friday (November 26), with the day to start writing each promo and which campaign to run.",
+    publishedAt: "2026-12-15",
+    readMinutes: 4,
+  },
+  {
     slug: "valentines-day-email-campaign",
     title: "Valentine's Day Email Campaign: A 7-Day Sale for Coaches and Creators",
     shortTitle: "Valentine's Day",
