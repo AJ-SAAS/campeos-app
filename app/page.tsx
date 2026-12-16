@@ -22,9 +22,12 @@ export default function MarketingPage() {
     router.replace("/dashboard");
   }, [authLoading, user, router]);
 
-  // Signed-in users get an empty shell for the instant it takes the
-  // effect above to redirect, rather than a flash of the sales pitch.
-  if (authLoading || user) {
+  // The page itself renders straight away, also while Firebase is still
+  // checking who's signed in. That check only runs in the browser, so the
+  // server's HTML used to be an empty div: search engines (Bing flagged a
+  // missing <h1>) saw no content at all. Only a user we KNOW is signed in
+  // gets the empty shell, for the instant before the redirect.
+  if (!authLoading && user) {
     return <div className="min-h-screen bg-paper" />;
   }
 
