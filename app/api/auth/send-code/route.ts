@@ -18,6 +18,7 @@ import {
   activationLink,
 } from "@/lib/emailCode";
 import { createHash } from "node:crypto";
+import { normalizeSite } from "@/lib/siteIntent";
 
 // Step 1 of "email me a code": checks the address, limits how often a code
 // can be sent (per email and per network), stores the code's hash, emails it.
@@ -28,10 +29,12 @@ const HOUR = 60 * 60 * 1000;
 export async function POST(req: Request) {
   let email = "";
   let purpose: "signup" | "signin" = "signin";
+  let site = "";
   try {
-    const body = (await req.json()) as { email?: string; purpose?: string };
+    const body = (await req.json()) as { email?: string; purpose?: string; site?: string };
     email = normalizeEmail(body.email ?? "");
     if (body.purpose === "signup") purpose = "signup";
+    site = normalizeSite(body.site);
   } catch {
     return NextResponse.json({ error: "Enter your email address." }, { status: 400 });
   }
@@ -93,7 +96,7 @@ export async function POST(req: Request) {
     try {
       // Every email has both: a button (click to activate, like Postiz) and
       // the code to type, for when the link opens in a different browser.
-      await sendCodeEmail(email, code, activationLink(activationBase(req.headers.get("origin")), email, code, purpose === "signup"), purpose);
+      await sendCodeEmail(email, code, activationLink(activationBase(req.headers.get("origin")), email, code, purpose === "signup", site), purpose);
     } catch (err) {
       // Don't leave a code nobody received, and let them ask again right away.
       await ref.delete().catch(() => {});

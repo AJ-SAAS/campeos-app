@@ -383,3 +383,13 @@
 @media (max-width:620px){.cps-eos-th{display:none}.cps-eos-tr,.cps-eos-total{grid-template-columns:1fr;gap:6px;padding:14px}}
 
 @media (prefers-reduced-motion:reduce){.cps-eos-card,.cps-eos-in,.cps-eos-out,.cps-eos-tr,.cps-eos-rr,.cps-eos-rimgs,.cps-eos-halo{transition:none}.cps-eos-orb,.cps-eos-float,.cps-eos-say img,.cps-eos-ring,.cps-eos-halo,.cps-eos-flowdots,.cps-eos-dots i{animation:none}}
+
+/* Hero: "paste your website" box. A plain GET form to /auth?signup=1&site=,
+   so it works before the page's script loads. lib/siteIntent.ts cleans it. */
+.cps-site{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;padding:6px 6px 6px 16px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3DEEC;border-radius:14px;box-shadow:0 14px 34px -18px rgba(60,20,120,.35);transition:border-color .2s,box-shadow .2s}
+.cps-site:focus-within{border-color:#9B1FD6;box-shadow:0 0 0 4px rgba(155,31,214,.14),0 14px 34px -18px rgba(60,20,120,.35)}
+.cps-site input[name=site]{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;font:400 16px Inter,sans-serif;color:#17131F}
+.cps-site input[name=site]::placeholder{color:#A39DAD}
+.cps-site button{flex:none;cursor:pointer;border:0;background:#17131F;color:#FFFFFF;min-height:46px}
+.cps-site-lab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:620px){.cps-site{flex-wrap:wrap;padding:8px}.cps-site input[name=site]{flex:1 1 60%}.cps-site button{flex:1 1 100%}}

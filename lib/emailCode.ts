@@ -79,9 +79,12 @@ export function activationBase(origin: string | null): string {
   return "https://campeos.com";
 }
 
-export function activationLink(base: string, email: string, code: string, signup = false): string {
+export function activationLink(base: string, email: string, code: string, signup = false, site = ""): string {
   // In the #part, so the code never lands in a server or analytics log.
-  return `${base}/auth#e=${encodeURIComponent(normalizeEmail(email))}&c=${code}${signup ? "&n=1" : ""}`;
+  // `site` is the website they typed on the sales page (already cleaned by
+  // normalizeSite), so it follows them to another device too.
+  const s = signup && site ? `&s=${encodeURIComponent(site)}` : "";
+  return `${base}/auth#e=${encodeURIComponent(normalizeEmail(email))}&c=${code}${signup ? "&n=1" : ""}${s}`;
 }
 
 export async function sendCodeEmail(to: string, code: string, link?: string, purpose: "signup" | "signin" = "signin"): Promise<void> {

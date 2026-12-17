@@ -24,7 +24,7 @@ interface AuthContextValue {
   loading: boolean;
   signIn: () => Promise<void>;
   /** Emails a 6-digit code. Returns the seconds before another can be asked for. */
-  sendEmailCode: (email: string, purpose?: "signup" | "signin") => Promise<number>;
+  sendEmailCode: (email: string, purpose?: "signup" | "signin", site?: string) => Promise<number>;
   /** Checks the code and signs in. Creates the account the first time. */
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
@@ -67,12 +67,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithPopup(auth, provider);
   }
 
-  async function sendEmailCode(email: string, purpose: "signup" | "signin" = "signin"): Promise<number> {
+  async function sendEmailCode(email: string, purpose: "signup" | "signin" = "signin", site = ""): Promise<number> {
     if (isDisposableEmail(email)) throw new Error("auth/disposable-email");
     const res = await fetch("/api/auth/send-code", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, purpose }),
+      body: JSON.stringify({ email, purpose, ...(site ? { site } : {}) }),
     });
     const data = (await res.json().catch(() => ({}))) as { error?: string; cooldown?: number };
     if (!res.ok) throw new Error(data.error || "We couldn't send the code. Try again.");

@@ -191,9 +191,16 @@ export default class LandingPage extends React.Component {
 <h1 className="cps-h1 cps-fu">Your whole launch, written<br /><span className="cps-g" style={{ position: 'relative', display: 'inline-block' }}>in one evening. Not one week.<svg className="cps-swipe" aria-hidden="true" viewBox="0 0 300 20" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', bottom: '-.12em', width: '44%', height: '.22em', overflow: 'visible' }}><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3B1FD1" /><stop offset=".5" stopColor="#9B1FD6" /><stop offset="1" stopColor="#FF00B8" /></linearGradient></defs><path d="M4 15 C 70 6, 160 3, 296 8" fill="none" stroke="url(#lgS)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength="1" /></svg></span></h1>
 <p className="cps-sub cps-fu" style={{ animationDelay: '.1s', maxWidth: '580px' }}>Campeos writes every email, text, ad and post for your launch. It learns from your buyers and your past winners, so it sounds like you.</p>
 <div className="cps-fu" style={{ animationDelay: '.18s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginTop: '30px' }}>
-<a href="/auth?signup" className="cps-btn cps-dark">Start a 7-day trial for $0<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+<form action="/auth" method="get" className="cps-site">
+<input type="hidden" name="signup" value="1" />
+<label htmlFor="cps-site-in" className="cps-site-lab">Your website</label>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8494" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3" /></svg>
+<input id="cps-site-in" name="site" type="text" inputMode="url" autoComplete="url" autoCapitalize="off" spellCheck="false" placeholder="yourwebsite.com" />
+<button type="submit" className="cps-btn cps-dark">Start a 7-day trial for $0<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+</form>
 <a href="#video" className="cps-btn cps-light"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="#E0109F" /></svg>See how it works</a>
 </div>
+<p className="cps-fu" style={{ animationDelay: '.22s', margin: '12px 0 0', fontSize: '13px', color: '#6B6577' }}>Paste your website or sales page. Eos reads it and builds your launch from it.</p>
 <div className="cps-fu" style={{ animationDelay: '.26s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '22px', marginTop: '16px', fontSize: '14px', color: '#6B6577' }}>
 <span><span style={{ color: '#C0128A' }}>✓</span> 7 days free</span><span><span style={{ color: '#C0128A' }}>✓</span> Cancel anytime</span><span><span style={{ color: '#C0128A' }}>✓</span> We never take a cut of your sales</span>
 </div>

@@ -26,6 +26,7 @@ import { track } from "@/lib/analytics";
 import HeroVideo from "@/components/HeroVideo";
 import { PAYWALL_PLANS, MAX_YEARLY_SAVING, PaywallInterval, PaywallPlan, money, trialEndLabel } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/trial";
+import { loadSiteIntent, siteLabel } from "@/lib/siteIntent";
 
 const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = PK ? loadStripe(PK) : null;
@@ -232,6 +233,13 @@ type Mode =
 
 function Layout({ plan, interval, setPlan, setBilling, trial, onSignOut, mode }: LayoutProps & { mode: Mode }) {
   const [video, setVideo] = useState(false);
+  // The website they typed on the sales page, if any: "Eos is ready to read
+  // bloomyoga.com." Read after mount (it lives in this browser only).
+  const [siteName, setSiteName] = useState("");
+  useEffect(() => {
+    const s = loadSiteIntent();
+    if (s) setSiteName(siteLabel(s));
+  }, []);
   const [hostedPending, setHostedPending] = useState(false);
   const [hostedError, setHostedError] = useState<string | null>(null);
   const info = PAYWALL_PLANS[plan];
@@ -280,10 +288,20 @@ function Layout({ plan, interval, setPlan, setBilling, trial, onSignOut, mode }:
       <main className="max-w-[1320px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {/* LEFT */}
         <section className="px-5 sm:px-8 lg:pr-12 py-10 lg:border-r border-line">
-          <h1 className="text-[40px] sm:text-[52px] leading-[1.04] font-bold tracking-[-0.035em]">
-            Your next launch,{" "}
-            <span style={{ background: GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>written for you.</span>
-          </h1>
+          {siteName ? (
+            <>
+              <h1 className="text-[40px] sm:text-[52px] leading-[1.04] font-bold tracking-[-0.035em] [overflow-wrap:anywhere]">
+                Eos is ready to read{" "}
+                <span style={{ background: GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>{siteName}.</span>
+              </h1>
+              <p className="mt-4 text-[18px] leading-relaxed text-muted">Start your free trial and get your whole launch tonight. $0 today.</p>
+            </>
+          ) : (
+            <h1 className="text-[40px] sm:text-[52px] leading-[1.04] font-bold tracking-[-0.035em]">
+              Your next launch,{" "}
+              <span style={{ background: GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>written for you.</span>
+            </h1>
+          )}
 
           <button onClick={() => setVideo(true)} className="mt-6 inline-flex items-center gap-3 text-left text-[17px] font-semibold underline underline-offset-4 hover:opacity-80">
             <span className="inline-flex items-center justify-center w-10 h-7 rounded-lg bg-[#FF0000]">

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { loadSiteIntent, saveSiteIntent, siteLabel } from "@/lib/siteIntent";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { getBusinessProfile, hasOnboarded } from "@/lib/firebase/businessProfile";
@@ -44,7 +45,8 @@ function AuthInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const plan = searchParams.get("plan");
-  const wantsSignup = searchParams.has("signup") || !!plan;
+  const siteParam = searchParams.get("site");
+  const wantsSignup = searchParams.has("signup") || !!plan || !!siteParam;
 
   const [mode, setMode] = useState<"signup" | "signin">(wantsSignup ? "signup" : "signin");
   const [email, setEmail] = useState("");
@@ -59,6 +61,14 @@ function AuthInner() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const handedOff = useRef(false);
+  // The website typed into the sales page's hero box (?site=). Saved so the
+  // paywall and onboarding can use it, and sent with the email code so the
+  // activation link carries it to another device too.
+  const [site, setSite] = useState("");
+  useEffect(() => {
+    setSite(saveSiteIntent(siteParam) || loadSiteIntent());
+  }, [siteParam]);
+  const siteName = site ? siteLabel(site) : "";
 
   useEffect(() => {
     if (plan === "starter" || plan === "pro") {
@@ -135,6 +145,8 @@ function AuthInner() {
       e = h.get("e") ?? "";
       isNew = h.get("n") === "1";
       c = (h.get("c") ?? "").replace(/\D/g, "");
+      const s = saveSiteIntent(h.get("s"));
+      if (s) setSite(s);
     } catch {
       return;
     }
@@ -206,7 +218,7 @@ function AuthInner() {
     setInfo(null);
     setPending(resend ? "resend" : "email");
     try {
-      const wait = await sendEmailCode(addr, mode === "signup" ? "signup" : "signin");
+      const wait = await sendEmailCode(addr, mode === "signup" ? "signup" : "signin", mode === "signup" ? site : "");
       setCooldown(wait);
       setCode("");
       setStep("code");
@@ -291,7 +303,9 @@ function AuthInner() {
                   ? "Thanks for signing up! Check your email and click the link to activate your account."
                   : "Click the link in the email we just sent, or type the code."
                 : mode === "signup"
-                ? "Start your 7-day free trial. You pay $0 today."
+                ? siteName
+                  ? `Start your 7-day free trial. You pay $0 today. Then Eos reads ${siteName} and builds your launch.`
+                  : "Start your 7-day free trial. You pay $0 today."
                 : "Pick up right where your launch left off."}
             </p>
 
@@ -347,7 +361,7 @@ function AuthInner() {
                     setEmail(e.target.value);
                     setError(null);
                   }}
-                  placeholder="Email"
+                  placeholder={mode === "signup" && siteName ? `you@${siteName.split("/")[0]}` : "Email"}
                   className="cob-field"
                   style={{ minHeight: 54, fontSize: 17 }}
                 />
