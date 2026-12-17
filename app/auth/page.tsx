@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/firebase/AuthProvider";
 import { getBusinessProfile, hasOnboarded } from "@/lib/firebase/businessProfile";
 import { hasPlanAccess } from "@/lib/firebase/subscription";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { LaunchWall } from "@/components/auth/LaunchWall";
 
 // Signing in: there are no offers or campaigns to talk about yet.
 const SIGNIN_STEPS = ["Signing you in"];
@@ -295,7 +296,7 @@ function AuthInner() {
         <div className="cob-center" style={{ padding: "48px 0" }}>
           <div style={{ width: "100%", maxWidth: 420 }}>
             <h1 className="cob-h1" style={{ fontSize: 52, lineHeight: 1.02 }}>
-              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "Create your account" : "Welcome back"}
+              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "Your launch is ready to write." : "Welcome back"}
             </h1>
             <p className="cob-sub" style={{ marginTop: 14 }}>
               {step === "code"
@@ -304,8 +305,8 @@ function AuthInner() {
                   : "Click the link in the email we just sent, or type the code."
                 : mode === "signup"
                 ? siteName
-                  ? `Start your 7-day free trial. You pay $0 today. Then Eos reads ${siteName} and builds your launch.`
-                  : "Start your 7-day free trial. You pay $0 today."
+                  ? `Create your account and start your 7-day free trial. You pay $0 today. Then Eos reads ${siteName} and writes the whole thing.`
+                  : "Create your account and start your 7-day free trial. You pay $0 today."
                 : "Pick up right where your launch left off."}
             </p>
 
@@ -493,43 +494,8 @@ function AuthInner() {
         </div>
       </div>
 
-      <div className="cob-right" style={{ padding: "64px 0 0 64px" }}>
-        <h2 style={{ fontFamily: "Newsreader, serif", fontWeight: 500, fontSize: 44, letterSpacing: "-.03em", lineHeight: 1.06, margin: 0, maxWidth: 520, paddingRight: 40 }}>
-          Your whole launch, <span style={{ fontStyle: "italic" }}>written</span> for you.
-        </h2>
-        <p style={{ fontSize: 17, lineHeight: 1.6, color: "#5B5566", margin: "16px 0 0", maxWidth: 520, paddingRight: 40 }}>
-          Tell Campeos what you sell. It writes the emails, texts, ads and posts, and picks the best time to send each one.
-        </p>
-
-        <div className="cob-rise" style={{ animationDelay: ".3s", margin: "48px 56px 0 0", maxWidth: 500, background: "#FFFFFF", border: "1px solid #ECEAF0", borderRadius: 20, boxShadow: "0 40px 80px -44px rgba(23,19,31,.35)", padding: "24px 28px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 16, borderBottom: "1px solid #F0EEF4" }}>
-            <Avatar initials="SK" size={38} />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>Sarah Kim</div>
-              <div style={{ fontSize: 13, color: "#6B6577" }}>To: your customers</div>
-            </div>
-            <span style={{ fontSize: 13, color: "#6B6577" }}>9:00 AM</span>
-          </div>
-          <div style={{ fontFamily: "Newsreader, serif", fontWeight: 500, fontSize: 30, letterSpacing: "-.025em", lineHeight: 1.12, marginTop: 18 }}>
-            Your summer glow starts Monday
-          </div>
-          <p style={{ fontSize: 15, lineHeight: 1.6, color: "#3D3747", margin: "12px 0 0" }}>
-            Hey there, our 4-week skin plan opens Monday. Easy steps, real results, and 20% off for the first 50 people.
-          </p>
-          <span style={{ display: "inline-flex", alignItems: "center", marginTop: 16, padding: "10px 16px", borderRadius: 10, background: "linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F)", color: "#FFFFFF", fontSize: 14, fontWeight: 700 }}>
-            Save my spot
-          </span>
-        </div>
-
-        <div className="cob-rise" style={{ animationDelay: "1.1s", marginTop: 18, display: "inline-flex", alignItems: "center", gap: 12, padding: "12px 16px 12px 12px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #ECEAF0", boxShadow: "0 20px 40px -24px rgba(23,19,31,.35)" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 10, background: "linear-gradient(135deg,#3B1FD1,#9B1FD6 55%,#FF00B8)", color: "#FFFFFF" }}>
-            <Check size={15} />
-          </span>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Written for you in about a minute</div>
-            <div style={{ fontSize: 13, color: "#6B6577" }}>Plus the texts and posts to go with it</div>
-          </div>
-        </div>
+      <div className="cob-right cob-right-wall">
+        <LaunchWall site={siteName} mode={mode} />
       </div>
     </div>
   );
@@ -559,26 +525,10 @@ function friendlyAuthError(message: string): string {
   return message.replace(/^Firebase:\s*/, "");
 }
 
-function Avatar({ initials, size }: { initials: string; size: number }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, flexShrink: 0, borderRadius: "50%", background: "linear-gradient(135deg,#3B1FD1,#9B1FD6 55%,#FF00B8)", color: "#FFFFFF", fontSize: Math.round(size * 0.34), fontWeight: 700 }}>
-      {initials}
-    </span>
-  );
-}
-
 function Arrow() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-function Check({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12l5 5 9-10" />
     </svg>
   );
 }

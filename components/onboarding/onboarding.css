@@ -112,3 +112,32 @@
 @keyframes cob-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .cob-bob { animation: cob-bob 3.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .cob-bob { animation: none; } }
+
+/* Sign-up page wall (components/auth/LaunchWall.tsx): tilted columns of
+   finished launch pieces drifting up and down, Eos on top, a counter. */
+@keyframes cob-wall-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes cob-wall-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.cob-right.cob-right-wall { background: #0D0A17; border-left: 0; padding: 0 !important; }
+.cob-wall { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(70% 55% at 55% 45%, #2A1458 0%, rgba(13,10,23,0) 70%), #0D0A17; color: #F4EFFF; }
+.cob-wall-stage { position: absolute; top: -18%; left: -12%; width: 130%; height: 140%; display: flex; gap: 18px; transform: rotate(-8deg); }
+.cob-wall-col { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.cob-wall-track { display: flex; flex-direction: column; gap: 18px; animation: cob-wall-up 70s linear infinite; }
+.cob-wall-col.c1 .cob-wall-track { animation-name: cob-wall-down; animation-duration: 84s; }
+.cob-wall-col.c2 .cob-wall-track { animation-duration: 62s; }
+.cob-wall-card { padding: 18px 18px 16px; border-radius: 18px; background: rgba(28,21,51,.92); border: 1px solid rgba(196,167,255,.12); box-shadow: 0 24px 50px -30px rgba(168,85,247,.55); }
+.cob-wall-col.c0 .cob-wall-card:nth-child(3n+2), .cob-wall-col.c2 .cob-wall-card:nth-child(3n) { opacity: .55; }
+.cob-wall-top { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #B9AED2; }
+.cob-wall-top img { width: 22px; height: 22px; padding: 3px; border-radius: 6px; background: #FFFFFF; object-fit: contain; }
+.cob-wall-sms { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #22C55E; }
+.cob-wall-site { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.06); font-family: "DM Mono", monospace; font-size: 11px; color: #9D93B4; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cob-wall-text { margin-top: 10px; font-size: 18px; line-height: 1.35; font-weight: 500; letter-spacing: -.01em; color: #FFFFFF; }
+.cob-wall-tag { display: inline-block; margin-top: 12px; padding: 5px 11px; border-radius: 99px; background: linear-gradient(90deg, rgba(124,58,237,.35), rgba(224,16,159,.28)); color: #F0E6FF; font-size: 13px; font-weight: 600; }
+.cob-wall-fade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, #0D0A17 0%, rgba(13,10,23,0) 26%, rgba(13,10,23,0) 72%, #0D0A17 100%); }
+.cob-wall-say { position: absolute; top: 40px; left: 40px; right: 40px; display: flex; align-items: center; gap: 6px; }
+.cob-wall-say img { width: 108px; height: 108px; flex: none; margin: -18px -14px -18px -22px; }
+.cob-wall-say p { margin: 0; padding: 16px 20px; border-radius: 22px 22px 22px 6px; background: rgba(23,17,40,.88); border: 1px solid rgba(196,167,255,.22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 19px; line-height: 1.4; color: #FFFFFF; box-shadow: 0 20px 50px -24px rgba(0,0,0,.6); }
+.cob-wall-count { position: absolute; left: 40px; right: 40px; bottom: 36px; display: flex; align-items: center; gap: 16px; font-family: "DM Mono", monospace; font-size: 14px; color: #E9DDFF; }
+.cob-wall-segs { display: flex; gap: 6px; }
+.cob-wall-segs span { width: 26px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); transition: background .4s ease; }
+.cob-wall-segs span.on { background: linear-gradient(90deg, #7C3AED, #EC4899); }
+@media (prefers-reduced-motion: reduce) { .cob-wall-track { animation: none; } }
