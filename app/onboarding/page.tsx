@@ -43,14 +43,18 @@ import "@/components/onboarding/onboarding.css";
 import { firstName } from "@/lib/signOff";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { track } from "@/lib/analytics";
+import { clearSiteIntent, loadSiteIntent } from "@/lib/siteIntent";
 
 // New-user onboarding: five plain-English questions on the left, and on
 // the right the user's first email filling itself in as they answer
 // (approved "Campeos Onboarding" design).
 //
-//   1. What do you sell?                      -> name
-//   2. Do you have a sales page?              -> link OR pasted words,
-//                                                scanned to pre-fill 3
+//   1. Give me your page                      -> link OR pasted words,
+//                                                scanned to pre-fill the rest
+//                                                (pre-filled with the website
+//                                                typed on the sales page)
+//   2. What do you sell?                      -> name (skipped if the page
+//                                                gave us one)
 //   3. Who's your ideal customer?             -> audience, whatTheyGet, price
 //   4. Where do you reach your customers?     -> channels
 //   5. What are you launching, and when?      -> campaign type + date
@@ -65,6 +69,13 @@ import { track } from "@/lib/analytics";
 // left blank for the user to fill.
 
 const STEP_COUNT = 6;
+
+// The order the steps are shown in. The sales page comes first (Dec 2026):
+// it fills in the name and the next step for them, and someone who typed
+// their website on the sales page finds it already filled in. Step ids
+// stay the same everywhere else; only the order changes. The name step
+// comes next, already filled in when the page had one.
+const ORDER = [1, 0, 2, 3, 4, 5];
 
 // "How did you hear about Campeos?" on the last step. Optional, one tap,
 // never blocks finishing. Saved on the business profile and sent with
@@ -83,8 +94,8 @@ const HEARD_FROM = [
 // What the mascot says at each step. Short and plain, like a friend sitting
 // next to you. Step 1 changes while it reads a sales page (see below).
 const GREETER: { mood: OrbMood; say: string }[] = [
-  { mood: "happy", say: `Hi! I'm ${AGENT_NAME}. I'll help you get set up. It takes about a minute.` },
-  { mood: "idle", say: "Got a sales page? I can read it for you. No page? Just skip this." },
+  { mood: "idle", say: "Check the name. I took it from your page if I could find it." },
+  { mood: "happy", say: `Hi! I'm ${AGENT_NAME}. Give me your page and I'll find the rest. No page? Just skip this.` },
   { mood: "idle", say: "Tell me who it's for. I write better when I know who I'm talking to." },
   { mood: "wink", say: "Where do you talk to your people? Pick all that fit." },
   { mood: "happy", say: "Now the fun part. What are you launching?" },
@@ -98,7 +109,7 @@ type FieldKey = "name" | "who" | "what" | "price";
 
 const SCAN_ROWS: { label: string; missing: string; field: FieldKey | null }[] = [
   { label: "Opening your page", missing: "Opening your page", field: null },
-  { label: "Found what you sell", missing: "No name found. You already gave one", field: "name" },
+  { label: "Found what you sell", missing: "No name found. Add it next", field: "name" },
   { label: "Found your ideal customer", missing: "No customer found. Add it next", field: "who" },
   { label: "Found what they get", missing: "Not clear what they get. Add it next", field: "what" },
   { label: "Found the price", missing: "No price on the page. Add it next", field: "price" },
@@ -110,7 +121,10 @@ export default function OnboardingPage() {
   const { user, loading: authLoading, signOut, needsVerification } = useAuth();
   const router = useRouter();
   const [checkingProfile, setCheckingProfile] = useState(true);
-  const [step, setStep] = useState(0);
+  // Where they are in ORDER. `step` is the id of the step on screen.
+  const [pos, setPos] = useState(0);
+  const step = ORDER[pos];
+  const goTo = (id: number) => setPos(Math.max(0, ORDER.indexOf(id)));
 
   const [name, setName] = useState("");
   const [page, setPage] = useState("");
@@ -170,7 +184,12 @@ export default function OnboardingPage() {
       .then(([profile, access]) => {
         if (!access.ok) router.replace("/start");
         else if (hasOnboarded(profile)) router.replace("/dashboard");
-        else setCheckingProfile(false);
+        else {
+          // The website they typed on the sales page, ready to read.
+          const site = loadSiteIntent();
+          if (site) setPage((p) => p || site);
+          setCheckingProfile(false);
+        }
       })
       .catch(() => setCheckingProfile(false));
   }, [authLoading, user, needsVerification, router]);
@@ -226,12 +245,12 @@ export default function OnboardingPage() {
   function next() {
     if (saving || scan === "scanning") return;
     if (!canContinue()) return;
-    if (step === STEP_COUNT - 1) {
+    if (pos === ORDER.length - 1) {
       finish();
       return;
     }
     if (step === 2) setPopped(new Set());
-    setStep((s) => s + 1);
+    setPos((p) => p + 1);
   }
 
   function back() {
@@ -239,7 +258,13 @@ export default function OnboardingPage() {
       scanToken.current++;
       setScan("idle");
     }
-    setStep((s) => Math.max(0, s - 1));
+    setPos((p) => Math.max(0, p - 1));
+  }
+
+  // Leaving the sales page step (read, skipped, or no page): the name step
+  // when the page didn't give us a name, otherwise straight to "who".
+  function afterPage(nameNow = name) {
+    goTo(nameNow.trim() ? 2 : 0);
   }
 
   function onEnter(e: React.KeyboardEvent) {
@@ -297,6 +322,7 @@ export default function OnboardingPage() {
       price: (data.price ?? "").trim(),
     };
     const missing = new Set<number>();
+    const nameNow = name.trim() || found.name;
 
     // Fill the preview one field at a time, so the user watches their
     // email write itself. The name they typed in step 1 always wins.
@@ -335,7 +361,7 @@ export default function OnboardingPage() {
     await sleep(700);
     if (token !== scanToken.current) return;
     setScan("idle");
-    setStep(2);
+    afterPage(nameNow);
   }
 
   function toggleChannel(id: PlatformId) {
@@ -420,6 +446,7 @@ export default function OnboardingPage() {
       burstConfetti(setupOrb.current);
       await sleep(1500);
       track("onboarding_completed", { heard_from: heardFrom ?? undefined });
+      clearSiteIntent();
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
@@ -486,7 +513,7 @@ export default function OnboardingPage() {
         <div className="cob-center">
           <div style={{ width: "100%", maxWidth: 480 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, height: 28 }}>
-              {step > 0 && (
+              {pos > 0 && (
                 <button
                   onClick={back}
                   aria-label="Back"
@@ -497,9 +524,9 @@ export default function OnboardingPage() {
                   </svg>
                 </button>
               )}
-              <div style={{ flex: 1, display: "flex", gap: 8 }} aria-label={`Step ${step + 1} of ${STEP_COUNT}`}>
+              <div style={{ flex: 1, display: "flex", gap: 8 }} aria-label={`Step ${pos + 1} of ${STEP_COUNT}`}>
                 {Array.from({ length: STEP_COUNT }).map((_, i) => (
-                  <span key={i} className={`cob-seg ${i <= step ? "on" : ""}`}>
+                  <span key={i} className={`cob-seg ${i <= pos ? "on" : ""}`}>
                     <i />
                   </span>
                 ))}
@@ -519,7 +546,7 @@ export default function OnboardingPage() {
                 fit={1.05}
                 glow={false}
                 mood={greeter.mood}
-                hopKey={step}
+                hopKey={pos}
                 follow
                 label={AGENT_NAME}
                 style={{ margin: "-50px -22px -18px -34px" }}
@@ -572,8 +599,8 @@ export default function OnboardingPage() {
 
             {step === 1 && (
               <div key="s1" className="cob-rise" style={{ marginTop: 36 }}>
-                <h1 className="cob-h1">Do you have a sales page?</h1>
-                <p className="cob-sub">Or a website, or even your link in bio. Paste the link, or copy and paste the words. We&apos;ll fill in the rest.</p>
+                <h1 className="cob-h1">Give me your page. I&apos;ll find the rest.</h1>
+                <p className="cob-sub">Your sales page, website, or even your link in bio. I&apos;ll pull out your offer, who it&apos;s for, the price and your reviews. No forms.</p>
                 <label htmlFor="f-page" className="cob-label">Link, or words from the page</label>
                 <textarea
                   id="f-page"
@@ -628,7 +655,7 @@ export default function OnboardingPage() {
                         Fill it in from this
                         <Arrow />
                       </button>
-                      <button type="button" onClick={() => setStep(2)} style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 700, color: "#7C2D12", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+                      <button type="button" onClick={() => afterPage()} style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 700, color: "#7C2D12", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
                         Continue without it
                       </button>
                     </div>
@@ -638,10 +665,10 @@ export default function OnboardingPage() {
                 {scan !== "scanning" && (
                   <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 24, flexWrap: "wrap" }}>
                     <button className="cob-btn" onClick={() => runScan()} disabled={!page.trim()}>
-                      Fill it in for me
+                      Read it
                       <Arrow />
                     </button>
-                    <button className="cob-link" onClick={() => setStep(2)}>
+                    <button className="cob-link" onClick={() => afterPage()}>
                       I don&apos;t have one
                     </button>
                   </div>
@@ -649,6 +676,11 @@ export default function OnboardingPage() {
 
                 {scan === "scanning" && (
                   <div className="cob-rise" role="status" aria-live="polite" style={{ marginTop: 22, padding: "16px 18px", borderRadius: 16, border: "1px solid #ECEAF0", background: "#FAF9FC", display: "grid", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "-6px 0 4px -6px" }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local /public asset */}
+                      <img src="/eos/detective.webp" alt="" width={56} height={56} className="cob-bob" style={{ width: 56, height: 56 }} />
+                      <span style={{ fontSize: 14, fontWeight: 700, color: "#1E3A8A" }}>Eos the Detective is on it</span>
+                    </div>
                     {SCAN_ROWS.map((r, i) => {
                       const done = i < scanRow || (i === scanRow && scanRow === SCAN_ROWS.length);
                       const active = i === scanRow;
@@ -679,12 +711,20 @@ export default function OnboardingPage() {
 
             {step === 2 && (
               <div key="s2" className="cob-rise" style={{ marginTop: 36 }}>
-                <h1 className="cob-h1">Who&apos;s your ideal customer?</h1>
-                <p className="cob-sub">One line is all it takes. Plain words are perfect.</p>
+                <h1 className="cob-h1">{scanned ? "Here\u2019s what I found. Fix anything I got wrong." : "Who\u2019s your ideal customer?"}</h1>
+                <p className="cob-sub">{scanned ? "Every email, post and ad I write starts from this. If it looks right, just continue." : "One line is all it takes. Plain words are perfect."}</p>
                 {scanned && (
-                  <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 18, padding: "6px 12px", borderRadius: 999, background: "#F1EAFD", color: "#5B21B6", fontSize: 13, fontWeight: 600 }}>
-                    <Check size={13} />
-                    Found on your page. Change anything.
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 999, background: "#F1EAFD", color: "#5B21B6", fontSize: 13, fontWeight: 600 }}>
+                      <Check size={13} />
+                      Found on your page
+                    </span>
+                    {testimonials.length > 0 && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 999, background: "#E7F8EF", color: "#166534", fontSize: 13, fontWeight: 600 }}>
+                        <Check size={13} />
+                        {testimonials.length === 1 ? "1 review found. I\u2019ll use it as proof." : `${testimonials.length} reviews found. I\u2019ll use them as proof.`}
+                      </span>
+                    )}
                   </div>
                 )}
                 <label htmlFor="f-who" className="cob-label" style={{ marginTop: 22, marginBottom: 6 }}>Your ideal customer, in one line</label>
@@ -814,6 +854,11 @@ export default function OnboardingPage() {
 
             {step === 4 && (
               <div key="s4" className="cob-rise" style={{ marginTop: 36 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local /public asset */}
+                  <img src="/eos/launch-planner.webp" alt="" width={52} height={52} className="cob-bob" style={{ width: 52, height: 52, margin: "-6px 0 -6px -8px" }} />
+                  <span style={{ fontSize: 14, fontWeight: 700, color: "#B45309" }}>Eos the Launch Planner</span>
+                </div>
                 <h1 className="cob-h1">What are you launching?</h1>
                 <p className="cob-sub">Pick the one that fits. You can run more later.</p>
                 <div className="cob-opts" style={{ gridTemplateColumns: "1fr" }}>

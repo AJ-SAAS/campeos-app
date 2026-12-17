@@ -106,3 +106,9 @@
 .cob-skel{border-radius:14px;min-height:76px;background:linear-gradient(100deg,#F3F1F7 30%,#FAF9FC 50%,#F3F1F7 70%);background-size:200% 100%;animation:cob-skel 1.4s linear infinite}
 .cob-opt.add{border-style:dashed;display:flex;align-items:center;gap:10px;font-weight:600}
 @media (prefers-reduced-motion:reduce){.cob-tl-fill::after,.cob-tl-dot.now,.cob-skel{animation:none !important}}
+
+/* The uniformed Eos pictures (detective while reading, planner on the
+   launch step) float gently. */
+@keyframes cob-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.cob-bob { animation: cob-bob 3.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cob-bob { animation: none; } }
