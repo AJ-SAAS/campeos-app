@@ -427,7 +427,7 @@
    A dark band runs from the top of the page (behind the floating nav) to
    the end of the hero, then fades into the light page. The nav is dark
    glass until you scroll, then turns back to the white bar. */
-.cps-herobg{position:relative;margin-top:-100px;padding:100px 0 150px;background:radial-gradient(55% 60% at 50% 34%,#2B1460 0%,rgba(11,8,22,0) 72%),radial-gradient(45% 35% at 50% 92%,rgba(224,16,159,.26) 0%,rgba(224,16,159,0) 70%),linear-gradient(180deg,#0B0816 0%,#0B0816 78%,#FAF9FC 100%);color:#FFFFFF;overflow:hidden}
+.cps-herobg{position:relative;margin-top:-100px;padding:100px 0 300px;background:radial-gradient(55% 45% at 50% 26%,#2B1460 0%,rgba(11,8,22,0) 72%),radial-gradient(50% 30% at 50% 88%,rgba(124,58,237,.30) 0%,rgba(124,58,237,0) 70%),linear-gradient(180deg,#0B0816 0%,#0B0816 calc(100% - 140px),#FAF9FC 100%);color:#FFFFFF;overflow:hidden}
 .cps-herobg #top{color:#FFFFFF}
 .cps-herobg #top > p:first-of-type{color:#A79CC0 !important}
 .cps-herobg .cps-h1{color:#FFFFFF}
@@ -452,7 +452,7 @@
 .cps-root header.cps-nav.cps-ontop a.cps-navcta{background:#FFFFFF !important;color:#17131F !important}
 .cps-root header.cps-nav.cps-ontop .cps-navin > a:first-child img{filter:brightness(0) invert(1)}
 .cps-root header.cps-nav .cps-navin{transition:background .3s ease,border-color .3s ease}
-@media (max-width:760px){.cps-root header.cps-nav.cps-ontop{background:transparent !important}.cps-herobg{margin-top:-90px;padding-top:90px;padding-bottom:110px}}
+@media (max-width:760px){.cps-root header.cps-nav.cps-ontop{background:transparent !important}.cps-herobg{margin-top:-90px;padding-top:90px}}
 
 /* The website box: a light sweeps around its edge now and then. */
 @keyframes cps-site-sweep{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(220%)}}
@@ -520,3 +520,9 @@
 .cps-vpop-foot span{font-size:14px;color:#B4A9CC}
 .cps-root .cps-vpop-foot a.cps-dark{background:#FFFFFF;color:#17131F}
 @media (prefers-reduced-motion:reduce){.cps-vpop,.cps-vpop-box{animation:none}}
+
+/* The sales video sits right under the hero and overlaps the dark band, so
+   the dark fades out behind it instead of leaving a big gap. */
+.cps-root .cps-herovid{position:relative;z-index:2;margin-top:-250px !important}
+.cps-herovid .cps-tilt{box-shadow:0 40px 90px -40px rgba(124,58,237,.75);border-radius:28px}
+@media (max-width:760px){.cps-herobg{padding-bottom:200px}.cps-root .cps-herovid{margin-top:-160px !important}}
