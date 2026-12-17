@@ -296,7 +296,7 @@ function AuthInner() {
         <div className="cob-center" style={{ padding: "48px 0" }}>
           <div style={{ width: "100%", maxWidth: 420 }}>
             <h1 className="cob-h1" style={{ fontSize: mode === "signup" && step !== "code" ? 44 : 52, lineHeight: 1.04 }}>
-              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "Coffee in one hand. Your next big launch in the other." : "Welcome back"}
+              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "☕ Coffee in one hand. Your next big launch in the other." : "Welcome back"}
             </h1>
             <p className="cob-sub" style={{ marginTop: 14 }}>
               {step === "code"

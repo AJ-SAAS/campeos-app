@@ -393,3 +393,32 @@
 .cps-site button{flex:none;cursor:pointer;border:0;background:#17131F;color:#FFFFFF;min-height:46px}
 .cps-site-lab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:620px){.cps-site{flex-wrap:wrap;padding:8px}.cps-site input[name=site]{flex:1 1 60%}.cps-site button{flex:1 1 100%}}
+
+/* Hero: platform icons on both sides, dotted lines into the website box
+   (HeroChannels.jsx). Only on wide screens, where there's room. */
+@keyframes cps-hch-in{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes cps-hch-bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes cps-hch-ping{0%,82%,100%{box-shadow:0 18px 36px -18px rgba(60,20,120,.35),0 0 0 0 rgba(192,38,211,0)}88%{box-shadow:0 18px 36px -18px rgba(60,20,120,.35),0 0 0 8px rgba(192,38,211,.18)}}
+@keyframes cps-hch-flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-260}}
+.cps-hch{position:absolute;top:0;bottom:-20px;left:50%;width:min(1480px,100vw);transform:translateX(-50%);pointer-events:none;z-index:0}
+#top > *:not(.cps-hch){position:relative;z-index:1}
+.cps-hch-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cps-hch-wire{fill:none;stroke:#D9D2E6;stroke-width:1.5;stroke-dasharray:1 7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.cps-hch-dot{fill:none;stroke:#C026D3;stroke-width:5;stroke-linecap:round;stroke-dasharray:.1 260;opacity:.8;vector-effect:non-scaling-stroke;animation:cps-hch-flow 2.6s linear infinite}
+.cps-hch-dot.b{stroke:#6D28D9;stroke-width:4;opacity:.55}
+.cps-hch-pos{position:absolute;transform:translate(-50%,-50%);animation:cps-hch-in .7s cubic-bezier(.2,1.4,.4,1) both}
+.cps-hch-ico{width:calc(68px * var(--s,1));height:calc(68px * var(--s,1));border-radius:calc(20px * var(--s,1));background:#FFFFFF;border:1px solid #EEEAF4;display:flex;align-items:center;justify-content:center;animation:cps-hch-bob 5.5s ease-in-out infinite,cps-hch-ping 4.5s ease-out infinite}
+.cps-hch-ico img{width:calc(40px * var(--s,1));height:calc(40px * var(--s,1));object-fit:contain}
+.cps-hch-ico svg{width:calc(44px * var(--s,1));height:calc(44px * var(--s,1))}
+@media (max-width:1240px){.cps-hch{display:none}}
+@media (prefers-reduced-motion:reduce){.cps-hch-pos,.cps-hch-ico,.cps-hch-dot{animation:none}}
+
+/* Hero headline: "You just hit [send]." The word sits in a button that a
+   little cursor clicks every few seconds, with a ripple. */
+@keyframes cps-send-press{0%,62%,100%{transform:translateY(0) scale(1);box-shadow:0 10px 22px -10px rgba(155,31,214,.7),inset 0 -3px 0 rgba(0,0,0,.18)}68%{transform:translateY(3px) scale(.96);box-shadow:0 4px 10px -6px rgba(155,31,214,.7),inset 0 -1px 0 rgba(0,0,0,.18)}76%{transform:translateY(0) scale(1)}}
+@keyframes cps-send-cur{0%{transform:translate(70px,46px);opacity:0}25%{opacity:1}58%{transform:translate(0,0)}64%{transform:translate(0,0) scale(.85)}72%{transform:translate(0,0) scale(1)}90%{transform:translate(0,0);opacity:1}100%{transform:translate(18px,14px);opacity:0}}
+@keyframes cps-send-ring{0%,64%{transform:scale(.6);opacity:0}68%{opacity:.55}100%{transform:scale(1.5);opacity:0}}
+.cps-send{position:relative;display:inline-block;padding:0 .32em .04em;margin:0 .04em;border-radius:.22em;background:linear-gradient(90deg,#3B1FD1,#9B1FD6 55%,#E0109F);color:#FFFFFF;-webkit-text-fill-color:#FFFFFF;animation:cps-send-press 3.6s cubic-bezier(.4,0,.2,1) 1.2s infinite}
+.cps-send::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid #C026D3;opacity:0;animation:cps-send-ring 3.6s ease-out 1.2s infinite}
+.cps-send-cur{position:absolute;right:-.1em;bottom:-.42em;width:.5em;height:.5em;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));animation:cps-send-cur 3.6s cubic-bezier(.4,0,.2,1) 1.2s infinite;opacity:0}
+@media (prefers-reduced-motion:reduce){.cps-send,.cps-send::after,.cps-send-cur{animation:none}.cps-send-cur{opacity:1}}

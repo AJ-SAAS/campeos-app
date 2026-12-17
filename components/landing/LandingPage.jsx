@@ -12,6 +12,7 @@ import { AgentMock, CheckList, JourneyTabs, OfferMock, SalesDates, TimelineMock,
 import { BLOG_POSTS } from '@/lib/blog/posts';
 import HeroVideo from '@/components/HeroVideo';
 import { EosFlow, EosMath, EosTeam } from './EosSections';
+import HeroChannels from './HeroChannels';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -186,9 +187,10 @@ export default class LandingPage extends React.Component {
 </header>
 
 {/* HERO */}
-<section id="top" data-live="word" className="cps-wrap" style={{ paddingTop: '96px', textAlign: 'center' }}>
+<section id="top" data-live="word" className="cps-wrap" style={{ paddingTop: '96px', textAlign: 'center', position: 'relative' }}>
+<HeroChannels />
 <p className="cps-fu" style={{ margin: '0 0 18px', fontSize: '13px', fontWeight: '700', letterSpacing: '.08em', textTransform: 'uppercase', color: '#6B6577' }}>AI launch campaign software for coaches and course creators</p>
-<h1 className="cps-h1 cps-fu">Your whole launch, written<br /><span className="cps-g" style={{ position: 'relative', display: 'inline-block' }}>in one evening. Not one week.<svg className="cps-swipe" aria-hidden="true" viewBox="0 0 300 20" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', bottom: '-.12em', width: '44%', height: '.22em', overflow: 'visible' }}><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3B1FD1" /><stop offset=".5" stopColor="#9B1FD6" /><stop offset="1" stopColor="#FF00B8" /></linearGradient></defs><path d="M4 15 C 70 6, 160 3, 296 8" fill="none" stroke="url(#lgS)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength="1" /></svg></span></h1>
+<h1 className="cps-h1 cps-fu">Run your launches on <span className="cps-g" style={{ position: 'relative', display: 'inline-block' }}>autopilot.<svg className="cps-swipe" aria-hidden="true" viewBox="0 0 300 20" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', bottom: '-.02em', width: '100%', height: '.22em', overflow: 'visible' }}><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3B1FD1" /><stop offset=".5" stopColor="#9B1FD6" /><stop offset="1" stopColor="#FF00B8" /></linearGradient></defs><path d="M4 15 C 70 6, 160 3, 296 8" fill="none" stroke="url(#lgS)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength="1" /></svg></span><br />You just hit <span className="cps-send">send<svg className="cps-send-cur" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.6L10 19z" fill="#17131F" stroke="#FFFFFF" strokeWidth="1.5" strokeLinejoin="round" /></svg></span>.</h1>
 <p className="cps-sub cps-fu" style={{ animationDelay: '.1s', maxWidth: '580px' }}>Campeos writes every email, text, ad and post for your launch. It learns from your buyers and your past winners, so it sounds like you.</p>
 <div className="cps-fu" style={{ animationDelay: '.18s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginTop: '30px' }}>
 <form action="/auth" method="get" className="cps-site">
