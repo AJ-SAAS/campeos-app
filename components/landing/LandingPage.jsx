@@ -11,6 +11,7 @@ import './landing.css';
 import { AgentMock, CheckList, JourneyTabs, OfferMock, SalesDates, TimelineMock, WinnerLoopList, WinnersLibrary } from './AppMocks';
 import { BLOG_POSTS } from '@/lib/blog/posts';
 import HeroVideo from '@/components/HeroVideo';
+import { EosFlow, EosMath, EosTeam } from './EosSections';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -221,6 +222,9 @@ export default class LandingPage extends React.Component {
 <div style={{ marginTop: '44px' }}><JourneyTabs framed /></div>
 </section>
 
+{/* EOS FLOW: your page goes in, your launch comes out */}
+<EosFlow />
+
 {/* EXAMPLES: show the copy itself */}
 <section id="examples" className="cps-wrap cps-sec" style={{ textAlign: 'center' }}>
 <h2 className="cps-h2">Read the copy.<br /><span className="cps-soft">Not just screenshots of it.</span></h2>
@@ -235,6 +239,9 @@ export default class LandingPage extends React.Component {
 <span><span style={{ color: '#C0128A' }}>✓</span> Your tone, not robot tone</span><span><span style={{ color: '#C0128A' }}>✓</span> 5th grade to pro reading level</span><span><span style={{ color: '#C0128A' }}>✓</span> Video ideas for every launch</span><span><span style={{ color: '#C0128A' }}>✓</span> Copy and paste into any tool</span>
 </div>
 </section>
+
+{/* EOS TEAM: one Eos, five jobs */}
+<EosTeam />
 
 {/* SPLIT: why not ChatGPT */}
 <section className="cps-wrap cps-sec">
@@ -406,6 +413,9 @@ export default class LandingPage extends React.Component {
 </div>
 </div>
 </section>
+
+{/* EOS MATH: a team vs Eos */}
+<EosMath />
 
 {/* PRICING */}
 <section id="pricing" className="cps-sec" style={{ maxWidth: '1000px', margin: '0 auto', padding: '140px 24px 0', textAlign: 'center' }}>
