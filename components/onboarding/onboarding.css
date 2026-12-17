@@ -140,4 +140,6 @@
 .cob-wall-segs { display: flex; gap: 6px; }
 .cob-wall-segs span { width: 26px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); transition: background .4s ease; }
 .cob-wall-segs span.on { background: linear-gradient(90deg, #7C3AED, #EC4899); }
-@media (prefers-reduced-motion: reduce) { .cob-wall-track { animation: none; } }
+@keyframes cob-wall-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cob-wall-line { animation: cob-wall-line .45s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .cob-wall-track, .cob-wall-line { animation: none; } }

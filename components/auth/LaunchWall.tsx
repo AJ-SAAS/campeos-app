@@ -92,6 +92,7 @@ function WallCard({ c, site }: { c: Card; site: string }) {
 
 export function LaunchWall({ site, mode }: { site: string; mode: "signup" | "signin" }) {
   const [done, setDone] = useState(12);
+  const [line, setLine] = useState(0);
   useEffect(() => {
     const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     if (mq && mq.matches) {
@@ -100,17 +101,32 @@ export function LaunchWall({ site, mode }: { site: string; mode: "signup" | "sig
     }
     // Counts up to "all written", holds, then starts again.
     const t = setInterval(() => setDone((d) => (d >= TOTAL + 3 ? 9 : d + 1)), 1300);
-    return () => clearInterval(t);
+    const l = setInterval(() => setLine((n) => n + 1), 4200);
+    return () => {
+      clearInterval(t);
+      clearInterval(l);
+    };
   }, []);
   const shown = Math.min(done, TOTAL);
   const lit = Math.round((shown / TOTAL) * SEGS);
 
-  const say =
+  // Eos sounds in charge: it's already on the job, and all they do is
+  // hit send. Three short lines that take turns, like a teammate checking in.
+  const lines =
     mode === "signin"
-      ? "Welcome back. Your launch is right where you left it."
+      ? ["Welcome back. Your launch is right where you left it.", "I kept everything ready. Pick up where you stopped."]
       : site
-        ? `Reading ${site}. Your launch will look like this. Every email, ad, text and post, written.`
-        : "This is what your launch looks like. Every email, ad, text and post, written for you.";
+        ? [
+            `Got it. I'm on ${site} now.`,
+            "Your buyers already told me what works. I'm writing from that.",
+            "Emails, ads, texts, posts. Handled. You just hit send.",
+          ]
+        : [
+            "Leave the marketing to me.",
+            "Every email, ad, text and post. Handled.",
+            "You run the business. I'll run the launch. You just hit send.",
+          ];
+  const say = lines[line % lines.length];
 
   return (
     <div className="cob-wall">
@@ -129,7 +145,7 @@ export function LaunchWall({ site, mode }: { site: string; mode: "signup" | "sig
 
       <div className="cob-wall-say">
         <img src="/eos/eos.webp" alt="" width={72} height={72} className="cob-bob" />
-        <p aria-live="polite">{say}</p>
+        <p key={say} className="cob-wall-line">{say}</p>
       </div>
 
       <div className="cob-wall-count" aria-hidden="true">
