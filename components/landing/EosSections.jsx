@@ -253,7 +253,8 @@ export function EosMath() {
   const [ref, step] = useLoop(9, 1100, 7);
   const done = Math.min(step, MATH.length);
   return (
-    <section ref={ref} className="cps-wrap cps-sec">
+    <section ref={ref} className="cps-sec" style={{ padding: '140px 16px 0' }}>
+      <div className="cps-eos-mathdark">
       <div className="cps-eos-mathhead">
         <div>
           <div className="cps-eos-eyebrow" style={{ justifyContent: 'flex-start' }}>The math</div>
@@ -314,6 +315,7 @@ export function EosMath() {
             <a href="/auth?signup" className="cps-eos-pbtn">Start for $0 <Arrow color="#17131F" size={14} /></a>
           </div>
         </div>
+      </div>
       </div>
     </section>
   );

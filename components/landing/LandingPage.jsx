@@ -14,6 +14,7 @@ import HeroVideo from '@/components/HeroVideo';
 import { EosFlow, EosMath, EosTeam } from './EosSections';
 import HeroChannels from './HeroChannels';
 import SiteInput from './SiteInput';
+import VideoPopup from './VideoPopup';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -133,6 +134,9 @@ export default class LandingPage extends React.Component {
     };
     const t = s.tick || 0;
     v.bm = s.bill !== 'y'; v.by = s.bill === 'y';
+    v.vid = !!s.vid;
+    v.openVid = (e) => { if (e) e.preventDefault(); this.setState({ vid: true }); };
+    v.closeVid = () => this.setState({ vid: false });
     v.setM = () => this.setState({ bill: 'm' }); v.setY = () => this.setState({ bill: 'y' });
     const O = t % 18, I = (t + 6) % 18, T = (t + 3) % 14, W = (t + 9) % 16, A = Math.floor(t * 1.7) % 24;
     const ia = I >= 5 && I < 7;
@@ -169,6 +173,7 @@ export default class LandingPage extends React.Component {
     const v = this.renderVals();
     return (
       <div className="cps-root">
+{v.vid && <VideoPopup onClose={v.closeVid} />}
 <div style={{ fontFamily: 'Inter, sans-serif', color: '#17131F', background: '#FAF9FC', minHeight: '100vh', WebkitFontSmoothing: 'antialiased' }}>
 
 {/* NAV: a floating bar, like Distribb's */}
@@ -202,7 +207,7 @@ export default class LandingPage extends React.Component {
 <SiteInput />
 <button type="submit" className="cps-btn cps-dark">Start a 7-day trial for $0<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
 </form>
-<a href="#video" className="cps-btn cps-light"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="#E0109F" /></svg>See how it works</a>
+<a href="#video" onClick={v.openVid} aria-haspopup="dialog" className="cps-btn cps-light"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="#E0109F" /></svg>See how it works</a>
 </div>
 <p className="cps-fu" style={{ animationDelay: '.22s', margin: '12px 0 0', fontSize: '13px', color: '#6B6577' }}>Paste your website or sales page. Eos reads it and builds your launch from it.</p>
 <div className="cps-fu" style={{ animationDelay: '.26s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '22px', marginTop: '16px', fontSize: '14px', color: '#6B6577' }}>
@@ -454,14 +459,14 @@ export default class LandingPage extends React.Component {
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>1 person, email support</span></li>
 </ul>
 </div>
-<div style={{ background: '#FFFFFF', border: '1.5px solid #C0128A', borderRadius: '20px', padding: '36px', boxShadow: '0 20px 60px rgba(155,31,214,.14)' }}>
-<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '22px' }}>Pro</span><span style={{ fontSize: '12px', color: '#9D174D', background: '#FDF0F8', padding: '3px 9px', borderRadius: '6px' }}>Best value</span></div>
-<div style={{ marginTop: '18px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '64px', lineHeight: '1', letterSpacing: '-.035em' }}>{v.bm ? '$99' : '$83'}</span> <span style={{ fontSize: '15px', color: '#8A8494' }}>/month</span></div>
-<div style={{ marginTop: '8px', fontSize: '14px', color: '#8A8494' }}>{v.bm ? 'For people who launch all year. Less than lunch a day.' : 'Billed yearly. Save $192 a year.'}</div>
-<a href="/auth?plan=pro" className="cps-btn cps-grad" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
-<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>{v.bm ? '7 days free, then $99/mo.' : '7 days free, then $996/yr.'} Cancel anytime.</div>
-<ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid #F0ECF4', display: 'grid', gap: '14px', fontSize: '15px', color: '#3D3747' }}>
-<li style={{ fontSize: '14px', fontWeight: '600', color: '#17131F' }}>Everything in Starter, plus:</li>
+<div className="cps-prodark" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(90% 60% at 100% 0%, rgba(224,16,159,.28) 0%, rgba(224,16,159,0) 60%), radial-gradient(80% 60% at 0% 100%, rgba(91,33,182,.45) 0%, rgba(91,33,182,0) 65%), #110B22', color: '#FFFFFF', border: '1px solid rgba(196,167,255,.28)', borderRadius: '20px', padding: '36px', boxShadow: '0 40px 80px -30px rgba(91,33,182,.65), inset 0 1px 0 rgba(255,255,255,.08)' }}>
+<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '22px' }}>Pro</span><span style={{ fontSize: '12px', fontWeight: '600', color: '#FFFFFF', background: 'linear-gradient(90deg,#7C3AED,#DB2777)', padding: '3px 10px', borderRadius: '999px' }}>Best value</span></div>
+<div style={{ marginTop: '18px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '64px', lineHeight: '1', letterSpacing: '-.035em' }}>{v.bm ? '$99' : '$83'}</span> <span style={{ fontSize: '15px', color: '#B4A9CC' }}>/month</span></div>
+<div style={{ marginTop: '8px', fontSize: '14px', color: '#B4A9CC' }}>{v.bm ? 'For people who launch all year. Less than lunch a day.' : 'Billed yearly. Save $192 a year.'}</div>
+<a href="/auth?plan=pro" className="cps-btn cps-light"  style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
+<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#B4A9CC' }}>{v.bm ? '7 days free, then $99/mo.' : '7 days free, then $996/yr.'} Cancel anytime.</div>
+<ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid rgba(255,255,255,.1)', display: 'grid', gap: '14px', fontSize: '15px', color: '#E4DCF2' }}>
+<li style={{ fontSize: '14px', fontWeight: '600', color: '#FFFFFF' }}>Everything in Starter, plus:</li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Unlimited campaigns</b> and offers</span></li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Unlimited winners.</b> Your agent learns from every one</span></li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Unlimited sales calls</span></li>
@@ -517,6 +522,8 @@ export default class LandingPage extends React.Component {
 </div>
 </section>
 
+{/* ENDING: final CTA and footer on one dark band, fading in from the light page */}
+<div className="cps-endbg">
 {/* FINAL CTA */}
 <section id="start" className="cps-wrap cps-sec">
 <div className="cps-night" style={{ borderRadius: '24px', padding: 'clamp(48px,7vw,96px) clamp(24px,6vw,72px)', color: '#FFFFFF', overflow: 'hidden', display: 'flex', gap: '48px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -524,7 +531,7 @@ export default class LandingPage extends React.Component {
 <h2 className="cps-h2">Your next launch, written.<br /><span style={{ color: '#F9A8D4' }}>Starting tonight.</span></h2>
 <p style={{ fontSize: '17px', lineHeight: '1.55', color: 'rgba(255,255,255,.8)', margin: '18px 0 0', maxWidth: '440px' }}>Every launch you run gets saved, with your winners marked. So the next one starts ahead. From $39 a month.</p>
 <div style={{ display: 'flex', gap: '12px', marginTop: '28px', flexWrap: 'wrap' }}><a href="/auth?signup" className="cps-btn cps-light" style={{ border: '0' }}>Start a 7-day trial for $0</a><a href="#pricing" className="cps-btn" style={{ color: '#FFFFFF', border: '1px solid rgba(255,255,255,.3)' }}>See pricing</a></div>
-<div style={{ marginTop: '16px', display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '13px', color: 'rgba(255,255,255,.75)' }}><span>✓ First 3 posts free</span><span>✓ Cancel anytime</span></div>
+<div style={{ marginTop: '16px', display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '13px', color: 'rgba(255,255,255,.75)' }}><span>✓ 7 days free</span><span>✓ Cancel anytime</span></div>
 </div>
 <div data-reveal="c" className={`${v.inC}`} style={{ flex: '1 1 340px', minWidth: '0', position: 'relative', height: '420px' }}>
 <div style={{ position: 'absolute', left: '50%', top: '0px', width: '300px', marginLeft: '-150px', transform: 'rotate(-4deg)' }}><div className="cps-stack" style={{ animationDelay: '0.0s', display: 'flex', gap: '12px', alignItems: 'center', padding: '14px 16px', borderRadius: '14px', background: '#FFFFFF', color: '#17131F', boxShadow: '0 16px 30px -12px rgba(0,0,0,.55)' }}><span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '38px', height: '38px', flexShrink: '0', borderRadius: '10px', background: 'linear-gradient(135deg,#7C3AED,#C026D3)', color: '#FFFFFF', fontSize: '12px', fontWeight: '700' }}>WL</span><div style={{ flex: '1', minWidth: '0' }}><div style={{ fontWeight: '600', fontSize: '15px' }}>Webinar Launch</div><div style={{ fontSize: '12px', color: '#6B6577' }}>Spring 2026 · Saved</div></div><span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 8px', borderRadius: '999px', background: '#F3EEFF', color: '#5B21B6', fontSize: '11px', fontWeight: '700', whiteSpace: 'nowrap' }}><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" /></svg>Best email marked</span></div></div>
@@ -537,7 +544,7 @@ export default class LandingPage extends React.Component {
 </section>
 
 {/* FOOTER */}
-<footer style={{ marginTop: '80px', padding: '56px 24px 40px', borderTop: '1px solid #ECE8F2' }}>
+<footer className="cps-footdark" style={{ marginTop: '80px', padding: '56px 24px 40px', borderTop: '1px solid rgba(255,255,255,.08)' }}>
 <div style={{ maxWidth: '1160px', margin: '0 auto', display: 'flex', gap: '40px', flexWrap: 'wrap', justifyContent: 'space-between' }}>
 <div style={{ flex: '1 1 280px', maxWidth: '360px' }}>
 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><img src="/campeos-logo-full.png" alt="Campeos" style={{ height: '28px', width: 'auto', display: 'block' }} /></div>
@@ -552,6 +559,7 @@ export default class LandingPage extends React.Component {
 </div>
 <div style={{ maxWidth: '1160px', margin: '36px auto 0', fontSize: '13px', color: '#6B6577' }}>© 2026 Campeos Solutions LTD, United Kingdom</div>
 </footer>
+</div>
 
 </div>
       </div>

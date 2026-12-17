@@ -462,3 +462,61 @@
 .cps-site-sweep::before{content:'';position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(232,121,249,.22) 45%,rgba(255,255,255,.28) 50%,rgba(167,139,250,.18) 55%,rgba(255,255,255,0) 100%);animation:cps-site-sweep 5.5s ease-in-out 1.6s infinite;transform:translateX(-120%)}
 .cps-site:focus-within .cps-site-sweep{display:none}
 @media (prefers-reduced-motion:reduce){.cps-site-sweep::before{animation:none;display:none}}
+
+/* ---------- Premium dark moments (Dec 2026) ---------- */
+/* The math: a dark band so the "$10,600+ vs $39" lands like a reveal. */
+.cps-eos-mathdark{max-width:1240px;margin:0 auto;padding:72px clamp(20px,4.5vw,64px) 64px;border-radius:32px;color:#F4EFFF;background:radial-gradient(55% 50% at 78% 30%,rgba(124,58,237,.38) 0%,rgba(124,58,237,0) 70%),radial-gradient(45% 40% at 20% 100%,rgba(224,16,159,.2) 0%,rgba(224,16,159,0) 70%),#0D0A17;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.cps-eos-mathdark .cps-h2{color:#FFFFFF}
+.cps-eos-mathdark .cps-g{background:linear-gradient(90deg,#A78BFA,#E879F9 55%,#F472B6);-webkit-background-clip:text;background-clip:text}
+.cps-eos-mathdark .cps-eos-eyebrow{color:#A79CC0}
+.cps-eos-mathdark .cps-eos-say p{background:rgba(255,255,255,.07);border:1px solid rgba(196,167,255,.2);color:#FFFFFF}
+.cps-eos-mathdark .cps-eos-th{color:#9D93B4;border-color:rgba(255,255,255,.1)}
+.cps-eos-mathdark .cps-eos-tr{border-color:rgba(255,255,255,.08)}
+.cps-eos-mathdark .cps-eos-tr.is-on{background:rgba(124,58,237,.18)}
+.cps-eos-mathdark .cps-eos-need{color:#FFFFFF}
+.cps-eos-mathdark .cps-eos-hire{color:#C3B9D8}
+.cps-eos-mathdark .cps-eos-cost{color:#FFFFFF}
+.cps-eos-mathdark .cps-eos-total{border-top-color:rgba(255,255,255,.7)}
+.cps-eos-mathdark .cps-eos-total .cps-eos-cost{color:#9D93B4 !important}
+.cps-eos-mathdark .cps-eos-strike{color:#F472B6}
+.cps-eos-mathdark .cps-eos-strike i{background:#F472B6}
+.cps-eos-mathdark .cps-eos-src{color:#8F84A8}
+.cps-eos-mathdark .cps-eos-receipt{background:linear-gradient(180deg,rgba(36,27,61,.95),rgba(22,16,40,.95));border-color:rgba(196,167,255,.25);box-shadow:0 0 0 1px rgba(196,167,255,.06),0 50px 90px -40px rgba(168,85,247,.7)}
+.cps-eos-mathdark .cps-eos-rhead{border-bottom-color:rgba(255,255,255,.1);color:#A79CC0}
+.cps-eos-mathdark .cps-eos-rhead img{filter:brightness(0) invert(1)}
+.cps-eos-mathdark .cps-eos-rr{border-bottom-color:rgba(255,255,255,.08)}
+.cps-eos-mathdark .cps-eos-rr.is-on{background:rgba(124,58,237,.2)}
+.cps-eos-mathdark .cps-eos-reos{color:#FFFFFF}
+.cps-eos-mathdark .cps-eos-rout{color:#B4A9CC}
+.cps-eos-mathdark .cps-eos-todo{border-color:rgba(255,255,255,.25)}
+.cps-eos-mathdark .cps-eos-price{background:linear-gradient(90deg,#5B21B6,#9D174D)}
+@media (max-width:760px){.cps-eos-mathdark{padding:48px 18px 40px;border-radius:24px}}
+
+/* The ending: the final CTA card and the footer sit on one dark band. */
+.cps-endbg{margin-top:140px;padding-top:1px;background:linear-gradient(180deg,#FAF9FC 0%,#0B0816 220px,#0B0816 100%)}
+.cps-endbg #start{padding-top:80px}
+.cps-endbg #start .cps-night{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 60px 120px -50px rgba(224,16,159,.55)}
+.cps-footdark{margin-top:0 !important;color:#C3B9D8}
+.cps-footdark a{color:#B4A9CC !important}
+.cps-footdark a:hover{color:#FFFFFF !important}
+.cps-footdark div[style*="font-weight"]{color:#FFFFFF}
+.cps-footdark p{color:#9D93B4 !important}
+.cps-footdark img{filter:brightness(0) invert(1)}
+.cps-footdark > div:last-child{color:#7E7496 !important}
+
+/* "See how it works": the video in a pop-up (VideoPopup.jsx). */
+@keyframes cps-vpop-in{from{opacity:0}to{opacity:1}}
+@keyframes cps-vpop-up{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.cps-vpop{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,5,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:cps-vpop-in .25s ease both}
+.cps-vpop-box{width:100%;max-width:1040px;max-height:calc(100vh - 40px);overflow:auto;padding:22px;border-radius:26px;background:linear-gradient(180deg,#1A1330,#110B22);border:1px solid rgba(196,167,255,.22);box-shadow:0 60px 140px -40px rgba(124,58,237,.7);color:#FFFFFF;animation:cps-vpop-up .35s cubic-bezier(.2,.8,.2,1) both}
+.cps-vpop-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:2px 4px 16px}
+.cps-vpop-kick{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#A79CC0}
+.cps-vpop-title{margin-top:6px;font-family:'Inter Tight',Inter,sans-serif;font-weight:500;font-size:clamp(20px,2.4vw,28px);letter-spacing:-.02em}
+.cps-vpop-x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cps-vpop-x:hover{background:rgba(255,255,255,.14)}
+.cps-vpop-frame{border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cps-vpop-frame video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.cps-vpop-foot{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:18px 4px 2px}
+.cps-vpop-foot span{font-size:14px;color:#B4A9CC}
+.cps-root .cps-vpop-foot a.cps-dark{background:#FFFFFF;color:#17131F}
+@media (prefers-reduced-motion:reduce){.cps-vpop,.cps-vpop-box{animation:none}}
