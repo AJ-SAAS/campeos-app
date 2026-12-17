@@ -422,3 +422,43 @@
 .cps-send::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid #C026D3;opacity:0;animation:cps-send-ring 3.6s ease-out 1.2s infinite}
 .cps-send-cur{position:absolute;right:-.1em;bottom:-.42em;width:.5em;height:.5em;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));animation:cps-send-cur 3.6s cubic-bezier(.4,0,.2,1) 1.2s infinite;opacity:0}
 @media (prefers-reduced-motion:reduce){.cps-send,.cps-send::after,.cps-send-cur{animation:none}.cps-send-cur{opacity:1}}
+
+/* ---------- Dark hero (Dec 2026) ----------
+   A dark band runs from the top of the page (behind the floating nav) to
+   the end of the hero, then fades into the light page. The nav is dark
+   glass until you scroll, then turns back to the white bar. */
+.cps-herobg{position:relative;margin-top:-100px;padding:100px 0 150px;background:radial-gradient(55% 60% at 50% 34%,#2B1460 0%,rgba(11,8,22,0) 72%),radial-gradient(45% 35% at 50% 92%,rgba(224,16,159,.26) 0%,rgba(224,16,159,0) 70%),linear-gradient(180deg,#0B0816 0%,#0B0816 78%,#FAF9FC 100%);color:#FFFFFF;overflow:hidden}
+.cps-herobg #top{color:#FFFFFF}
+.cps-herobg #top > p:first-of-type{color:#A79CC0 !important}
+.cps-herobg .cps-h1{color:#FFFFFF}
+.cps-herobg .cps-h1 .cps-g{background:linear-gradient(90deg,#A78BFA 0%,#E879F9 55%,#F472B6 100%);-webkit-background-clip:text;background-clip:text}
+.cps-herobg .cps-sub{color:#C3B9D8}
+.cps-herobg #top > p,.cps-herobg #top > div{color:#B4A9CC !important}
+.cps-herobg .cps-site{background:rgba(255,255,255,.06);border-color:rgba(196,167,255,.28);box-shadow:0 0 0 1px rgba(196,167,255,.05),0 22px 50px -22px rgba(168,85,247,.6)}
+.cps-herobg .cps-site:focus-within{border-color:#C084FC;box-shadow:0 0 0 4px rgba(168,85,247,.25),0 22px 50px -22px rgba(168,85,247,.6)}
+.cps-herobg .cps-site input[name=site]{color:#FFFFFF}
+.cps-herobg .cps-site input[name=site]::placeholder{color:#9D93B4}
+.cps-herobg .cps-site > svg{stroke:#A79CC0}
+.cps-herobg .cps-site button{background:#FFFFFF;color:#17131F}
+.cps-herobg a.cps-light{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);color:#FFFFFF}
+.cps-herobg .cps-hch-ico{background:rgba(28,21,51,.92);border-color:rgba(196,167,255,.2)}
+.cps-herobg .cps-hch-ico img[src*=threads],.cps-herobg .cps-hch-ico img[src*=tiktok]{filter:invert(1) hue-rotate(180deg)}
+.cps-herobg .cps-hch-wire{stroke:#3A2E5C}
+.cps-herobg .cps-hch-dot{stroke:#F472B6}.cps-herobg .cps-hch-dot.b{stroke:#A78BFA}
+.cps-herobg .cps-hch{bottom:-10px}
+.cps-root header.cps-nav.cps-ontop .cps-navin{background:rgba(20,15,36,.72) !important;border-color:rgba(255,255,255,.1) !important;box-shadow:0 10px 30px -18px rgba(0,0,0,.6) !important}
+.cps-root header.cps-nav.cps-ontop nav a{color:#D8CFEA !important}
+.cps-root header.cps-nav.cps-ontop .cps-navin > a:not(.cps-navcta){color:#FFFFFF !important}
+.cps-root header.cps-nav.cps-ontop a.cps-navcta{background:#FFFFFF !important;color:#17131F !important}
+.cps-root header.cps-nav.cps-ontop .cps-navin > a:first-child img{filter:brightness(0) invert(1)}
+.cps-root header.cps-nav .cps-navin{transition:background .3s ease,border-color .3s ease}
+@media (max-width:760px){.cps-root header.cps-nav.cps-ontop{background:transparent !important}.cps-herobg{margin-top:-90px;padding-top:90px;padding-bottom:110px}}
+
+/* The website box: a light sweeps around its edge now and then. */
+@keyframes cps-site-sweep{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(220%)}}
+.cps-site{position:relative;overflow:hidden}
+.cps-site > *:not(.cps-site-lab):not(.cps-site-sweep){position:relative}
+.cps-site-sweep{position:absolute !important;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+.cps-site-sweep::before{content:'';position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(232,121,249,.22) 45%,rgba(255,255,255,.28) 50%,rgba(167,139,250,.18) 55%,rgba(255,255,255,0) 100%);animation:cps-site-sweep 5.5s ease-in-out 1.6s infinite;transform:translateX(-120%)}
+.cps-site:focus-within .cps-site-sweep{display:none}
+@media (prefers-reduced-motion:reduce){.cps-site-sweep::before{animation:none;display:none}}

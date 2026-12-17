@@ -13,6 +13,7 @@ import { BLOG_POSTS } from '@/lib/blog/posts';
 import HeroVideo from '@/components/HeroVideo';
 import { EosFlow, EosMath, EosTeam } from './EosSections';
 import HeroChannels from './HeroChannels';
+import SiteInput from './SiteInput';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -171,7 +172,7 @@ export default class LandingPage extends React.Component {
 <div style={{ fontFamily: 'Inter, sans-serif', color: '#17131F', background: '#FAF9FC', minHeight: '100vh', WebkitFontSmoothing: 'antialiased' }}>
 
 {/* NAV: a floating bar, like Distribb's */}
-<header className={`cps-nav ${v.hdr}`} style={{ position: 'sticky', top: '12px', zIndex: '30', padding: '0 20px', marginTop: '12px' }}>
+<header className={`cps-nav ${v.hdr || 'cps-ontop'}`} style={{ position: 'sticky', top: '12px', zIndex: '30', padding: '0 20px', marginTop: '12px' }}>
 <div className="cps-navin" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap', padding: '10px 12px 10px 20px', background: 'rgba(255,255,255,.92)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: '1px solid #ECE8F2', borderRadius: '14px', boxShadow: '0 6px 24px rgba(40,10,70,.06)' }}>
 <a href="#top" aria-label="Campeos home" style={{ display: 'flex', alignItems: 'center' }}><img src="/campeos-logo-full.png" alt="Campeos" style={{ height: '26px', width: 'auto', display: 'block' }} /></a>
 <nav style={{ display: 'flex', alignItems: 'center', gap: '26px', flex: '1', flexWrap: 'wrap', fontSize: '14px' }}>
@@ -186,18 +187,19 @@ export default class LandingPage extends React.Component {
 </div>
 </header>
 
-{/* HERO */}
+{/* HERO: dark band from the very top (behind the nav) fading into the light page */}
+<div className="cps-herobg">
 <section id="top" data-live="word" className="cps-wrap" style={{ paddingTop: '96px', textAlign: 'center', position: 'relative' }}>
 <HeroChannels />
 <p className="cps-fu" style={{ margin: '0 0 18px', fontSize: '13px', fontWeight: '700', letterSpacing: '.08em', textTransform: 'uppercase', color: '#6B6577' }}>AI launch campaign software for coaches and course creators</p>
 <h1 className="cps-h1 cps-fu">Run your launches on <span className="cps-g" style={{ position: 'relative', display: 'inline-block' }}>autopilot.<svg className="cps-swipe" aria-hidden="true" viewBox="0 0 300 20" preserveAspectRatio="none" style={{ position: 'absolute', left: '0', bottom: '-.02em', width: '100%', height: '.22em', overflow: 'visible' }}><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3B1FD1" /><stop offset=".5" stopColor="#9B1FD6" /><stop offset="1" stopColor="#FF00B8" /></linearGradient></defs><path d="M4 15 C 70 6, 160 3, 296 8" fill="none" stroke="url(#lgS)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength="1" /></svg></span><br />You just hit <span className="cps-send">send<svg className="cps-send-cur" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.6L10 19z" fill="#17131F" stroke="#FFFFFF" strokeWidth="1.5" strokeLinejoin="round" /></svg></span>.</h1>
 <p className="cps-sub cps-fu" style={{ animationDelay: '.1s', maxWidth: '580px' }}>Campeos writes every email, text, ad and post for your launch. It learns from your buyers and your past winners, so it sounds like you.</p>
 <div className="cps-fu" style={{ animationDelay: '.18s', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginTop: '30px' }}>
-<form action="/auth" method="get" className="cps-site">
+<form action="/auth" method="get" className="cps-site"><span className="cps-site-sweep" aria-hidden="true" />
 <input type="hidden" name="signup" value="1" />
 <label htmlFor="cps-site-in" className="cps-site-lab">Your website</label>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8494" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3" /></svg>
-<input id="cps-site-in" name="site" type="text" inputMode="url" autoComplete="url" autoCapitalize="off" spellCheck="false" placeholder="yourwebsite.com" />
+<SiteInput />
 <button type="submit" className="cps-btn cps-dark">Start a 7-day trial for $0<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
 </form>
 <a href="#video" className="cps-btn cps-light"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="#E0109F" /></svg>See how it works</a>
@@ -207,6 +209,7 @@ export default class LandingPage extends React.Component {
 <span><span style={{ color: '#C0128A' }}>✓</span> 7 days free</span><span><span style={{ color: '#C0128A' }}>✓</span> Cancel anytime</span><span><span style={{ color: '#C0128A' }}>✓</span> We never take a cut of your sales</span>
 </div>
 </section>
+</div>
 
 {/* HERO VIDEO: full nav width, no frame, big corners, like Distribb's hero video */}
 <section style={{ maxWidth: '1168px', margin: '40px auto 0', padding: '0 24px' }}>
