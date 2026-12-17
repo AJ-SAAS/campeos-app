@@ -295,8 +295,8 @@ function AuthInner() {
         <img src="/logo-lockup.png" alt="Campeos" style={{ height: 26, width: "auto", alignSelf: "flex-start" }} />
         <div className="cob-center" style={{ padding: "48px 0" }}>
           <div style={{ width: "100%", maxWidth: 420 }}>
-            <h1 className="cob-h1" style={{ fontSize: 52, lineHeight: 1.02 }}>
-              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "Launches are chaos. Eos makes them a plan." : "Welcome back"}
+            <h1 className="cob-h1" style={{ fontSize: mode === "signup" && step !== "code" ? 44 : 52, lineHeight: 1.04 }}>
+              {step === "code" ? (mode === "signup" ? "Activate your account" : "Check your email") : mode === "signup" ? "Coffee in one hand. Your next big launch in the other." : "Welcome back"}
             </h1>
             <p className="cob-sub" style={{ marginTop: 14 }}>
               {step === "code"
@@ -305,8 +305,8 @@ function AuthInner() {
                   : "Click the link in the email we just sent, or type the code."
                 : mode === "signup"
                 ? siteName
-                  ? `Create your account and Eos gets to work on ${siteName}. 7 days free. $0 today.`
-                  : "Create your account and Eos gets to work. 7 days free. $0 today."
+                  ? `Eos is already on ${siteName}. Every morning, today's moves are ready. Pick, send, get on with your day. 7 days free, $0 today.`
+                  : "Every morning, today's moves are ready. Pick, send, get on with your day. 7 days free, $0 today."
                 : "Pick up right where your launch left off."}
             </p>
 
