@@ -523,6 +523,6 @@
 
 /* The sales video sits right under the hero and overlaps the dark band, so
    the dark fades out behind it instead of leaving a big gap. */
-.cps-root .cps-herovid{position:relative;z-index:2;margin-top:-250px !important}
+.cps-root .cps-herovid{position:relative;z-index:2;margin-top:-196px !important}
 .cps-herovid .cps-tilt{box-shadow:0 40px 90px -40px rgba(124,58,237,.75);border-radius:28px}
-@media (max-width:760px){.cps-herobg{padding-bottom:200px}.cps-root .cps-herovid{margin-top:-160px !important}}
+@media (max-width:760px){.cps-herobg{padding-bottom:200px}.cps-root .cps-herovid{margin-top:-124px !important}#top{padding-top:110px !important}}
