@@ -526,3 +526,24 @@
 .cps-root .cps-herovid{position:relative;z-index:2;margin-top:-196px !important}
 .cps-herovid .cps-tilt{box-shadow:0 40px 90px -40px rgba(124,58,237,.75);border-radius:28px}
 @media (max-width:760px){.cps-herobg{padding-bottom:200px}.cps-root .cps-herovid{margin-top:-124px !important}#top{padding-top:110px !important}}
+
+/* Pricing cards: "All 8 channels included" (PlanChannels.jsx). */
+.cps-planch{margin-top:22px;padding:16px;border-radius:14px;background:#F8F6FB;border:1px solid #EEEAF4}
+.cps-planch-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.cps-planch-title{font-size:14px;font-weight:600;color:#17131F}
+.cps-planch-chip{padding:3px 9px;border-radius:999px;background:#E7F8EF;color:#166534;font-size:12px;font-weight:600}
+.cps-planch-row{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
+.cps-planch-row li{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.cps-planch-ico{width:34px;height:34px;border-radius:10px;background:#FFFFFF;border:1px solid #ECE8F2;display:flex;align-items:center;justify-content:center;transition:transform .2s ease}
+.cps-planch-row li:hover .cps-planch-ico{transform:translateY(-2px)}
+.cps-planch-ico img{width:22px;height:22px;object-fit:contain}
+.cps-planch-ico svg{width:34px;height:34px;border-radius:10px}
+.cps-planch-lab{font-size:11px;color:#6B6577;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cps-planch-note{margin-top:10px;font-size:12px;color:#8A8494}
+.cps-planch.is-dark{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+.cps-planch.is-dark .cps-planch-title{color:#FFFFFF}
+.cps-planch.is-dark .cps-planch-chip{background:rgba(34,197,94,.16);color:#86EFAC}
+.cps-planch.is-dark .cps-planch-ico{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}
+.cps-planch.is-dark .cps-planch-ico img[src*=threads],.cps-planch.is-dark .cps-planch-ico img[src*=tiktok]{filter:invert(1) hue-rotate(180deg)}
+.cps-planch.is-dark .cps-planch-lab{color:#C3B9D8}
+.cps-planch.is-dark .cps-planch-note{color:#B4A9CC}

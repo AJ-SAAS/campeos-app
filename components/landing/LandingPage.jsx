@@ -15,6 +15,7 @@ import { EosFlow, EosMath, EosTeam } from './EosSections';
 import HeroChannels from './HeroChannels';
 import SiteInput from './SiteInput';
 import VideoPopup from './VideoPopup';
+import PlanChannels from './PlanChannels';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -449,6 +450,7 @@ export default class LandingPage extends React.Component {
 <div style={{ marginTop: '8px', fontSize: '14px', color: '#8A8494' }}>{v.bm ? 'For your first launches. Less than a coffee a day.' : 'Billed yearly. Save $72 a year.'}</div>
 <a href="/auth?plan=starter" className="cps-btn cps-dark" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
 <div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>{v.bm ? '7 days free, then $39/mo.' : '7 days free, then $396/yr.'} Cancel anytime.</div>
+<PlanChannels />
 <ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid #F0ECF4', display: 'grid', gap: '14px', fontSize: '15px', color: '#3D3747' }}>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>3 full campaigns</b> a month</span></li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Email, SMS, ads and social posts in each one</span></li>
@@ -465,6 +467,7 @@ export default class LandingPage extends React.Component {
 <div style={{ marginTop: '8px', fontSize: '14px', color: '#B4A9CC' }}>{v.bm ? 'For people who launch all year. Less than lunch a day.' : 'Billed yearly. Save $192 a year.'}</div>
 <a href="/auth?plan=pro" className="cps-btn cps-light"  style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
 <div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#B4A9CC' }}>{v.bm ? '7 days free, then $99/mo.' : '7 days free, then $996/yr.'} Cancel anytime.</div>
+<PlanChannels dark />
 <ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid rgba(255,255,255,.1)', display: 'grid', gap: '14px', fontSize: '15px', color: '#E4DCF2' }}>
 <li style={{ fontSize: '14px', fontWeight: '600', color: '#FFFFFF' }}>Everything in Starter, plus:</li>
 <li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Unlimited campaigns</b> and offers</span></li>
@@ -482,7 +485,8 @@ export default class LandingPage extends React.Component {
 <div style={{ flex: '1 1 300px' }}><div style={{ fontWeight: '600', fontSize: '16px' }}>Support straight from Ajay, the person who built it.</div><div style={{ marginTop: '4px', fontSize: '14px', color: '#5B5566', lineHeight: '1.55' }}>I run a done-for-you launch business. Every campaign type comes from launches I ran for real clients. No bots, no ticket queue.</div></div>
 </div>
 <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderRadius: '16px', padding: '18px 24px', textAlign: 'left', background: '#F5EEFF', fontSize: '14px' }}><b style={{ color: '#5B21B6', fontSize: '12px', letterSpacing: '.08em' }}>FOUNDING MEMBERS</b><span>Join in the first 100: <b>your price never goes up</b>, and you get the Sales Campaign Vault (16 ready-made campaigns) free.</span></div>
-<p style={{ fontSize: '15px', color: '#3D3747', margin: '22px 0 0' }}><b>No credits. No math.</b> Every email, text, ad and post in each campaign is included. Campeos never takes a cut of your sales.</p>
+<p style={{ fontSize: '15px', color: '#3D3747', margin: '22px 0 0' }}><b>Every channel, every plan.</b> Some tools charge per platform. With Campeos, all 8 are in from day one.</p>
+<p style={{ fontSize: '15px', color: '#3D3747', margin: '8px 0 0' }}><b>No credits. No math.</b> Every email, text, ad and post in each campaign is included. Campeos never takes a cut of your sales.</p>
 </section>
 
 {/* FAQ: two columns, first answer open */}
