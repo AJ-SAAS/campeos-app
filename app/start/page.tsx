@@ -27,6 +27,7 @@ import HeroVideo from "@/components/HeroVideo";
 import { PAYWALL_PLANS, MAX_YEARLY_SAVING, PaywallInterval, PaywallPlan, money, trialEndLabel } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { loadSiteIntent, siteLabel } from "@/lib/siteIntent";
+import { ChannelsIncluded } from "@/components/ChannelsIncluded";
 
 const PK = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = PK ? loadStripe(PK) : null;
@@ -442,6 +443,8 @@ function Layout({ plan, interval, setPlan, setBilling, trial, onSignOut, mode }:
               );
             })}
           </div>
+
+          <ChannelsIncluded className="mt-8" />
 
           <h3 className="mt-10 text-[24px] font-bold tracking-[-0.02em]">Features</h3>
           <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">

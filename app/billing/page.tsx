@@ -11,6 +11,7 @@ import { TRIAL_DAYS } from "@/lib/trial";
 import { PlanKey, BillingInterval } from "@/lib/stripe/client";
 import { authFetch } from "@/lib/firebase/authFetch";
 import { track } from "@/lib/analytics";
+import { ChannelsIncluded } from "@/components/ChannelsIncluded";
 
 // Billing, laid out like MailCheap's: one big card. The left side picks
 // the plan (what changes between them, shown big), the right side shows
@@ -254,6 +255,8 @@ export default function BillingPage() {
                 "Billed monthly"
               )}
             </div>
+
+            <ChannelsIncluded className="mt-6" />
 
             <div className="mt-6 pt-6 border-t border-line lg:min-h-[250px]">
               <div className="text-[13px] text-muted mb-3">{plan.name} includes</div>
