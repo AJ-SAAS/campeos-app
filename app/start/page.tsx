@@ -420,25 +420,40 @@ function Layout({ plan, interval, setPlan, setBilling, trial, onSignOut, mode }:
             {(["starter", "pro"] as PaywallPlan[]).map((p) => {
               const c = PAYWALL_PLANS[p];
               const on = p === plan;
+              const pro = p === "pro";
+              // Pro is always the purple card (like the sales page and
+              // /pricing); the picked plan gets a ring and a check.
+              const PRO_BG = "radial-gradient(80% 55% at 100% 0%, rgba(255,79,200,.45) 0%, rgba(255,79,200,0) 60%), linear-gradient(160deg,#4C1D95 0%,#6D28D9 45%,#9333EA 75%,#A21CAF 100%)";
               return (
                 <button
                   key={p}
                   onClick={() => setPlan(p)}
                   aria-pressed={on}
-                  className={`relative text-left rounded-2xl p-6 transition ${on ? "border-2 border-transparent" : "border border-line hover:border-[#C9C3D6]"}`}
-                  style={on ? { background: `linear-gradient(#fff,#fff) padding-box, ${GRAD} border-box`, boxShadow: "0 24px 48px -32px rgba(155,31,214,.6)" } : undefined}
+                  className={`relative text-left rounded-2xl p-6 transition ${pro ? "text-white" : on ? "border-2 border-transparent" : "border border-line hover:border-[#C9C3D6]"}`}
+                  style={
+                    pro
+                      ? { background: PRO_BG, boxShadow: on ? "0 0 0 3px #FFFFFF, 0 0 0 6px #A855F7, 0 28px 56px -28px rgba(109,40,217,.8)" : "0 24px 48px -32px rgba(109,40,217,.7)" }
+                      : on
+                        ? { background: `linear-gradient(#fff,#fff) padding-box, ${GRAD} border-box`, boxShadow: "0 24px 48px -32px rgba(155,31,214,.6)" }
+                        : undefined
+                  }
                 >
-                  {p === "pro" && (
-                    <span className="absolute top-5 right-5 text-[12px] font-semibold px-2.5 py-1 rounded-md" style={{ color: "#9D174D", background: "#FDF0F8" }}>
+                  {pro && (
+                    <span className="absolute top-5 right-5 text-[12px] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(255,255,255,.18)", border: "1px solid rgba(255,255,255,.3)" }}>
                       Best value
+                    </span>
+                  )}
+                  {on && (
+                    <span aria-hidden="true" className="absolute bottom-5 right-5 w-6 h-6 rounded-full flex items-center justify-center" style={{ background: pro ? "#FFFFFF" : GRAD }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={pro ? "#6D28D9" : "#FFFFFF"} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
                     </span>
                   )}
                   <div className="text-[20px] font-semibold">{c.name}</div>
                   <div className="mt-3">
                     <span className="text-[44px] font-bold tracking-[-0.04em]">${c.perMonth[interval]}</span>
-                    <span className="text-[18px] text-muted"> / month</span>
+                    <span className={`text-[18px] ${pro ? "text-[#E9DDFF]" : "text-muted"}`}> / month</span>
                   </div>
-                  <div className="text-[14px] text-muted mt-1">{interval === "yearly" ? `Billed yearly at ${money(c.charge.yearly)}` : c.tagline}</div>
+                  <div className={`text-[14px] mt-1 ${pro ? "text-[#E9DDFF]" : "text-muted"}`}>{interval === "yearly" ? `Billed yearly at ${money(c.charge.yearly)}` : c.tagline}</div>
                 </button>
               );
             })}

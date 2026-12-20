@@ -15,7 +15,7 @@ import { EosFlow, EosMath, EosTeam } from './EosSections';
 import HeroChannels from './HeroChannels';
 import SiteInput from './SiteInput';
 import VideoPopup from './VideoPopup';
-import PlanChannels from './PlanChannels';
+import { PricingPlans } from './Pricing';
 
 export default class LandingPage extends React.Component {
   componentDidMount() {
@@ -437,56 +437,7 @@ export default class LandingPage extends React.Component {
 
 {/* PRICING */}
 <section id="pricing" className="cps-sec" style={{ maxWidth: '1000px', margin: '0 auto', padding: '140px 24px 0', textAlign: 'center' }}>
-<h2 className="cps-h2">Pick your plan.<br /><span className="cps-g">Launch when you&apos;re ready.</span></h2>
-<p className="cps-sub">Start with Starter. Go Pro when you launch all year. Every plan gets all 27 campaign types, and new ones as they ship.</p>
-<div style={{ display: 'inline-flex', gap: '4px', marginTop: '26px', padding: '4px', border: '1px solid #E6E1EE', borderRadius: '12px', background: '#FFFFFF', fontSize: '14px' }}>
-<button onClick={v.setM} style={{ minHeight: '40px', padding: '0 18px', border: '0', borderRadius: '9px', cursor: 'pointer', font: 'inherit', background: v.bm ? '#17131F' : 'transparent', color: v.bm ? '#FFFFFF' : '#4A4652' }}>Monthly</button>
-<button onClick={v.setY} style={{ minHeight: '40px', padding: '0 18px', border: '0', borderRadius: '9px', cursor: 'pointer', font: 'inherit', background: v.by ? '#17131F' : 'transparent', color: v.by ? '#FFFFFF' : '#4A4652' }}>Yearly <span style={{ fontSize: '12px', color: '#9D174D', background: '#FDF0F8', padding: '2px 7px', borderRadius: '6px', marginLeft: '4px' }}>Save up to $192</span></button>
-</div>
-<div data-reveal="pr" className={`cps-rg ${v.inPR}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginTop: '32px', textAlign: 'left' }}>
-<div style={{ background: '#FFFFFF', border: '1px solid #ECE8F2', borderRadius: '20px', padding: '36px' }}>
-<div style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '22px' }}>Starter</div>
-<div style={{ marginTop: '18px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '64px', lineHeight: '1', letterSpacing: '-.035em' }}>{v.bm ? '$39' : '$33'}</span> <span style={{ fontSize: '15px', color: '#8A8494' }}>/month</span></div>
-<div style={{ marginTop: '8px', fontSize: '14px', color: '#8A8494' }}>{v.bm ? 'For your first launches. Less than a coffee a day.' : 'Billed yearly. Save $72 a year.'}</div>
-<a href="/auth?plan=starter" className="cps-btn cps-dark" style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
-<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#8A8494' }}>{v.bm ? '7 days free, then $39/mo.' : '7 days free, then $396/yr.'} Cancel anytime.</div>
-<PlanChannels />
-<ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid #F0ECF4', display: 'grid', gap: '14px', fontSize: '15px', color: '#3D3747' }}>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>3 full campaigns</b> a month</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Email, SMS, ads and social posts in each one</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>We scan your website to learn your brand</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>2 saved offers, with the No-Brainer offer improver</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Save up to 20 winners</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Learn from 3 sales calls a month</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>1 person, email support</span></li>
-</ul>
-</div>
-<div className="cps-prodark" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(90% 60% at 100% 0%, rgba(224,16,159,.28) 0%, rgba(224,16,159,0) 60%), radial-gradient(80% 60% at 0% 100%, rgba(91,33,182,.45) 0%, rgba(91,33,182,0) 65%), #110B22', color: '#FFFFFF', border: '1px solid rgba(196,167,255,.28)', borderRadius: '20px', padding: '36px', boxShadow: '0 40px 80px -30px rgba(91,33,182,.65), inset 0 1px 0 rgba(255,255,255,.08)' }}>
-<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '22px' }}>Pro</span><span style={{ fontSize: '12px', fontWeight: '600', color: '#FFFFFF', background: 'linear-gradient(90deg,#7C3AED,#DB2777)', padding: '3px 10px', borderRadius: '999px' }}>Best value</span></div>
-<div style={{ marginTop: '18px' }}><span style={{ fontFamily: '\'Inter Tight\', Inter, sans-serif', fontWeight: '500', fontSize: '64px', lineHeight: '1', letterSpacing: '-.035em' }}>{v.bm ? '$99' : '$83'}</span> <span style={{ fontSize: '15px', color: '#B4A9CC' }}>/month</span></div>
-<div style={{ marginTop: '8px', fontSize: '14px', color: '#B4A9CC' }}>{v.bm ? 'For people who launch all year. Less than lunch a day.' : 'Billed yearly. Save $192 a year.'}</div>
-<a href="/auth?plan=pro" className="cps-btn cps-light"  style={{ marginTop: '26px', width: '100%', minHeight: '48px' }}>Start a 7-day trial for $0</a>
-<div style={{ marginTop: '8px', textAlign: 'center', fontSize: '13px', color: '#B4A9CC' }}>{v.bm ? '7 days free, then $99/mo.' : '7 days free, then $996/yr.'} Cancel anytime.</div>
-<PlanChannels dark />
-<ul style={{ listStyle: 'none', margin: '28px 0 0', padding: '28px 0 0', borderTop: '1px solid rgba(255,255,255,.1)', display: 'grid', gap: '14px', fontSize: '15px', color: '#E4DCF2' }}>
-<li style={{ fontSize: '14px', fontWeight: '600', color: '#FFFFFF' }}>Everything in Starter, plus:</li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Unlimited campaigns</b> and offers</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Unlimited winners.</b> Your agent learns from every one</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Unlimited sales calls</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Get new campaign types first</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span>Your team, up to 5 people</span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>Priority support</b></span></li>
-<li style={{ display: 'flex', gap: '10px' }}><span className="cps-chk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span><span><b>I personally review your first launch</b></span></li>
-</ul>
-</div>
-</div>
-<div style={{ marginTop: '16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px', background: '#FFFFFF', border: '1px solid #ECE8F2', borderRadius: '16px', padding: '20px 24px', textAlign: 'left' }}>
-<span style={{ width: '48px', height: '48px', flexShrink: '0', borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#FFFFFF', fontWeight: '600', background: 'linear-gradient(135deg,#3B1FD1,#E0109F)' }}>AS</span>
-<div style={{ flex: '1 1 300px' }}><div style={{ fontWeight: '600', fontSize: '16px' }}>Support straight from Ajay, the person who built it.</div><div style={{ marginTop: '4px', fontSize: '14px', color: '#5B5566', lineHeight: '1.55' }}>I run a done-for-you launch business. Every campaign type comes from launches I ran for real clients. No bots, no ticket queue.</div></div>
-</div>
-<div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderRadius: '16px', padding: '18px 24px', textAlign: 'left', background: '#F5EEFF', fontSize: '14px' }}><b style={{ color: '#5B21B6', fontSize: '12px', letterSpacing: '.08em' }}>FOUNDING MEMBERS</b><span>Join in the first 100: <b>your price never goes up</b>, and you get the Sales Campaign Vault (16 ready-made campaigns) free.</span></div>
-<p style={{ fontSize: '15px', color: '#3D3747', margin: '22px 0 0' }}><b>Every channel, every plan.</b> Some tools charge per platform. With Campeos, all 8 are in from day one.</p>
-<p style={{ fontSize: '15px', color: '#3D3747', margin: '8px 0 0' }}><b>No credits. No math.</b> Every email, text, ad and post in each campaign is included. Campeos never takes a cut of your sales.</p>
+<PricingPlans theme="light" />
 </section>
 
 {/* FAQ: two columns, first answer open */}
@@ -555,7 +506,7 @@ export default class LandingPage extends React.Component {
 <p style={{ fontSize: '15px', lineHeight: '1.6', color: '#5B5566', margin: '14px 0 0' }}>Build your next launch in one place. Never start from zero again.</p>
 </div>
 <div style={{ display: 'flex', gap: '48px', flexWrap: 'wrap', fontSize: '15px' }}>
-<div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Product</div><a href="#pricing" style={{ color: '#5B5566', textDecoration: 'none' }}>Pricing</a><a href="#features" style={{ color: '#5B5566', textDecoration: 'none' }}>Campaigns</a><a href="/demo" style={{ color: '#5B5566', textDecoration: 'none' }}>Demo</a><a href="#changelog" style={{ color: '#5B5566', textDecoration: 'none' }}>Changelog</a><a href="#faq" style={{ color: '#5B5566', textDecoration: 'none' }}>Help</a></div>
+<div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Product</div><a href="/pricing" style={{ color: '#5B5566', textDecoration: 'none' }}>Pricing</a><a href="#features" style={{ color: '#5B5566', textDecoration: 'none' }}>Campaigns</a><a href="/demo" style={{ color: '#5B5566', textDecoration: 'none' }}>Demo</a><a href="#changelog" style={{ color: '#5B5566', textDecoration: 'none' }}>Changelog</a><a href="#faq" style={{ color: '#5B5566', textDecoration: 'none' }}>Help</a></div>
 <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Blog</div>{BLOG_POSTS.map((post) => (<a key={post.slug} href={`/blog/${post.slug}`} style={{ color: '#5B5566', textDecoration: 'none' }}>{post.shortTitle}</a>))}</div>
 <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Legal</div><a href="/terms" style={{ color: '#5B5566', textDecoration: 'none' }}>Terms</a><a href="/privacy" style={{ color: '#5B5566', textDecoration: 'none' }}>Privacy</a><a href="/privacy#choices" data-privacy-choices style={{ color: '#5B5566', textDecoration: 'none' }}>Your privacy choices</a></div>
 <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Contact</div><a href="/about" style={{ color: '#5B5566', textDecoration: 'none' }}>About</a><a href="mailto:ajay@campeos.com" style={{ color: '#5B5566', textDecoration: 'none' }}>Contact support</a></div>
