@@ -265,8 +265,8 @@ export default class LandingPage extends React.Component {
 <section className="cps-wrap cps-sec">
 <div className="cps-split">
 <div className="cps-copy">
-<h2 className="cps-h2s">Tried ChatGPT?<br /><span className="cps-soft">It forgets you every time.</span></h2>
-<p className="cps-body">ChatGPT starts from a blank chat. Campeos keeps your offer, your buyers&apos; words and the lines that already sold. Every launch starts from there.</p>
+<h2 className="cps-h2s">Tried ChatGPT?<br /><span className="cps-soft">It won&apos;t plan your launch.</span></h2>
+<p className="cps-body">ChatGPT is great for one-off writing. But it won&apos;t lay out your launch day by day or keep a file of the lines that sold. Campeos keeps your offer, your buyers&apos; words and your winners, and plans every launch from there.</p>
 </div>
 <div className="cps-vis cps-dusk cps-frame">
 <div data-reveal="k" className={`cps-rg ${v.inK}`} style={{ background: '#FFFFFF', borderRadius: '14px', boxShadow: '0 30px 80px rgba(42,17,112,.3)', padding: '18px', display: 'grid', gap: '10px', fontSize: '14px' }}>
@@ -447,7 +447,7 @@ export default class LandingPage extends React.Component {
 <div style={{ flex: '2 1 480px', minWidth: '0', borderTop: '1px solid #E8E4F0' }}>
 <div style={{ borderBottom: '1px solid #E8E4F0' }}>
 <button onClick={v.f6} style={{ width: '100%', minHeight: '64px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '18px 0', background: 'none', border: '0', font: 'inherit', fontSize: '18px', fontWeight: '700', color: '#17131F', textAlign: 'left', cursor: 'pointer' }}>Why not just use ChatGPT?{v.o6 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></>)}{v.c6 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></>)}</button>
-{v.o6 && (<><div className="cps-fu" style={{ padding: '0 0 22px', color: '#5B5566', fontSize: '17px', lineHeight: '1.65', maxWidth: '720px' }}>You can. But you start from a blank chat every time. ChatGPT doesn&apos;t know your best headlines, what your buyers said on calls, or what sold last launch. And it won&apos;t plan your launch day by day. Campeos does all of that, and it remembers.</div></>)}
+{v.o6 && (<><div className="cps-fu" style={{ padding: '0 0 22px', color: '#5B5566', fontSize: '17px', lineHeight: '1.65', maxWidth: '720px' }}>You can. ChatGPT is great for one-off writing, and it can remember some things about you. But it won&apos;t plan your launch day by day, lay out every email, text, post and ad on a timeline, or keep a file of the lines that sold last time. Campeos does all of that, so every launch starts from your winners.</div></>)}
 </div>
 <div style={{ borderBottom: '1px solid #E8E4F0' }}>
 <button onClick={v.f0} style={{ width: '100%', minHeight: '64px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '18px 0', background: 'none', border: '0', font: 'inherit', fontSize: '18px', fontWeight: '700', color: '#17131F', textAlign: 'left', cursor: 'pointer' }}>Does Campeos send my emails or post my ads?{v.o0 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></>)}{v.c0 && (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></>)}</button>
