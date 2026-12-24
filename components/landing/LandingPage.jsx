@@ -510,6 +510,7 @@ export default class LandingPage extends React.Component {
 <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Blog</div>{BLOG_POSTS.map((post) => (<a key={post.slug} href={`/blog/${post.slug}`} style={{ color: '#5B5566', textDecoration: 'none' }}>{post.shortTitle}</a>))}</div>
 <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Legal</div><a href="/terms" style={{ color: '#5B5566', textDecoration: 'none' }}>Terms</a><a href="/privacy" style={{ color: '#5B5566', textDecoration: 'none' }}>Privacy</a><a href="/privacy#choices" data-privacy-choices style={{ color: '#5B5566', textDecoration: 'none' }}>Your privacy choices</a></div>
 <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Contact</div><a href="/about" style={{ color: '#5B5566', textDecoration: 'none' }}>About</a><a href="mailto:ajay@campeos.com" style={{ color: '#5B5566', textDecoration: 'none' }}>Contact support</a></div>
+<div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}><div style={{ fontWeight: '700' }}>Featured on</div><a href="https://toolradar.com/tools/campeos" target="_blank" rel="noopener" style={{ color: '#5B5566', textDecoration: 'none' }}>Campeos on Toolradar</a></div>
 </div>
 </div>
 <div style={{ maxWidth: '1160px', margin: '36px auto 0', fontSize: '13px', color: '#6B6577' }}>© 2026 Campeos Solutions LTD, United Kingdom</div>
